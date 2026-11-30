@@ -24,15 +24,12 @@ type Props = {
  *  - below 900px: compact app bar (logo, name, language switch). Navigation on
  *    small screens is the fixed bottom bar (see BottomNav), not a hamburger.
  * Account buttons: signed out = Ingia + Jiunge; signed in = one "My Account" link;
- * member pages = none, because the member header has the account menu.
  */
 export function SiteHeader({ lang, dict }: Props) {
   const pathname = usePathname();
   const { nav } = dict;
   const items = desktopNav(lang, nav);
   const signedIn = useSignedIn();
-  // Exact segment: "/en/membership" is a public page, not the member area.
-  const memberArea = `${pathname}/`.startsWith(`/${lang}/member/`);
 
   return (
     <>
@@ -98,7 +95,7 @@ export function SiteHeader({ lang, dict }: Props) {
           </nav>
 
           <div className={styles.actions}>
-            {memberArea ? null : signedIn ? (
+            {signedIn ? (
               <Link href={accountPath(lang)} className={`${ui.button} ${styles.joinButton}`}>
                 <UserRound size={20} aria-hidden="true" />
                 {nav.myAccount}

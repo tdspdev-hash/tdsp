@@ -1,10 +1,26 @@
 /* Member portal. Phone: menu button. 640px: menu grid. 900px: sidebar. */
 .shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding-block: var(--space-3) var(--space-6); }
 
-.header { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-brand-dark); color: #fff; font-weight: 800; }
-.who { flex: 1; min-width: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
+/* ---- member header, footer ---- */
+.topbar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--color-line); }
+.topbarInner { display: flex; align-items: center; gap: var(--space-2); min-height: 64px; }
+.brand { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; min-height: var(--tap-min); color: var(--color-brand-dark); text-decoration: none; }
+.logo { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.brandText { display: grid; min-width: 0; line-height: 1.2; }
+.brandText strong { font-size: 1.05rem; }
+.brandText small { display: none; color: var(--color-muted); font-size: 0.75rem; overflow-wrap: anywhere; }
+/* Notifications are also in the member menu; the bell needs the room on small phones. */
+.iconButton.bell { display: none; }
+.tools { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.who { display: none; min-width: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .who small { display: block; color: var(--color-muted); font-size: 0.8rem; }
+.errorRow { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.errorRow .who { display: block; flex: 1; }
+.footer { margin-top: var(--space-5); padding-block: var(--space-4); background: var(--color-brand-dark); color: #fff; font-size: 0.875rem; }
+.footerInner { display: grid; gap: var(--space-2); }
+.footerInner p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.footerInner a { display: inline-flex; align-items: center; min-height: var(--tap-min); color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.menuName { margin: 0; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-line); font-weight: 800; overflow-wrap: anywhere; }
 .iconButton { flex: none; display: grid; place-items: center; min-width: var(--tap-min); min-height: var(--tap-min); border: 1px solid var(--color-line); border-radius: 50%; background: #fff; color: var(--color-forest); }
 .menu { position: relative; flex: none; }
 .menu summary { list-style: none; cursor: pointer; }
@@ -72,7 +88,13 @@
   .actions a { flex-direction: column; align-items: flex-start; }
 }
 
+@media (min-width: 480px) {
+  .brandText small { display: block; }
+  .iconButton.bell { display: grid; }
+}
+
 @media (min-width: 640px) {
+  .who { display: block; max-width: 14rem; }
   .toggle { display: none; }
   .nav ul { display: grid; margin: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); }
   .nav a { flex-direction: column; justify-content: center; gap: var(--space-1); min-height: 60px; font-size: 0.8rem; text-align: center; }
@@ -84,7 +106,8 @@
 
 @media (min-width: 900px) {
   .shell { grid-template-columns: 14rem minmax(0, 1fr); align-items: start; gap: var(--space-4) var(--space-5); padding-top: var(--space-4); }
-  .header { grid-column: 1 / -1; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-line); }
+  .tools { gap: var(--space-3); }
+  .footerInner { display: flex; justify-content: space-between; align-items: center; }
   .nav ul { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; }
   .nav a { flex-direction: row; justify-content: flex-start; gap: var(--space-3); min-height: var(--tap-min); padding: var(--space-2) var(--space-3); font-size: 0.92rem; text-align: left; }
   .body { gap: var(--space-4); }

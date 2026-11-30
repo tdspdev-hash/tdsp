@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bell } from "lucide-react";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
+import { MemberBottomNav } from "@/components/member/MemberBottomNav";
 import { MemberNav } from "@/components/member/MemberNav";
 import { memberPath } from "@/components/member/sections";
 import { requireMember } from "@/lib/auth/member";
 import { getOwnProfile } from "@/lib/data/profile";
-import { isLocale } from "@/lib/i18n/config";
+import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
 // Depends on the visitor's session: never prerender or cache.
@@ -18,44 +21,92 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 type Props = { children: React.ReactNode; params: Promise<{ lang: string }> };
 
+/**
+ * The member portal's own shell: header, navigation, content and a minimal footer. It
+ * replaces the public header, footer and bottom bar (see components/SiteShell.tsx).
+ */
 export default async function MemberLayout({ children, params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const { user, membership } = await requireMember(lang);
   const dict = getDictionary(lang);
   const d = dict.portal;
+  const websiteHref = `/${lang}`;
+
+  const header = (right: React.ReactNode) => (
+    <header className={styles.topbar}>
+      <div className={`containerWide ${styles.topbarInner}`}>
+        <Link href={memberPath(lang, "dashboard")} className={styles.brand}>
+          <Image src="/tdsp-logo.png" alt="" width={44} height={44} className={styles.logo} priority />
+          <span className={styles.brandText}>
+            <strong>TDSP</strong>
+            <small>{d.title}</small>
+          </span>
+        </Link>
+        {right}
+      </div>
+    </header>
+  );
+
+  const footer = (
+    <footer className={styles.footer}>
+      <div className={`containerWide ${styles.footerInner}`}>
+        <p>
+          {dict.meta.orgName} &middot; &copy; {dict.footer.rights}
+        </p>
+        <Link href={websiteHref}>{d.backToSite}</Link>
+      </div>
+    </footer>
+  );
 
   // Membership unknown: show only the error, no navigation and no member data.
   if (membership.kind === "error") {
     return (
-      <div className={`containerWide ${styles.shell}`}>
-        <div className={styles.header}>
-          <p role="alert" className={styles.who}>{d.checkFailed}</p>
-          <SignOutButton label={dict.accountPage.signOut} />
-        </div>
-      </div>
+      <>
+        {header(<LanguageSwitcher lang={lang} label={dict.nav.language} variant="compact" />)}
+        <main id="main" className={`containerWide ${styles.shell}`}>
+          <div className={styles.errorRow}>
+            <p role="alert" className={styles.who}>{d.checkFailed}</p>
+            <SignOutButton label={dict.accountPage.signOut} />
+          </div>
+        </main>
+        {footer}
+      </>
     );
   }
 
   const profile = await getOwnProfile(user.id);
   const name = profile?.full_name ?? user.email ?? "";
-  const initials = name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase();
 
   return (
-    <div className={`containerWide ${styles.shell}`}>
-      <div className={styles.header}>
-        <span className={styles.avatar} aria-hidden="true">{initials}</span>
-        <p className={styles.who}>
-          <small>{d.title}</small>
-          <strong>{d.welcome}, {name}</strong>
-        </p>
-        <Link href={memberPath(lang, "notifications")} className={styles.iconButton} aria-label={d.nav.notifications}>
-          <Bell size={20} aria-hidden="true" />
-        </Link>
-        <AccountMenu label={d.accountMenu} settingsHref={memberPath(lang, "settings")} settingsLabel={d.nav.settings} signOutLabel={dict.accountPage.signOut} />
+    <>
+      {header(
+        <div className={styles.tools}>
+          <p className={styles.who}>
+            <small>{d.welcome}</small>
+            <strong>{name}</strong>
+          </p>
+          <LanguageSwitcher lang={lang} label={dict.nav.language} variant="compact" />
+          <Link href={memberPath(lang, "notifications")} className={`${styles.iconButton} ${styles.bell}`} aria-label={d.nav.notifications}>
+            <Bell size={20} aria-hidden="true" />
+          </Link>
+          <AccountMenu
+            label={d.accountMenu}
+            name={name}
+            settingsHref={memberPath(lang, "settings")}
+            settingsLabel={d.nav.settings}
+            websiteHref={websiteHref}
+            websiteLabel={d.backToSite}
+            signOutLabel={dict.accountPage.signOut}
+          />
+        </div>,
+      )}
+      <div className={`containerWide ${styles.shell}`}>
+        <MemberNav lang={lang} dict={{ navLabel: d.navLabel, nav: d.nav }} />
+        <main id="main" className={styles.body}>{children}</main>
       </div>
-      <MemberNav lang={lang} dict={{ navLabel: d.navLabel, nav: d.nav }} />
-      <div className={styles.body}>{children}</div>
-    </div>
+      {footer}
+      <MemberBottomNav lang={lang as Locale} nav={dict.nav} portal={d} />
+    </>
   );
 }

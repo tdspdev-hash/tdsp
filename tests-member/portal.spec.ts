@@ -175,10 +175,46 @@ test("layout from 320px to 1440px: no overflow, card columns, content clears the
       expect(await page.locator("button[aria-controls=member-menu]").isVisible(), tag).toBe(width < 640);
       if (width < 900) {
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        const bar = (await page.getByRole("navigation", { name: /Menyu ya chini|Bottom/ }).boundingBox())!;
+        const bar = (await page.getByRole("navigation", { name: /Menyu ya chini|bottom/i }).boundingBox())!;
         const last = (await page.getByRole("contentinfo").locator("p").last().boundingBox())!;
         expect(last.y + last.height, tag).toBeLessThanOrEqual(bar.y + 1);
       }
     }
   }
+});
+
+test("member pages use their own shell: no public header, footer links or public bottom bar", async ({ page }, info) => {
+  await signIn(page, "member@example.com");
+  await expect(page).toHaveURL(/dashboard$/);
+  for (const lang of ["sw", "en"]) {
+    for (const slug of ["dashboard", "profile", "membership", "settings", "markets"]) {
+      await page.goto(`/${lang}/member/${slug}`);
+      const tag = `${lang}/${slug}`;
+      // Exactly one banner, one main, one footer: the member ones.
+      await expect(page.getByRole("banner"), tag).toHaveCount(1);
+      await expect(page.locator("main"), tag).toHaveCount(1);
+      await expect(page.getByRole("contentinfo"), tag).toHaveCount(1);
+      // Nothing of the public site's navigation.
+      await expect(page.locator("#site-nav"), tag).toHaveCount(0);
+      await expect(page.getByRole("navigation", { name: /Viungo vya chini|Footer links|Menyu kuu|Main/ }), tag).toHaveCount(0);
+      await expect(page.getByRole("link", { name: /^(Huduma|Services|Habari & Fursa|News & Opportunities|Mawasiliano|Contact)$/ }), tag).toHaveCount(0);
+      // The way back to the public site stays available, and the language choice is kept.
+      await expect(page.getByRole("contentinfo").getByRole("link", { name: lang === "sw" ? "Rudi kwenye tovuti" : "Back to website" }), tag).toHaveAttribute("href", `/${lang}`);
+      // Phones and small tablets: the member bottom bar, four member links only.
+      const bar = page.getByRole("navigation", { name: lang === "sw" ? "Menyu ya chini ya mwanachama" : "Member bottom menu" });
+      if (info.project.name === "desktop") await expect(bar).toBeHidden();
+      else {
+        await expect(bar.getByRole("link")).toHaveCount(4);
+        await expect(bar.locator("[aria-current=page]")).toHaveCount(slug === "markets" ? 0 : 1);
+      }
+      await noOverflow(page);
+      if (lang === "sw" && slug === "dashboard") await page.screenshot({ path: `test-results/member-shell/${info.project.name}.png`, fullPage: true });
+      // Viewport capture: the fixed bottom bar sits at the real bottom of the screen.
+      if (lang === "sw" && slug === "dashboard") await page.screenshot({ path: `test-results/member-shell/${info.project.name}-viewport.png` });
+    }
+  }
+  // Public pages keep the public chrome after visiting the portal.
+  await page.goto("/sw/services");
+  await expect(page.locator("#site-nav")).toHaveCount(1);
+  await expect(page.locator("nav[aria-label='Menyu ya chini']")).toHaveCount(1);
 });
