@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MemberDashboard } from "@/components/member/dashboard/MemberDashboard";
 import { requireMember } from "@/lib/auth/member";
 import { getApprovedMatrix } from "@/lib/data/membership";
+import { getMyNotifications } from "@/lib/data/notifications";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
@@ -20,5 +21,6 @@ export default async function DashboardPage({ params }: Props) {
   const { membership } = await requireMember(lang);
   if (membership.kind !== "active") return null; // the layout shows the error
   const matrix = membership.entitlements.length > 0 || membership.category ? await getApprovedMatrix() : null;
-  return <MemberDashboard lang={lang} membership={membership} matrix={matrix} dict={getDictionary(lang).portal} />;
+  const notifications = await getMyNotifications("all", 3);
+  return <MemberDashboard lang={lang} membership={membership} matrix={matrix} notifications={notifications} dict={getDictionary(lang).portal} />;
 }

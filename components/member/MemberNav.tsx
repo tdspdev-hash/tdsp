@@ -13,7 +13,7 @@ import styles from "./Member.module.css";
  * One navigation for all member pages, with nothing clipped or scrolled sideways:
  * phones get a menu button showing the current page, tablets a grid, desktop a sidebar.
  */
-export function MemberNav({ lang, dict }: { lang: Locale; dict: Pick<Dictionary["portal"], "navLabel" | "nav"> }) {
+export function MemberNav({ lang, dict, unread = 0 }: { lang: Locale; dict: Pick<Dictionary["portal"], "navLabel" | "nav">; unread?: number }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const current = MEMBER_SECTIONS.find((s) => pathname === memberPath(lang, s.slug)) ?? MEMBER_SECTIONS[0];
@@ -29,6 +29,7 @@ export function MemberNav({ lang, dict }: { lang: Locale; dict: Pick<Dictionary[
       <button type="button" className={styles.toggle} aria-expanded={open} aria-controls="member-menu" onClick={() => setOpen((v) => !v)}>
         <current.Icon size={20} aria-hidden="true" />
         <span>{dict.nav[current.key]}</span>
+        {unread > 0 && <span className={styles.badge} data-toggle-badge aria-label={String(unread)}>{unread > 99 ? "99+" : unread}</span>}
         <small>{dict.navLabel}</small>
         <ChevronDown size={20} aria-hidden="true" />
       </button>
@@ -40,6 +41,7 @@ export function MemberNav({ lang, dict }: { lang: Locale; dict: Pick<Dictionary[
               <Link href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setOpen(false)}>
                 <Icon size={20} aria-hidden="true" />
                 <span>{dict.nav[key]}</span>
+                {key === "notifications" && unread > 0 && <span className={styles.badge} aria-label={String(unread)}>{unread > 99 ? "99+" : unread}</span>}
               </Link>
             </li>
           );

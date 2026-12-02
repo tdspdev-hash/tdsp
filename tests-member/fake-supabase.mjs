@@ -8,6 +8,12 @@ const USERS = {
   "tdspdev+kawaida@gmail.com": { number: "TDSP/0001/2026", approved: "2026-11-20T09:00:00Z", id: "00000000-0000-4000-8000-0000000000c1", name: "Test Kawaida", profile: { full_name: "Test Kawaida", phone: "+255700000001", region: "Dar es Salaam", district: "Temeke", ward: "Mbagala", village: "Kilungule", occupation: "Mkulima", participation_areas: ["agriculture"] }, member: true, category: "kawaida" },
   "tdspdev+hai@gmail.com": { number: "TDSP/0002/2026", approved: "2026-11-21T09:00:00Z", id: "00000000-0000-4000-8000-0000000000c2", name: "Test Hai", profile: { full_name: "Test Hai", phone: "+255700000002", region: "Dar es Salaam", district: "Temeke", ward: "Mbagala", village: "Kilungule", occupation: "Mjasiriamali", participation_areas: ["business"] }, member: true, category: "hai" },
   "tdspdev+premium@gmail.com": { number: "TDSP/0003/2026", approved: "2026-11-22T09:00:00Z", id: "00000000-0000-4000-8000-0000000000c3", name: "Test Premium", profile: { full_name: "Test Premium", phone: "+255700000003", region: "Dar es Salaam", district: "Temeke", ward: "Mbagala", village: "Kilungule", occupation: "Mkulima", participation_areas: ["agriculture"] }, member: true, category: "premium" },
+  "notiferr@example.com": { id: "00000000-0000-4000-8000-0000000000d1", name: "Arifa Hitilafu", member: true, category: "kawaida", notifMode: "error" },
+  "notifslow@example.com": { id: "00000000-0000-4000-8000-0000000000d2", name: "Arifa Polepole", member: true, category: "kawaida", notifMode: "slow" },
+  "notifnone@example.com": { id: "00000000-0000-4000-8000-0000000000d3", name: "Arifa Hazipo", member: true, category: "kawaida", notifMode: "missing" },
+  "notifmark@example.com": { id: "00000000-0000-4000-8000-0000000000d5", name: "Arifa Weka Moja", member: true, category: "kawaida" },
+  "notifall@example.com": { id: "00000000-0000-4000-8000-0000000000d6", name: "Arifa Weka Zote", member: true, category: "kawaida" },
+  "notifmany@example.com": { id: "00000000-0000-4000-8000-0000000000d4", name: "Arifa Nyingi", member: true, category: "kawaida" },
   "expired@example.com": { id: "00000000-0000-4000-8000-0000000000c4", name: "Muda Umeisha", member: true, category: "hai" },
   "suspended@example.com": { id: "00000000-0000-4000-8000-0000000000c5", name: "Amesimamishwa", member: true, category: "hai" },
   "minor@example.com": { id: "00000000-0000-4000-8000-00000000000b", name: "Mdogo Wa Majaribio", underAge: true },
@@ -39,6 +45,21 @@ const MATRIX = [
 const created = {};
 // Applicant private details (stand-in for migration 0003): only flags, never values. POST /reset clears it.
 const priv = {};
+// Stand-in for migration 0006 (member_notifications). Synthetic rows only. NOT RLS: the stand-in just filters by the caller.
+const notifs = {};
+const seedNotifs = () => {
+  for (const k of Object.keys(notifs)) delete notifs[k];
+  const mk = (id, category, title, body, link, minsAgo, read) => ({ id, category, title, body, link, created_at: new Date(Date.UTC(2026, 11, 2, 12, 0) - minsAgo * 60000).toISOString(), read_at: read ? "2026-12-02T12:30:00Z" : null });
+  notifs[USERS["tdspdev+hai@gmail.com"].id] = [
+    mk("00000000-0000-4000-8000-00000000f001", "membership", "Jaribio la Hai: uanachama", "Ujumbe wa majaribio kwa Hai pekee.", "/member/membership", 10, false),
+    mk("00000000-0000-4000-8000-00000000f002", "training", "Jaribio la Hai: mafunzo", null, null, 20, false),
+    mk("00000000-0000-4000-8000-00000000f003", "general", "Jaribio la Hai: tangazo", "Tangazo la majaribio.", null, 30, true),
+  ];
+  notifs[USERS["tdspdev+kawaida@gmail.com"].id] = [mk("00000000-0000-4000-8000-00000000f101", "service", "Jaribio la Kawaida pekee", "Hii ni ya Kawaida tu.", null, 5, false)];
+  notifs[USERS["notifmark@example.com"].id] = [mk("00000000-0000-4000-8000-00000000f301", "application", "Weka moja A", "Ya kwanza.", null, 2, false), mk("00000000-0000-4000-8000-00000000f302", "service", "Weka moja B", null, null, 4, false)];
+  notifs[USERS["notifall@example.com"].id] = [mk("00000000-0000-4000-8000-00000000f401", "market", "Weka zote A", null, null, 2, false), mk("00000000-0000-4000-8000-00000000f402", "membership", "Weka zote B", null, null, 4, false), mk("00000000-0000-4000-8000-00000000f403", "general", "Weka zote C", null, null, 6, false)];
+  notifs[USERS["notifmany@example.com"].id] = Array.from({ length: 25 }, (_, i) => mk(`00000000-0000-4000-8000-00000000f2${String(i).padStart(2, "0")}`, "general", `Arifa ya majaribio ${i + 1}`, null, null, i + 1, false));
+};
 const seedPriv = () => { priv[USERS["minor@example.com"].id] = { dob: true, id: true, photo: true }; };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -50,6 +71,7 @@ const emailOf = (req) => {
 };
 const log = [];
 seedPriv();
+seedNotifs();
 
 http
   .createServer((req, res) => {
@@ -67,6 +89,7 @@ http
         for (const k of Object.keys(created)) delete created[k];
         for (const k of Object.keys(priv)) delete priv[k];
         seedPriv();
+        seedNotifs();
         log.length = 0;
         return send(200, { ok: true });
       }
@@ -123,6 +146,30 @@ http
           if (!(u.member && (!a || a.status === "active"))) return send(400, { code: "42501", message: "not_a_member" });
           // A member with no ACCESS entry stands for "TDSP has approved nothing yet": the approved matrix is empty too.
           return send(200, a ? MATRIX : []);
+        }
+        if (fn.endsWith("notifications") || fn.includes("notification")) {
+          if (u.notifMode === "missing") return send(404, { code: "PGRST202", message: "Could not find the function" });
+          if (!u.member) return send(400, { code: "42501", message: "not_a_member" });
+          if (u.notifMode === "error") return send(500, { code: "XX000", message: "synthetic failure" });
+          const mine = (notifs[u.id] ??= []);
+          const args = body ? JSON.parse(body) : {};
+          const respond = (code, data) => (u.notifMode === "slow" && fn === "get_my_notifications" ? setTimeout(() => send(code, data), 1500) : send(code, data));
+          if (fn === "get_my_notifications") {
+            const f = args.p_filter ?? "all";
+            const rows = mine.filter((n) => f === "all" || (f === "unread" ? n.read_at === null : n.read_at !== null)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+            return respond(200, rows.slice(args.p_offset ?? 0, (args.p_offset ?? 0) + (args.p_limit ?? 20)));
+          }
+          if (fn === "get_my_notification_counts") return respond(200, [{ total: mine.length, unread: mine.filter((n) => n.read_at === null).length }]);
+          if (fn === "mark_my_notification_read") {
+            log.push({ method: "RPC-BODY", table: fn, query: JSON.stringify(args), as: email });
+            const n = mine.find((x) => x.id === args.p_id); // someone else's id matches nothing: nothing changes
+            if (n && n.read_at === null) n.read_at = "2026-12-02T13:00:00Z";
+            return send(204);
+          }
+          if (fn === "mark_all_my_notifications_read") {
+            let c = 0; for (const n of mine) if (n.read_at === null) { n.read_at = "2026-12-02T13:00:00Z"; c += 1; }
+            return send(200, c);
+          }
         }
         const st = (priv[u.id] ??= { dob: false, id: false, photo: false });
         const args = body ? JSON.parse(body) : {};

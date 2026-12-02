@@ -11,7 +11,7 @@ export const MEMBER_SECTIONS = [
   { key: "markets", slug: "markets", Icon: Store, ready: false },
   { key: "training", slug: "training", Icon: GraduationCap, ready: false },
   { key: "documents", slug: "documents", Icon: FileText, ready: false },
-  { key: "notifications", slug: "notifications", Icon: Bell, ready: false },
+  { key: "notifications", slug: "notifications", Icon: Bell, ready: true },
   { key: "settings", slug: "settings", Icon: Settings, ready: true },
 ] as const satisfies readonly { key: string; slug: string; Icon: LucideIcon; ready: boolean }[];
 

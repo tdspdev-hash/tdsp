@@ -47,10 +47,12 @@ test("member menu: order, active item, every link works, no overflow", async ({ 
     await openMenu(page);
     await menu.getByRole("link", { name: ORDER_SW[i] }).click();
     await expect(page).toHaveURL(new RegExp(`/sw/member/${slug}$`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(ORDER_SW[i]);
+    // The notifications page has its own, longer heading ("Arifa Zangu"); the menu label stays "Arifa".
+    const heading = slug === "notifications" ? "Arifa Zangu" : ORDER_SW[i];
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await openMenu(page);
     await expect(menu.locator("[aria-current=page]")).toHaveText(ORDER_SW[i]);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(ORDER_SW[i]);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await noOverflow(page);
   }
   await page.goto("/en/member/dashboard");

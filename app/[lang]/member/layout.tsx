@@ -12,6 +12,7 @@ import { MemberBottomNav } from "@/components/member/MemberBottomNav";
 import { MemberNav } from "@/components/member/MemberNav";
 import { memberPath } from "@/components/member/sections";
 import { requireMember } from "@/lib/auth/member";
+import { getMyNotificationCounts } from "@/lib/data/notifications";
 import { getOwnProfile } from "@/lib/data/profile";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -77,6 +78,8 @@ export default async function MemberLayout({ children, params }: Props) {
   }
 
   const profile = await getOwnProfile(user.id);
+  const notifs = await getMyNotificationCounts();
+  const unread = notifs.kind === "available" ? notifs.value.unread : 0;
   const name = profile?.full_name ?? user.email ?? "";
 
   return (
@@ -90,6 +93,7 @@ export default async function MemberLayout({ children, params }: Props) {
           <LanguageSwitcher lang={lang} label={dict.nav.language} variant="compact" />
           <Link href={memberPath(lang, "notifications")} className={`${styles.iconButton} ${styles.bell}`} aria-label={d.nav.notifications}>
             <Bell size={20} aria-hidden="true" />
+            {unread > 0 && <span className={styles.bellDot} aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
           </Link>
           <AccountMenu
             label={d.accountMenu}
@@ -104,7 +108,7 @@ export default async function MemberLayout({ children, params }: Props) {
       )}
       <div className={`containerWide ${styles.shell}`}>
         <div className={styles.side}>
-          <MemberNav lang={lang} dict={{ navLabel: d.navLabel, nav: d.nav }} />
+          <MemberNav lang={lang} dict={{ navLabel: d.navLabel, nav: d.nav }} unread={unread} />
           <SupportCard dict={d.dash} placement="sidebar" />
         </div>
         <main id="main" className={styles.body}>{children}</main>

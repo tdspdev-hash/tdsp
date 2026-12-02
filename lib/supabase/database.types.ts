@@ -309,6 +309,14 @@ export type Database = {
         Args: Record<string, never>;
         Returns: { category: string; entitlement_key: string; access: string; usage_limit: number | null; limit_period: string | null }[];
       };
+      // From migration 0006 (PREPARED, NOT APPLIED).
+      get_my_notifications: {
+        Args: { p_filter?: string; p_limit?: number; p_offset?: number };
+        Returns: { id: string; category: string; title: string; body: string | null; link: string | null; created_at: string; read_at: string | null }[];
+      };
+      get_my_notification_counts: { Args: Record<string, never>; Returns: { total: number; unread: number }[] };
+      mark_my_notification_read: { Args: { p_id: string }; Returns: undefined };
+      mark_all_my_notifications_read: { Args: Record<string, never>; Returns: number };
       get_my_private_status: { Args: Record<string, never>; Returns: { has_date_of_birth: boolean; has_identification: boolean; has_photo: boolean }[] };
     };
     Enums: {
