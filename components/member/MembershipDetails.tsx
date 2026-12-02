@@ -21,7 +21,8 @@ export function MembershipDetails({ lang, name, membership, dict }: Props) {
     [dict.fields.category, membership.category && dict.categories[membership.category]],
     [dict.fields.status, dict.active],
     [dict.fields.applied, membership.appliedAt && formatDate(lang, membership.appliedAt)],
-    [dict.fields.approved, formatDate(lang, membership.approvedAt)],
+    [dict.fields.approved, membership.approvedAt ? formatDate(lang, membership.approvedAt) : null],
+    ...(membership.validUntil ? [[dict.access.validUntil, formatDate(lang, membership.validUntil)]] : []),
   ];
   return (
     <dl className={styles.details}>

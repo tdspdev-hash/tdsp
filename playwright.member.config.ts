@@ -27,6 +27,8 @@ export default defineConfig({
         NEXT_DIST_DIR: ".next-member",
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54999",
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fake_for_local_tests",
+        // Collect DOB, identification and photograph in this build (the public build leaves them off).
+        NEXT_PUBLIC_COLLECT_APPLICANT_PRIVATE: "true",
       },
     },
   ],

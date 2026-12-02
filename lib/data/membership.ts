@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { parseMemberAccess, type Entitlement, type MatrixRow, type MemberStatus } from "@/lib/membership/entitlements";
+import { MEMBERSHIP_CATEGORY_KEYS, type MembershipCategoryKey } from "@/lib/membership/categories";
 
 export type MembershipState =
   | {
@@ -9,7 +11,12 @@ export type MembershipState =
       approvedAt: string;
       category: "kawaida" | "hai" | "premium" | null;
       appliedAt: string | null;
+      /** From migration 0005. Empty until the migration is applied and TDSP approves mappings. */
+      entitlements: Entitlement[];
+      validUntil: string | null;
     }
+  /** A membership exists but is not usable: suspended, ended or past its end date. No member features. */
+  | { kind: "inactive"; status: Exclude<MemberStatus, "none" | "active">; memberNumber: string | null; validUntil: string | null }
   | { kind: "none" }
   | { kind: "error" };
 
@@ -23,6 +30,27 @@ const NO_TABLE = ["PGRST205", "42P01"];
  */
 export const getOwnMembership = cache(async (userId: string): Promise<MembershipState> => {
   const supabase = await createClient();
+
+  // Preferred source (migration 0005): one server-side function that computes status, category, expiry and
+  // approved entitlements for the caller. If it does not exist yet, fall back to the original query below.
+  const rpc = await supabase.rpc("get_my_member_access");
+  if (!rpc.error) {
+    const a = parseMemberAccess(rpc.data);
+    if (!a) return { kind: "error" };
+    if (a.status === "none") return { kind: "none" };
+    if (a.status !== "active") return { kind: "inactive", status: a.status, memberNumber: a.memberNumber, validUntil: a.validUntil };
+    return {
+      kind: "active",
+      memberNumber: a.memberNumber ?? "",
+      approvedAt: a.approvedAt ?? "",
+      category: a.category,
+      appliedAt: a.appliedAt,
+      entitlements: a.entitlements,
+      validUntil: a.validUntil,
+    };
+  }
+  if (!["PGRST202", "42883"].includes(rpc.error.code ?? "")) return { kind: "error" };
+
   const { data, error } = await supabase
     .from("memberships")
     .select("member_number, approved_at, application_id")
@@ -45,5 +73,19 @@ export const getOwnMembership = cache(async (userId: string): Promise<Membership
     approvedAt: data.approved_at,
     category: application?.requested_category ?? null,
     appliedAt: application?.created_at ?? null,
+    entitlements: [],
+    validUntil: null,
   };
+});
+
+/** The approved category matrix (members only). null when it cannot be read; callers then show nothing extra. */
+export const getApprovedMatrix = cache(async (): Promise<MatrixRow[] | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_approved_entitlement_matrix");
+  if (error || !Array.isArray(data)) return null;
+  return data.flatMap((r: Record<string, unknown>) =>
+    (MEMBERSHIP_CATEGORY_KEYS as readonly string[]).includes(String(r.category)) && typeof r.entitlement_key === "string" && (r.access === "unlimited" || r.access === "limited")
+      ? [{ category: r.category as MembershipCategoryKey, key: r.entitlement_key, access: r.access, usageLimit: typeof r.usage_limit === "number" ? r.usage_limit : null, limitPeriod: (r.limit_period as MatrixRow["limitPeriod"]) ?? null }]
+      : [],
+  );
 });

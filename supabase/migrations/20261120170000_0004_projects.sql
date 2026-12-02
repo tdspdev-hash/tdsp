@@ -1,4 +1,5 @@
--- TDSP 0004_projects -- PREPARED, NOT APPLIED.
+-- TDSP 0004_projects -- HISTORICAL HEADER, UPDATED 1 Dec 2026: reported APPLIED to the live project (read-only MCP list_migrations).
+-- A local migration file is NOT proof of live database state: check list_migrations and the verification scripts, never this header.
 -- Scope: information-only project records for the Miradi & Andiko list and detail pages.
 -- NO money: no funding target, no contributions, no donors, no payments (those are the
 -- separate, unapproved funding migration under TDSP-CR-2026-001).

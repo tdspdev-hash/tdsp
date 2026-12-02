@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
+import { SupportCard } from "@/components/member/dashboard/SupportCard";
 import { MemberBottomNav } from "@/components/member/MemberBottomNav";
 import { MemberNav } from "@/components/member/MemberNav";
 import { memberPath } from "@/components/member/sections";
@@ -79,7 +80,7 @@ export default async function MemberLayout({ children, params }: Props) {
   const name = profile?.full_name ?? user.email ?? "";
 
   return (
-    <>
+    <div className={styles.page}>
       {header(
         <div className={styles.tools}>
           <p className={styles.who}>
@@ -102,11 +103,14 @@ export default async function MemberLayout({ children, params }: Props) {
         </div>,
       )}
       <div className={`containerWide ${styles.shell}`}>
-        <MemberNav lang={lang} dict={{ navLabel: d.navLabel, nav: d.nav }} />
+        <div className={styles.side}>
+          <MemberNav lang={lang} dict={{ navLabel: d.navLabel, nav: d.nav }} />
+          <SupportCard dict={d.dash} placement="sidebar" />
+        </div>
         <main id="main" className={styles.body}>{children}</main>
       </div>
       {footer}
       <MemberBottomNav lang={lang as Locale} nav={dict.nav} portal={d} />
-    </>
+    </div>
   );
 }

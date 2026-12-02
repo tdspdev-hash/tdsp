@@ -98,10 +98,16 @@ export type Database = {
       // Only the columns the app reads. No client write path exists.
       membership_applications: {
         Row: {
+          applicant_type: "farmer" | "livestock_keeper" | "fisher" | "entrepreneur" | "group" | "company_institution" | "other";
+          auth_method: "email" | "phone";
           created_at: string;
           id: string;
-          requested_category: "kawaida" | "hai" | "premium";
-          user_id: string | null;
+          reference: string;
+          requested_category: "kawaida" | "hai" | "premium" | null;
+          review_note: string | null;
+          reviewed_at: string | null;
+          status: "submitted" | "needs_correction" | "approved" | "rejected";
+          user_id: string;
         };
         Insert: Record<string, never>;
         Update: Record<string, never>;
@@ -113,7 +119,7 @@ export type Database = {
           approved_at: string;
           member_number: string;
           status: "active" | "suspended" | "ended";
-          user_id: string | null;
+          user_id: string;
         };
         Insert: Record<string, never>;
         Update: Record<string, never>;
@@ -286,7 +292,25 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      // From migration 0002 (PREPARED, NOT APPLIED). Signed-in callers only; returns the Application ID.
+      submit_membership_application: {
+        Args: { p_applicant_type?: string; p_applicant_type_other?: string; p_occupation?: string; p_is_adult?: boolean };
+        Returns: string;
+      };
+      // From migration 0003 (PREPARED, NOT APPLIED). Each acts on the signed-in caller only.
+      set_my_date_of_birth: { Args: { p_dob: string }; Returns: undefined };
+      set_my_identification: { Args: { p_type: string; p_number: string }; Returns: undefined };
+      register_my_photo: { Args: { p_path: string }; Returns: undefined };
+      // From migration 0005 (PREPARED, NOT APPLIED).
+      get_my_member_access: { Args: Record<string, never>; Returns: unknown };
+      check_my_entitlement: { Args: { p_key: string }; Returns: boolean };
+      get_approved_entitlement_matrix: {
+        Args: Record<string, never>;
+        Returns: { category: string; entitlement_key: string; access: string; usage_limit: number | null; limit_period: string | null }[];
+      };
+      get_my_private_status: { Args: Record<string, never>; Returns: { has_date_of_birth: boolean; has_identification: boolean; has_photo: boolean }[] };
+    };
     Enums: {
       app_role: "staff" | "admin";
     };
