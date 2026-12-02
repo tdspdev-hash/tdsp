@@ -24,7 +24,9 @@
 .facts { display: grid; gap: var(--space-3); margin: 0; }
 .facts > div { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-3); align-items: center; min-width: 0; }
 .facts svg { grid-row: span 2; color: var(--color-brand); }
-.facts dd { margin: 0; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.facts dd { margin: 0; font-weight: 800; line-height: 1.25; overflow-wrap: break-word; }
+/* the member number is one token: never split it across lines (the date can wrap at spaces) */
+.facts dd[data-keep] { white-space: nowrap; }
 .facts dt { font-size: 0.8rem; color: var(--color-muted); }
 
 /* quick actions */
@@ -71,9 +73,10 @@
 }
 @media (min-width: 900px) {
   .hero { min-height: 230px; }
-  .summary { grid-template-columns: auto 1fr; align-items: center; padding: var(--space-4) var(--space-5); gap: var(--space-5); }
+  .summary { grid-template-columns: minmax(0, 1fr); padding: var(--space-4) var(--space-5); gap: var(--space-3); }
   .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
-  .facts > div { padding-inline: var(--space-4); border-left: 1px solid #c7ddcd; }
+  .facts > div { padding-inline: var(--space-3); border-left: 1px solid #c7ddcd; }
+  .facts > div:first-child { border-left: 0; padding-left: 0; }
   .pair { grid-template-columns: 1fr 1fr; }
   .bannerText h2 { font-size: 2rem; }
   .actions a { grid-template-columns: auto 1fr auto; }
@@ -94,4 +97,11 @@
 
 @media (min-width: 1200px) {
   .actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* wide screens: badge beside the facts */
+@media (min-width: 1280px) {
+  .summary { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-5); }
+  .facts > div { padding-inline: var(--space-4); }
+  .facts > div:first-child { border-left: 1px solid #c7ddcd; padding-left: var(--space-4); }
 }

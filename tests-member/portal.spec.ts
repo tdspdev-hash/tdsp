@@ -176,6 +176,9 @@ test("layout from 320px to 1440px: no overflow, card columns, content clears the
         (els) => els.filter((e) => (e as HTMLElement).offsetParent && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 1).map((e) => e.textContent),
       );
       expect(clipped, tag).toEqual([]);
+      // The member number is never split across lines (found with a real number at about 1200px).
+      const split = await page.locator("dd[data-keep]").evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map((e) => e.textContent));
+      expect(split, tag).toEqual([]);
       expect(await page.locator("button[aria-controls=member-menu]").isVisible(), tag).toBe(width < 640);
       if (width < 900) {
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

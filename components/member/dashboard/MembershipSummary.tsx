@@ -15,9 +15,9 @@ type Props = {
 export function MembershipSummary({ lang, membership, dict }: Props) {
   const missing = <span className={styles.missing}>{dict.notRecorded}</span>;
   const facts = [
-    { Icon: IdCard, value: membership.memberNumber || null, label: dict.fields.number },
-    { Icon: CalendarDays, value: membership.appliedAt ? formatDate(lang, membership.appliedAt) : null, label: dict.fields.applied },
-    { Icon: CalendarCheck, value: membership.approvedAt ? formatDate(lang, membership.approvedAt) : null, label: dict.fields.approved },
+    { Icon: IdCard, value: membership.memberNumber || null, label: dict.fields.number, keep: true },
+    { Icon: CalendarDays, value: membership.appliedAt ? formatDate(lang, membership.appliedAt) : null, label: dict.fields.applied, keep: false },
+    { Icon: CalendarCheck, value: membership.approvedAt ? formatDate(lang, membership.approvedAt) : null, label: dict.fields.approved, keep: false },
   ];
   return (
     <section className={styles.summary} aria-label={dict.dash.summaryLabel}>
@@ -29,10 +29,10 @@ export function MembershipSummary({ lang, membership, dict }: Props) {
         </div>
       </div>
       <dl className={styles.facts}>
-        {facts.map(({ Icon, value, label }) => (
+        {facts.map(({ Icon, value, label, keep }) => (
           <div key={label}>
             <Icon size={22} aria-hidden="true" />
-            <dd>{value || missing}</dd>
+            <dd data-keep={keep ? "" : undefined}>{value || missing}</dd>
             <dt>{label}</dt>
           </div>
         ))}
