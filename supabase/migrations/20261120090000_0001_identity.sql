@@ -1,4 +1,5 @@
--- TDSP 0001_identity (v2) -- PREPARED, NOT APPLIED.
+-- TDSP 0001_identity (v2) -- HISTORICAL HEADER, UPDATED 1 Dec 2026: reported APPLIED to the live project (read-only MCP list_migrations).
+-- A local migration file is NOT proof of live database state: check list_migrations and the verification scripts, never this header.
 -- Scope: identity foundation only. profiles, staff/admin roles, minimal audit log,
 -- and the sign-up trigger. No membership, payment, fee, category, consent-wording
 -- or display-ID decisions are made here (those belong to 0002+).

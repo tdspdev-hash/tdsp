@@ -57,6 +57,8 @@ export function LoginForm({ lang, dict }: Props) {
         ? { kind: "error" as const, text: login.invalidCredentials }
         : result?.status === "email_not_confirmed"
           ? { kind: "error" as const, text: login.emailNotConfirmed }
+          : result?.status === "account_inactive"
+            ? { kind: "error" as const, text: login.accountInactive }
           : result?.status === "error"
             ? { kind: "error" as const, text: form.genericError }
             : result?.status === "ok"

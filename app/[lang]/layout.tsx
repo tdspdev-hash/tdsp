@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BottomNav } from "@/components/BottomNav";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SiteShell } from "@/components/SiteShell";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { isPreview } from "@/lib/preview";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -54,12 +55,15 @@ export default async function RootLayout({ children, params }: LayoutProps) {
         <a href="#main" className={styles.skip}>
           {dict.nav.skipToContent}
         </a>
-        <SiteHeader lang={lang} dict={dict} />
-        <main id="main" className={styles.main}>
+        <SiteShell
+          lang={lang}
+          mainClassName={styles.main}
+          header={<SiteHeader lang={lang} dict={dict} />}
+          footer={<SiteFooter lang={lang} dict={dict} />}
+          bottomNav={<BottomNav lang={lang} nav={dict.nav} />}
+        >
           {children}
-        </main>
-        <SiteFooter lang={lang} dict={dict} />
-        <BottomNav lang={lang} nav={dict.nav} />
+        </SiteShell>
       </body>
     </html>
   );

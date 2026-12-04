@@ -94,6 +94,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      // memberships and membership_applications: from migration 0002, PREPARED, NOT APPLIED.
+      // Only the columns the app reads. No client write path exists.
+      membership_applications: {
+        Row: {
+          applicant_type: "farmer" | "livestock_keeper" | "fisher" | "entrepreneur" | "group" | "company_institution" | "other";
+          auth_method: "email" | "phone";
+          created_at: string;
+          id: string;
+          reference: string;
+          requested_category: "kawaida" | "hai" | "premium" | null;
+          review_note: string | null;
+          reviewed_at: string | null;
+          status: "submitted" | "needs_correction" | "approved" | "rejected";
+          user_id: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      memberships: {
+        Row: {
+          application_id: string;
+          approved_at: string;
+          member_number: string;
+          status: "active" | "suspended" | "ended";
+          user_id: string;
+        };
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       project_admin: {
         Row: {
           created_at: string;
@@ -261,7 +292,33 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      // From migration 0002 (PREPARED, NOT APPLIED). Signed-in callers only; returns the Application ID.
+      submit_membership_application: {
+        Args: { p_applicant_type?: string; p_applicant_type_other?: string; p_occupation?: string; p_is_adult?: boolean };
+        Returns: string;
+      };
+      // From migration 0003 (PREPARED, NOT APPLIED). Each acts on the signed-in caller only.
+      set_my_date_of_birth: { Args: { p_dob: string }; Returns: undefined };
+      set_my_identification: { Args: { p_type: string; p_number: string }; Returns: undefined };
+      register_my_photo: { Args: { p_path: string }; Returns: undefined };
+      // From migration 0005 (PREPARED, NOT APPLIED).
+      get_my_member_access: { Args: Record<string, never>; Returns: unknown };
+      check_my_entitlement: { Args: { p_key: string }; Returns: boolean };
+      get_approved_entitlement_matrix: {
+        Args: Record<string, never>;
+        Returns: { category: string; entitlement_key: string; access: string; usage_limit: number | null; limit_period: string | null }[];
+      };
+      // From migration 0006 (PREPARED, NOT APPLIED).
+      get_my_notifications: {
+        Args: { p_filter?: string; p_limit?: number; p_offset?: number };
+        Returns: { id: string; category: string; title: string; body: string | null; link: string | null; created_at: string; read_at: string | null }[];
+      };
+      get_my_notification_counts: { Args: Record<string, never>; Returns: { total: number; unread: number }[] };
+      mark_my_notification_read: { Args: { p_id: string }; Returns: undefined };
+      mark_all_my_notifications_read: { Args: Record<string, never>; Returns: number };
+      get_my_private_status: { Args: Record<string, never>; Returns: { has_date_of_birth: boolean; has_identification: boolean; has_photo: boolean }[] };
+    };
     Enums: {
       app_role: "staff" | "admin";
     };

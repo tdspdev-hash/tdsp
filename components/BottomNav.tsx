@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { FileText, House, LayoutGrid, Sprout, UserRound, type LucideIcon } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
-import { bottomNav } from "@/lib/navigation";
+import { bottomNav, type NavItem } from "@/lib/navigation";
 import styles from "./BottomNav.module.css";
 
 const ICONS: Record<string, LucideIcon> = {
@@ -16,19 +16,33 @@ const ICONS: Record<string, LucideIcon> = {
   account: UserRound,
 };
 
+/** An item with its own icon, for bars other than the public one (the member portal). */
+export type BottomNavItem = NavItem & { Icon: LucideIcon };
+
 /**
  * Fixed five-item bottom navigation for phones and small tablets
  * (hidden from 900px, where the header navigation takes over).
  */
-export function BottomNav({ lang, nav }: { lang: Locale; nav: Dictionary["nav"] }) {
+export function BottomNav({
+  lang,
+  nav,
+  items: custom,
+  label,
+}: {
+  lang: Locale;
+  nav: Dictionary["nav"];
+  /** Replaces the public five items (member portal). */
+  items?: BottomNavItem[];
+  label?: string;
+}) {
   const pathname = usePathname();
-  const items = bottomNav(lang, nav);
+  const items: (NavItem & { Icon?: LucideIcon })[] = custom ?? bottomNav(lang, nav);
 
   return (
-    <nav aria-label={nav.bottomNav} className={styles.nav}>
-      <ul className={styles.list}>
+    <nav aria-label={label ?? nav.bottomNav} className={styles.nav}>
+      <ul className={styles.list} style={custom ? { gridTemplateColumns: `repeat(${custom.length}, 1fr)` } : undefined}>
         {items.map((item) => {
-          const Icon = ICONS[item.key];
+          const Icon = item.Icon ?? ICONS[item.key];
           const active = item.isActive(pathname);
           return (
             <li key={item.key} className={styles.cell}>
