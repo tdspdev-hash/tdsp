@@ -1,16 +1,6 @@
 /**
- * Document Centre data.
- *
- * SOURCE OF TRUTH: none yet. TDSP has not approved any document for public
- * download and no Supabase project/storage bucket is connected, so this list is
- * EMPTY on purpose. The page therefore shows honest empty states, never invented
- * titles, sizes, dates or download links.
- *
- * To publish a document:
- *  1. TDSP approves it as PUBLIC (access level in docs/markdown-files/08).
- *  2. Put the file in `public/documents/` (or, later, a Supabase public bucket).
- *  3. Add a record below. The Download button appears only when the file exists
- *     on disk (see `isDownloadable`). Never add Controlled/Internal/Restricted files.
+ * Document Centre rules shared by server and client code. Holds no data: the list comes from the database
+ * (lib/documents-server.ts). Staff publish from Staff > Documents; only public documents exist there.
  */
 export const DOCUMENT_CATEGORIES = ["policy", "training", "reports", "publications", "other"] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
@@ -20,17 +10,18 @@ export type DocumentRecord = {
   title: { sw: string; en: string };
   description?: { sw: string; en: string };
   category: DocumentCategory;
-  /** File name inside public/documents/ */
-  file: string;
+  /** Document ID as TDSP staff typed it, and the version label. */
+  code?: string;
+  version?: string;
+  /** Short-lived download link to the stored file. */
+  href: string;
   format: "PDF" | "DOCX";
   sizeBytes: number;
-  /** ISO date (YYYY-MM-DD) */
+  /** ISO date (YYYY-MM-DD), empty when staff gave none. */
   publishedAt: string;
   /** At most one featured document is shown in the right-hand card. */
   featured?: boolean;
 };
-
-export const documents: DocumentRecord[] = [];
 
 export function isCategory(value: string | undefined): value is DocumentCategory {
   return !!value && (DOCUMENT_CATEGORIES as readonly string[]).includes(value);
@@ -46,7 +37,7 @@ export function filterDocuments(
   return list.filter((d) => {
     if (opts.category && d.category !== opts.category) return false;
     if (!q) return true;
-    const hay = [d.title[lang], d.title.sw, d.title.en, d.description?.[lang] ?? "", d.category].join(" ").toLowerCase();
+    const hay = [d.title[lang], d.title.sw, d.title.en, d.description?.[lang] ?? "", d.code ?? "", d.category].join(" ").toLowerCase();
     return hay.includes(q);
   });
 }

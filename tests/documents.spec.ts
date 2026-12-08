@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { documents, filterDocuments, formatSize, type DocumentRecord } from "../lib/documents";
+import { filterDocuments, formatSize, type DocumentRecord } from "../lib/documents";
 import { isDesktop, width } from "./helpers";
 
 const SW = "/sw/kituo-cha-nyaraka";
@@ -7,7 +7,7 @@ const EN = "/en/document-centre";
 
 // Filter logic, tested with clearly synthetic records that are NEVER shown on the site.
 const fake = (id: string, title: string, category: DocumentRecord["category"]): DocumentRecord => ({
-  id, title: { sw: title, en: title }, category, file: `${id}.pdf`, format: "PDF", sizeBytes: 2_500_000, publishedAt: "2026-01-01",
+  id, title: { sw: title, en: title }, category, href: `https://example.invalid/${id}.pdf`, format: "PDF", sizeBytes: 2_500_000, publishedAt: "2026-01-01",
 });
 test.describe("Document Centre: filter logic (pure function)", () => {
   const list = [fake("a", "Alpha policy", "policy"), fake("b", "Beta report", "reports"), fake("c", "Gamma guide", "training")];
@@ -25,9 +25,6 @@ test.describe("Document Centre: filter logic (pure function)", () => {
   test("formats sizes", () => {
     expect(formatSize(1_572_864)).toBe("1.5 MB");
     expect(formatSize(20_000)).toBe("20 KB");
-  });
-  test("the real document list is empty until TDSP approves public documents", () => {
-    expect(documents).toEqual([]);
   });
 });
 
@@ -48,7 +45,7 @@ test.describe("Document Centre page", () => {
 
   test("hero text, breadcrumb, search and four benefits", async ({ page }) => {
     await page.goto(SW);
-    await expect(page.getByText("Nyaraka rasmi za umma, miongozo, ripoti na machapisho ya TDSP Farmers Value Chain.")).toBeVisible();
+    await expect(page.getByText("Nyaraka rasmi za umma, miongozo, ripoti na machapisho ya TDSP.")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Njia ya ukurasa" }).locator("[aria-current='page']")).toHaveText("TDSP Document Centre");
     await expect(page.getByRole("search")).toBeVisible();
     await expect(page.locator("main ul").first().locator("h3")).toHaveText(["Nyaraka Rasmi", "Machapisho", "Rasilimali za Mafunzo", "Pakua kwa Urahisi"]);
@@ -126,7 +123,7 @@ test.describe("Document Centre page", () => {
   test("navigation: Huduma highlighted on desktop", async ({ page }) => {
     test.skip(!isDesktop(page), "desktop header only");
     await page.goto(SW);
-    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Huduma");
+    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Rasilimali");
   });
 
   test("layout: categories scroll sideways inside their box on phones; side-by-side from 900px; 3 columns from 1200px", async ({ page }) => {

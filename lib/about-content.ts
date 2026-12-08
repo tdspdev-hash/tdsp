@@ -16,7 +16,7 @@ export const officialStatements = {
   vision:
     "Excellence community in transforming lives of its people through promotion of quality education, health services equality.",
   mission:
-    "Our mission is to help community in a difficult environment and improve their standard of living so that their physical, emotional and social needs are satisfied and to serve government challenges in a community.",
+    "Our mission is to help community in a difficult environment and improve their standard of living so that their physical, emotional and social needs are satisfied and to serve government challenges in a community development.",
 } as const;
 
 /**

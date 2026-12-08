@@ -60,7 +60,7 @@
 @media (min-width: 900px) {
   .wrap { margin-top: -4.5rem; }
   .services { border-radius: 24px; padding: var(--space-3); box-shadow: 0 8px 28px rgb(11 61 34 / 14%); }
-  .services .h { display: none; }
+  .services .h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .serviceGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
   .service { padding: var(--space-3) var(--space-4); gap: var(--space-3); min-height: 6.4rem; }
   .serviceIcon { width: 46px; height: 46px; }

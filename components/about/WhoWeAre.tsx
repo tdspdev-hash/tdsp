@@ -1,19 +1,18 @@
 import Image from "next/image";
-import { Handshake, Layers, Leaf, UsersRound, type LucideIcon } from "lucide-react";
+import { GraduationCap, Handshake, Layers, Leaf, type LucideIcon } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import styles from "./WhoWeAre.module.css";
 
-const FOCUS: { key: keyof Dictionary["about"]["who"]["focus"]; Icon: LucideIcon; accent?: boolean }[] = [
+const PILLARS: { key: keyof Dictionary["about"]["who"]["pillars"]; Icon: LucideIcon; accent?: boolean }[] = [
   { key: "farming", Icon: Leaf },
-  { key: "empowerment", Icon: UsersRound },
-  { key: "markets", Icon: Layers },
-  { key: "partnership", Icon: Handshake, accent: true },
+  { key: "youth", Icon: GraduationCap },
+  { key: "value", Icon: Layers },
+  { key: "partners", Icon: Handshake, accent: true },
 ];
 
 /**
- * "TDSP ni Nani?": the white card that overlaps the hero. One column on
- * phones (photo, then text, then a 2x2 grid of focus areas); two columns on
- * desktop with the four focus areas in a row.
+ * "TDSP ni Nani?": the white card that overlaps the hero. Photo and text (two columns on desktop), then the four
+ * pillars across the full width: one per row on phones, two on tablets, four on desktop.
  * The photo is an interim placeholder from the design mockup (AI-generated,
  * not a real TDSP beneficiary) and must be replaced with approved photography.
  */
@@ -40,19 +39,22 @@ export function WhoWeAre({ dict }: { dict: Dictionary["about"]["who"] }) {
           <h2 id="who-title" className={styles.title}>
             {dict.title}
           </h2>
+          <p className={styles.slogan}>{dict.slogan}</p>
           <p className={styles.text}>{dict.text}</p>
+          <p className={styles.text}>{dict.text2}</p>
+          <p className={styles.text}>{dict.text3}</p>
+          <p className={styles.belief}>{dict.belief}</p>
           <p className={styles.registration}>{dict.registration}</p>
+        </div>
 
-          <ul className={styles.focus} aria-label={dict.focusLabel}>
-            {FOCUS.map(({ key, Icon, accent }) => (
+        <div className={styles.pillars}>
+          <h3 id="pillars-title" className={styles.pillarsTitle}>{dict.pillarsTitle}</h3>
+          <ul className={styles.focus} aria-labelledby="pillars-title">
+            {PILLARS.map(({ key, Icon, accent }) => (
               <li key={key} className={styles.focusItem}>
-                <Icon
-                  size={36}
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                  className={accent ? styles.iconGold : styles.icon}
-                />
-                <span className={styles.focusLabel}>{dict.focus[key]}</span>
+                <Icon size={36} strokeWidth={1.75} aria-hidden="true" className={accent ? styles.iconGold : styles.icon} />
+                <h4 className={styles.focusLabel}>{dict.pillars[key].title}</h4>
+                <p>{dict.pillars[key].text}</p>
               </li>
             ))}
           </ul>

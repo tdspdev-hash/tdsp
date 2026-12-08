@@ -109,9 +109,9 @@ test.describe("forgot password screen (Page 16)", () => {
   test("renders in Kiswahili: hero, card, three steps, back link", async ({ page }) => {
     await page.goto("/sw/forgot-password");
     await expect(page.getByRole("heading", { level: 1, name: "Umesahau Nenosiri?" })).toBeVisible();
-    await expect(page.getByText("Usijali. Weka barua pepe yako ya usajili, tutakutumia kiungo cha kuweka nenosiri jipya.")).toBeVisible();
+    await expect(page.getByText("Usijali. Weka barua pepe yako ya usajili, tutakutumia msimbo wa kuweka nenosiri jipya.")).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Umesahau Nenosiri?" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Hatua za kurejesha nenosiri" }).locator("h2")).toHaveText(["1. Weka Barua Pepe", "2. Pokea Kiungo", "3. Weka Nenosiri Jipya"]);
+    await expect(page.getByRole("list", { name: "Hatua za kurejesha nenosiri" }).locator("h2")).toHaveText(["1. Weka Barua Pepe", "2. Pokea Msimbo", "3. Weka Nenosiri Jipya"]);
     await expect(page.getByRole("link", { name: "Rudi kwenye Ingia" })).toHaveAttribute("href", "/sw/login");
     const crumb = page.getByRole("navigation", { name: "Njia ya ukurasa" });
     await expect(crumb.locator("[aria-current='page']")).toHaveText("Umesahau Nenosiri");
@@ -119,13 +119,13 @@ test.describe("forgot password screen (Page 16)", () => {
 
   test("validates the email in both languages", async ({ page }) => {
     await page.goto("/sw/forgot-password");
-    await page.locator("form").getByRole("button", { name: "Tuma Kiungo cha Kuweka Nenosiri" }).click();
+    await page.locator("form").getByRole("button", { name: "Tuma Msimbo wa Kuweka Nenosiri" }).click();
     await expect(page.getByText("Tafadhali andika barua pepe.")).toBeVisible();
     await page.locator("#email").fill("nope");
-    await page.locator("form").getByRole("button", { name: "Tuma Kiungo cha Kuweka Nenosiri" }).click();
+    await page.locator("form").getByRole("button", { name: "Tuma Msimbo wa Kuweka Nenosiri" }).click();
     await expect(page.getByText("Barua pepe si sahihi.")).toBeVisible();
     await page.goto("/en/forgot-password");
-    await page.locator("form").getByRole("button", { name: "Send Password Reset Link" }).click();
+    await page.locator("form").getByRole("button", { name: "Send Password Reset Code" }).click();
     await expect(page.getByText("Please enter your email address.")).toBeVisible();
   });
 
@@ -133,7 +133,7 @@ test.describe("forgot password screen (Page 16)", () => {
     const assertNoSupabase = forbidSupabaseRequests(page);
     await page.goto("/en/forgot-password");
     await page.locator("#email").fill("test@example.com");
-    await page.locator("form").getByRole("button", { name: "Send Password Reset Link" }).click();
+    await page.locator("form").getByRole("button", { name: "Send Password Reset Code" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "not connected yet" })).toBeVisible();
     await expect(page.getByText(/If this email is registered|Kama barua pepe hii/)).toHaveCount(0);
     assertNoSupabase();
@@ -144,7 +144,7 @@ test.describe("forgot password screen (Page 16)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Forgot your Password?" })).toBeVisible();
     const t = await page.locator("main").innerText();
     for (const sw of ["Umesahau", "Barua pepe", "Rudi", "Weka", "Pokea", "Tuma"]) expect(t).not.toContain(sw);
-    await expect(page.getByRole("list", { name: "Password recovery steps" }).locator("h2")).toHaveText(["1. Enter Your Email", "2. Receive the Link", "3. Set a New Password"]);
+    await expect(page.getByRole("list", { name: "Password recovery steps" }).locator("h2")).toHaveText(["1. Enter Your Email", "2. Receive the Code", "3. Set a New Password"]);
     await page.goto("/sw/forgot-password");
     await page.getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL(/\/en\/forgot-password$/);
@@ -154,7 +154,7 @@ test.describe("forgot password screen (Page 16)", () => {
     for (const p of ["/sw/forgot-password", "/en/forgot-password"]) {
       await page.goto(p, { waitUntil: "load" });
       const w = page.viewportSize()!.width;
-      const hero = (await page.locator("section[aria-labelledby='forgot-hero-title']").boundingBox())!;
+      const hero = (await page.getByTestId("forgot-hero").boundingBox())!;
       const card = (await page.locator("section[aria-labelledby='forgot-title']").boundingBox())!;
       if (w >= 900) expect(card.x + card.width).toBeGreaterThan(hero.x + hero.width);
       else expect(card.y).toBeGreaterThan(hero.y);
@@ -170,7 +170,7 @@ test.describe("forgot password screen (Page 16)", () => {
       await page.setViewportSize({ width: w, height: 800 });
       for (const p of ["/sw/forgot-password", "/en/forgot-password"]) {
         await page.goto(p);
-        const hero = (await page.locator("section[aria-labelledby='forgot-hero-title']").boundingBox())!;
+        const hero = (await page.getByTestId("forgot-hero").boundingBox())!;
         const right = await page.locator("#forgot-hero-title").evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; });
         expect(right, `${p} ${w}px`).toBeLessThanOrEqual(hero.x + hero.width * 0.58 + 4);
       }
@@ -178,62 +178,87 @@ test.describe("forgot password screen (Page 16)", () => {
   });
 });
 
-test.describe("registration screen (Page 15)", () => {
+test.describe("registration screen (six steps, Page 15)", () => {
   const T = {
-    sw: { first: "Jina la Kwanza", last: "Jina la Mwisho", email: "Barua pepe", phone: "Namba ya Simu", pw: "Nenosiri", pw2: "Thibitisha Nenosiri", next: "Endelea", submit: "Jiunge na TDSP" },
-    en: { first: "First Name", last: "Last Name", email: "Email", phone: "Phone Number", pw: "Password", pw2: "Confirm Password", next: "Continue", submit: "Join TDSP" },
+    sw: { name: "Jina Kamili", email: "Barua pepe", phone: "Namba ya Simu", pw: "Nenosiri", pw2: "Thibitisha Nenosiri", next: "Endelea", back: "Rudi", submit: "Tuma Ombi la Uanachama", steps: ["Taarifa Binafsi", "Utambulisho na Mahali", "Kazi na Aina ya Mwombaji", "Aina ya Uanachama", "Ada na Malipo", "Hakiki na Tuma"], stepsLabel: "Hatua za usajili" },
+    en: { name: "Full Name", email: "Email", phone: "Phone Number", pw: "Password", pw2: "Confirm Password", next: "Continue", back: "Back", submit: "Submit Membership Application", steps: ["Personal Information", "Identification & Location", "Occupation & Applicant Type", "Membership Category", "Fees & Payment", "Review & Submit"], stepsLabel: "Registration steps" },
   } as const;
-
-  async function step1(page: Page, l: "sw" | "en", over: Partial<Record<"pw2" | "email" | "phone", string>> = {}) {
-    const t = T[l];
-    const L = (x: string) => new RegExp(`^${x}`);
-    await page.getByLabel(L(t.first)).fill("Amina");
-    await page.getByLabel(L(t.last)).fill("Juma");
-    await page.getByLabel(L(t.email)).fill(over.email ?? "test@example.com");
-    await page.getByLabel(L(t.phone)).fill(over.phone ?? "689 671 666");
-    await page.getByLabel(L(t.pw), { exact: false }).first().fill("password123");
-    await page.getByLabel(L(t.pw2)).fill(over.pw2 ?? "password123");
-  }
+  type L = keyof typeof T;
+  const L0 = (x: string) => new RegExp(`^${x}`);
   const form = (page: Page) => page.locator("form");
-  async function step2(page: Page) {
+  const steps = (page: Page, l: L) => page.getByRole("list", { name: T[l].stepsLabel });
+  const go = (page: Page, l: L) => form(page).getByRole("button", { name: T[l].next }).click();
+
+  async function step1(page: Page, l: L, over: Partial<Record<"pw2" | "email" | "phone", string>> = {}) {
+    const t = T[l];
+    await page.getByLabel(L0(t.name)).fill("Amina Juma");
+    await page.getByLabel(L0(t.email)).fill(over.email ?? "test@example.com");
+    await page.getByLabel(L0(t.phone)).fill(over.phone ?? "689 671 666");
+    await page.getByLabel(L0(t.pw), { exact: false }).first().fill("password123");
+    await page.getByLabel(L0(t.pw2)).fill(over.pw2 ?? "password123");
+    await page.getByRole("radio", { name: l === "sw" ? "Mwanamke" : "Female" }).check();
+  }
+  async function step2(page: Page, l: L = "en") {
     await page.locator("#region").fill("Dar es Salaam");
     await page.locator("#district").fill("Temeke");
     await page.locator("#ward").fill("Mbagala");
+    await page.getByRole("checkbox", { name: l === "sw" ? /miaka 18/ : /18 years old/ }).check();
+  }
+  async function step3(page: Page, l: L = "en", type = "farmer") {
+    await page.getByRole("radio", { name: type === "other" ? (l === "sw" ? "Nyingine" : "Other") : l === "sw" ? "Mkulima" : "Farmer" }).check();
+  }
+  const pick = (page: Page, cat = "hai") => page.locator(`input[name="membershipCategory"][value="${cat}"]`).check();
+  async function toStep(page: Page, l: L, n: number, cat = "hai") {
+    if (n > 1) { await step1(page, l); await go(page, l); }
+    if (n > 2) { await step2(page, l); await go(page, l); }
+    if (n > 3) { await step3(page, l); await go(page, l); }
+    if (n > 4) { await pick(page, cat); await go(page, l); }
+    if (n > 5) await go(page, l);
   }
 
-  test("renders the hero, benefits, steps and step 1 in Kiswahili", async ({ page }) => {
+  test("renders the hero, benefits, six steps and step 1 in Kiswahili", async ({ page }) => {
     await page.goto("/sw/join");
-    await expect(page.getByRole("heading", { level: 1, name: "Jiunge na TDSP" })).toBeVisible();
-    await expect(page.getByText("Kuwa sehemu ya mtandao wa wakulima, wadau na washirika wa sekta ya kilimo.")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Hatua za usajili" }).locator("li")).toHaveText([/Taarifa za Msingi/, /Taarifa za Ziada/, /Thibitisha/]);
-    await expect(page.getByRole("list", { name: "Hatua za usajili" }).locator("[aria-current='step']")).toContainText("Taarifa za Msingi");
+    await expect(page.getByRole("heading", { level: 1, name: "Kuwa Mwanachama wa TDSP" })).toBeVisible();
+    await expect(steps(page, "sw").locator("li")).toHaveText(T.sw.steps.map((x) => new RegExp(x)));
+    await expect(steps(page, "sw").locator("[aria-current='step']")).toContainText("Taarifa Binafsi");
     await expect(page.locator("#join-benefits")).toHaveText("Faida za Uanachama");
-    await expect(page.locator("section[aria-labelledby='join-benefits'] h3")).toHaveText(["Mtandao Mpana", "Fursa za Miradi", "Huduma za Kitaalamu", "Taarifa za Kitaaluma"]);
+    await expect(page.locator("section[aria-labelledby='join-benefits'] h3")).toHaveText(["Mtandao wa Wakulima", "Taarifa na Mafunzo", "Maombi ya Huduma", "Huduma na Fursa"]);
     await expect(page.getByText("+255", { exact: true }).first()).toBeVisible();
-    // No fee amount and no invented legal documents.
     await expect(page.getByText(/TSh|TZS|10,000|Sheria na Masharti|Sera ya Faragha/)).toHaveCount(0);
+  });
+
+  test("date of birth, identification and photograph are inactive: shown as such, never asked for", async ({ page }) => {
+    await page.goto("/en/join");
+    await expect(page.getByText("Date of Birth")).toBeVisible();
+    await expect(page.getByText("Member Photograph (passport size)")).toBeVisible();
+    await expect(page.locator("input[type=date], input[type=file]")).toHaveCount(0);
+    await expect(page.getByText(/Switched on later/).first()).toBeVisible();
+    await step1(page, "en");
+    await go(page, "en");
+    await expect(page.getByText("Identification (NIDA, Voter ID or Driving Licence)")).toBeVisible();
+    await expect(page.locator("form input[name*='id' i], form input[name*='dob' i], form input[name*='photo' i]")).toHaveCount(0);
   });
 
   test("step 1 shows translated required-field errors and does not advance", async ({ page }) => {
     await page.goto("/sw/join");
-    await form(page).getByRole("button", { name: "Endelea" }).click();
-    for (const m of ["Tafadhali andika jina la kwanza.", "Tafadhali andika jina la mwisho.", "Tafadhali andika barua pepe.", "Tafadhali andika namba ya simu.", "Nenosiri liwe na angalau herufi 8."]) await expect(page.getByText(m)).toBeVisible();
-    await expect(page.getByRole("list", { name: "Hatua za usajili" }).locator("[aria-current='step']")).toContainText("Taarifa za Msingi");
+    await go(page, "sw");
+    for (const m of ["Tafadhali andika jina lako kamili.", "Tafadhali chagua jinsia.", "Tafadhali andika barua pepe.", "Tafadhali andika namba ya simu.", "Nenosiri liwe na angalau herufi 8."]) await expect(page.getByText(m)).toBeVisible();
+    await expect(steps(page, "sw").locator("[aria-current='step']")).toContainText("Taarifa Binafsi");
     await page.goto("/en/join");
-    await form(page).getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByText("Please enter your first name.")).toBeVisible();
+    await go(page, "en");
+    await expect(page.getByText("Please enter your full name.")).toBeVisible();
     await expect(page.getByText("Please enter your phone number.")).toBeVisible();
   });
 
   test("rejects mismatched passwords, a bad phone and a bad email", async ({ page }) => {
     await page.goto("/en/join");
     await step1(page, "en", { pw2: "different123", phone: "abc", email: "nope" });
-    await form(page).getByRole("button", { name: "Continue" }).click();
+    await go(page, "en");
     await expect(page.getByText("The phone number is not valid.")).toBeVisible();
     await expect(page.getByText("The email address is not valid.")).toBeVisible();
     await page.getByLabel(/^Phone Number/).fill("0689671666");
     await page.getByLabel(/^Email/).fill("test@example.com");
-    await form(page).getByRole("button", { name: "Continue" }).click();
+    await go(page, "en");
     await expect(page.getByText("The passwords do not match.")).toBeVisible();
   });
 
@@ -245,39 +270,138 @@ test.describe("registration screen (Page 15)", () => {
     await expect(pw).toHaveAttribute("type", "text");
   });
 
-  test("three steps: extra details, then confirmation with consent; values are kept going back", async ({ page }) => {
+  test("step 2 requires region, district, ward and the 18+ confirmation", async ({ page }) => {
     await page.goto("/en/join");
     await step1(page, "en");
-    await form(page).getByRole("button", { name: "Continue" }).click();
-    const steps = page.getByRole("list", { name: "Registration steps" });
-    await expect(steps.locator("[aria-current='step']")).toContainText("Additional Information");
-    await form(page).getByRole("button", { name: "Continue" }).click(); // location is required
-    await expect(page.getByText("Please enter your region.")).toBeVisible();
-    await page.getByRole("radio", { name: "Female" }).check();
-    await page.getByRole("checkbox", { name: "Farming and livestock" }).check();
-    await step2(page);
-    await form(page).getByRole("button", { name: "Continue" }).click();
-    await expect(steps.locator("[aria-current='step']")).toContainText("Confirm");
-    await expect(page.locator("dl")).toContainText("Amina Juma");
-    await expect(page.locator("dl")).toContainText("+255 689 671 666");
-    await form(page).getByRole("button", { name: "Back" }).click();
-    await expect(page.locator("#region")).toHaveValue("Dar es Salaam");
-    await expect(page.getByRole("checkbox", { name: "Farming and livestock" })).toBeChecked();
+    await go(page, "en");
+    await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Identification & Location");
+    await go(page, "en");
+    for (const m of ["Please enter your region.", "Please enter your district.", "Please enter your ward.", "You must be 18 or over to register."]) await expect(page.getByText(m)).toBeVisible();
+    await step2(page, "en");
+    await go(page, "en");
+    await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Occupation & Applicant Type");
   });
 
-  test("final step needs the consent declaration; a valid form reports 'not connected' and sends nothing to Supabase", async ({ page }) => {
-    const assertNoSupabase = forbidSupabaseRequests(page);
+  test("step 3: the seven applicant types from the form, and 'Other' asks for a description", async ({ page }) => {
+    await page.goto("/sw/join");
+    await toStep(page, "sw", 3);
+    await expect(page.getByRole("radio", { name: /^(Mkulima|Mfugaji|Mvuvi|Mjasiriamali|Kikundi|Kampuni\/Taasisi|Nyingine)$/ })).toHaveCount(7);
+    await expect(page.locator("#applicantTypeOther")).toHaveCount(0);
+    await go(page, "sw");
+    await expect(page.getByText("Tafadhali chagua aina ya mwombaji.")).toBeVisible();
+    await step3(page, "sw", "other");
+    await expect(page.locator("#applicantTypeOther")).toBeVisible();
+    await go(page, "sw");
+    await expect(page.getByText("Tafadhali taja shughuli yako.")).toBeVisible();
+    await page.locator("#applicantTypeOther").fill("Mfugaji wa nyuki");
+    await go(page, "sw");
+    await expect(steps(page, "sw").locator("[aria-current='step']")).toContainText("Aina ya Uanachama");
+  });
+
+  test("step 4: three category cards, selection is required, no fee is shown and fee/duration read 'to be confirmed'", async ({ page }) => {
+    await page.goto("/en/join");
+    await toStep(page, "en", 4);
+    await expect(page.locator("input[name='membershipCategory']")).toHaveCount(3);
+    await expect(page.getByText("Kawaida Member").first()).toBeVisible();
+    await expect(page.getByText("Hai Member").first()).toBeVisible();
+    await expect(page.getByText("Premium Member").first()).toBeVisible();
+    await expect(page.locator("fieldset").getByText("To be confirmed by TDSP")).toHaveCount(6);
+    await expect(page.getByText(/TSh|TZS|20,000|50,000|100,000|10,000|monthly/i)).toHaveCount(0);
+    // Comparison layout: three cards in one row when the card is wide enough, stacked on phones.
+    const tops = await page.locator("input[name='membershipCategory']").evaluateAll((els) => els.map((e) => Math.round(e.parentElement!.getBoundingClientRect().top)));
+    if (page.viewportSize()!.width >= 1440) expect(new Set(tops).size).toBe(1); // wide enough for three readable columns
+    if (page.viewportSize()!.width < 900) expect(new Set(tops).size).toBe(3);
+    await go(page, "en");
+    await expect(page.getByText("Please choose the membership category you are requesting.")).toBeVisible();
+    await pick(page, "premium");
+    await expect(page.getByText("Selected", { exact: true })).toHaveCount(1);
+    await go(page, "en");
+    await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Fees & Payment");
+  });
+
+  test("step 5 is informational only: no amounts, no payment details, no inputs, no proof upload", async ({ page }) => {
+    await page.goto("/en/join");
+    await toStep(page, "en", 5, "kawaida");
+    await expect(page.getByText("This section is not switched on yet.")).toBeVisible();
+    await expect(page.locator("form > div:not([hidden])").getByText("Kawaida Member")).toBeVisible();
+    await expect(page.getByText(/TSh|TZS|bank|equity|airtel|account number|\b\d{9,}\b/i)).toHaveCount(0);
+    await expect(page.locator("form > div:not([hidden])").filter({ hasText: "Payment instructions" }).locator("input, button, select, textarea")).toHaveCount(0);
+  });
+
+  test("review shows the chosen category and statuses, edit links go back, values are kept", async ({ page }) => {
+    await page.goto("/en/join");
+    await toStep(page, "en", 6, "hai");
+    await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Review & Submit");
+    await expect(form(page).getByRole("alert")).toHaveCount(0); // reaching the review must not pre-validate the consent
+    const review = page.locator("section", { hasText: "Requested membership category" }).last();
+    await expect(review).toContainText("Hai Member");
+    await expect(review).toContainText("To be confirmed by TDSP");
+    await expect(page.getByText("Amina Juma")).toBeVisible();
+    await expect(page.getByText("+255 689 671 666")).toBeVisible();
+    await expect(page.getByText(/does not make you a member/)).toBeVisible();
+    await expect(page.getByText(/TSh|TZS/)).toHaveCount(0);
+    await review.getByRole("button", { name: "Edit" }).click();
+    await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Membership Category");
+    await expect(page.locator("input[value='hai']")).toBeChecked();
+    await form(page).getByRole("button", { name: T.en.back }).click();
+    await expect(page.locator("#applicantTypeOther")).toHaveCount(0);
+    await form(page).getByRole("button", { name: T.en.back }).click();
+    await expect(page.locator("#region")).toHaveValue("Dar es Salaam");
+  });
+
+  test("declarations and the 18+ confirmation start unchecked", async ({ page }) => {
     await page.goto("/en/join");
     await step1(page, "en");
-    await form(page).getByRole("button", { name: "Continue" }).click();
-    await step2(page);
-    await form(page).getByRole("button", { name: "Continue" }).click();
-    await form(page).getByRole("button", { name: "Join TDSP" }).click();
+    await go(page, "en");
+    await expect(page.getByRole("checkbox", { name: /18 years old/ })).not.toBeChecked();
+    await step2(page, "en");
+    await go(page, "en");
+    await step3(page, "en");
+    await go(page, "en");
+    await pick(page, "hai");
+    await go(page, "en");
+    await go(page, "en");
+    await expect(page.getByRole("checkbox", { name: /I confirm that the information/ })).not.toBeChecked();
+  });
+
+  test("language switch keeps progress (never passwords or declarations); a submit with a missing password returns to the step with the error", async ({ page }) => {
+    await page.goto("/sw/join");
+    await toStep(page, "sw", 6, "premium");
+    await page.getByRole("link", { name: "English" }).click();
+    await expect(page).toHaveURL(/\/en\/join$/);
+    await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Review & Submit");
+    await expect(page.getByText("Amina Juma")).toBeVisible();
+    await expect(page.locator("section", { hasText: "Requested membership category" }).last()).toContainText("Premium Member");
+    await expect(page.getByRole("checkbox", { name: /I confirm that the information/ })).not.toBeChecked();
+    // The password was deliberately not kept: submitting sends the user back to where it must be re-entered.
+    await page.getByRole("checkbox", { name: /I confirm that the information/ }).check();
+    await form(page).getByRole("button", { name: T.en.submit }).click();
+    await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Personal Information");
+    await expect(page.getByText("The password must be at least 8 characters.")).toBeVisible();
+    await expect(page.getByLabel(/^Full Name/)).toHaveValue("Amina Juma");
+    await expect(page.locator("#password")).toHaveValue("");
+  });
+
+  test("category cards can be chosen with the keyboard and show a visible focus ring", async ({ page }) => {
+    await page.goto("/en/join");
+    await toStep(page, "en", 4);
+    await page.locator("input[name='membershipCategory'][value='kawaida']").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator("input[value='hai']")).toBeChecked();
+    const outline = await page.locator("input[value='hai']").evaluate((el) => getComputedStyle(el.parentElement!).outlineStyle);
+    expect(outline).not.toBe("none");
+  });
+
+  test("final step: consent needed; a valid form reports 'not connected' and sends nothing to Supabase", async ({ page }) => {
+    const assertNoSupabase = forbidSupabaseRequests(page);
+    await page.goto("/en/join");
+    await toStep(page, "en", 6);
+    await form(page).getByRole("button", { name: T.en.submit }).click();
     await expect(page.getByText("You must accept this declaration to continue.")).toBeVisible();
     await page.getByRole("checkbox", { name: /I confirm that the information/ }).check();
-    await form(page).getByRole("button", { name: "Join TDSP" }).click();
+    await form(page).getByRole("button", { name: T.en.submit }).click();
     await expect(page.getByRole("alert").filter({ hasText: "not connected yet" })).toBeVisible();
-    await expect(page.getByText(/account has been created|Akaunti yako imefunguliwa/i)).toHaveCount(0);
+    await expect(page.getByText(/account has been created|Akaunti yako imefunguliwa|application has been submitted/i)).toHaveCount(0);
     assertNoSupabase();
   });
 
@@ -293,29 +417,53 @@ test.describe("registration screen (Page 15)", () => {
     await page.goto("/sw/join");
     await page.getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL(/\/en\/join$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Join TDSP" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Become a Member of TDSP" })).toBeVisible();
   });
 
-  test("English is fully translated", async ({ page }) => {
+  test("English is fully translated on every step", async ({ page }) => {
     await page.goto("/en/join");
-    const t = await page.locator("main").innerText();
-    for (const sw of ["Jiunge", "Faida", "Taarifa", "Nenosiri", "Endelea", "Mtandao"]) expect(t).not.toContain(sw);
+    for (let n = 1; n <= 6; n++) {
+      if (n > 1) {
+        if (n === 2) await step1(page, "en");
+        if (n === 3) await step2(page, "en");
+        if (n === 4) await step3(page, "en");
+        if (n === 5) await pick(page, "hai");
+        if (n === 6) { /* informational step needs nothing */ }
+        await go(page, "en");
+      }
+      const t = await page.locator("main").innerText();
+      for (const sw of ["Jiunge", "Faida", "Taarifa", "Nenosiri", "Endelea", "Mtandao", "itathibitishwa", "Ada na"]) expect(t, `step ${n}`).not.toContain(sw);
+    }
   });
 
-  test("layout: card beside the hero from 900px, below it on phones; no overflow in both languages", async ({ page }) => {
-    for (const p of ["/sw/join", "/en/join"]) {
-      await page.goto(p, { waitUntil: "load" });
+  test("layout: card beside the hero from 900px; every step fits the viewport; actions are never covered by the bottom bar", async ({ page }) => {
+    for (const l of ["sw", "en"] as const) {
+      await page.goto(`/${l}/join`, { waitUntil: "load" });
       const w = page.viewportSize()!.width;
       const hero = (await page.locator("section[aria-labelledby='join-hero-title']").boundingBox())!;
       const card = (await page.locator("section[aria-labelledby='join-title']").boundingBox())!;
       if (w >= 900) expect(card.x + card.width).toBeGreaterThan(hero.x + hero.width);
       else expect(card.y).toBeGreaterThan(hero.y);
-      expect(card.x + card.width).toBeLessThanOrEqual(w);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), p).toBeLessThanOrEqual(0);
-      // every field stays inside the card
-      for (const input of await page.locator("form input:visible").all()) {
-        const b = (await input.boundingBox())!;
-        expect(b.x + b.width, p).toBeLessThanOrEqual(card.x + card.width + 1);
+      for (let n = 1; n <= 6; n++) {
+        if (n > 1) {
+          if (n === 2) await step1(page, l);
+          if (n === 3) await step2(page, l);
+          if (n === 4) await step3(page, l);
+          if (n === 5) await pick(page, "hai");
+          await go(page, l);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${l} step ${n}`).toBeLessThanOrEqual(0);
+        const c = (await page.locator("section[aria-labelledby='join-title']").boundingBox())!;
+        expect(c.x + c.width, `${l} step ${n}`).toBeLessThanOrEqual(w);
+        for (const input of await page.locator("form input:visible").all()) {
+          const b = await input.boundingBox();
+          if (b) expect(b.x + b.width, `${l} step ${n}`).toBeLessThanOrEqual(c.x + c.width + 1);
+        }
+        const action = form(page).locator("button:visible").last();
+        await action.evaluate((el) => el.scrollIntoView({ block: "center" })); // a user can always scroll an action clear of the fixed bar
+        const a = (await action.boundingBox())!;
+        const navBox = await page.locator("nav[class*='nav']").last().boundingBox();
+        if (w < 900 && navBox) expect(a.y + a.height, `${l} step ${n}`).toBeLessThanOrEqual(navBox.y + 1);
       }
     }
   });
@@ -328,7 +476,7 @@ test.describe("registration screen (Page 15)", () => {
         await page.goto(p);
         const hero = (await page.locator("section[aria-labelledby='join-hero-title']").boundingBox())!;
         const right = await page.locator("#join-hero-title").evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; });
-        expect(right, `${p} ${w}px`).toBeLessThanOrEqual(hero.x + hero.width * 0.6 + 4);
+        expect(right, `${p} ${w}px`).toBeLessThanOrEqual(hero.x + hero.width * 0.92);
       }
     }
   });

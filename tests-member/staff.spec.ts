@@ -1,0 +1,257 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+
+// Staff screens against the LOCAL stand-in (tests-member/fake-supabase.mjs): this proves what the app asks for and
+// shows. It does not prove Row Level Security or the real SQL (those are checked on DEV by rolled-back SQL scripts).
+async function signIn(page: Page, email: string) {
+  await page.goto("/sw/login");
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill("synthetic-pass-1");
+  await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
+  await page.waitForURL(/\/sw\/(member\/dashboard|akaunti)/);
+}
+const rowOf = (page: Page, text: string) => page.locator("li, tr").filter({ hasText: text }).filter({ visible: true }).first();
+// Each viewport project has its own rows (one fake server, state is shared): phone 1, tablet 2, desktop 3.
+const n = (info: TestInfo) => ({ phone: 1, tablet: 2, desktop: 3 })[info.project.name as "phone"];
+const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+
+test("a member and a visitor never see the staff area", async ({ page }) => {
+  await page.goto("/sw/staff/dashboard");
+  await expect(page).toHaveURL(/\/sw\/staff\/login$/); // visitor: sent to the staff sign-in link, not the member login
+  await signIn(page, "member@example.com");
+  const res = await page.goto("/sw/staff/dashboard");
+  expect(res?.status()).toBe(404); // a member without staff power: plain 404, not advertised
+  expect((await page.goto("/sw/staff/membership"))?.status()).toBe(404);
+});
+
+test("staff: thirteen sections in the agreed order, each a real page with a title; unknown address is a 404", async ({ page }) => {
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff");
+  await expect(page).toHaveURL(/\/sw\/staff\/dashboard$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashibodi ya Usimamizi");
+  await expect(page.locator("#member-sidebar")).not.toContainText("Mwanachama"); // staff are not labelled as members
+  const names = await page.locator("#member-sidebar nav a").allTextContents(); // the drawer is closed on phone and tablet
+  expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Malipo na Risiti", "Wakulima na Vikundi", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Wafanyakazi na Ruhusa", "Mawakala", "Ripoti", "Kumbukumbu za Ukaguzi", "Mipangilio"]);
+  for (const slug of ["membership", "payments", "farmers", "requests", "documents", "listings", "providers", "staff", "agents", "reports", "audit", "settings"]) {
+    await page.goto(`/sw/staff/${slug}`);
+    await expect(page.getByRole("heading", { level: 1 }), slug).toBeVisible();
+    expect(await noOverflow(page), slug).toBe(true);
+  }
+  expect((await page.goto("/sw/staff/nonsense"))?.status()).toBe(404);
+});
+
+test("payments shows structure and what is missing, never amounts or receipts", async ({ page }) => {
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/payments");
+  await expect(page.getByText("Bado kinasubiri")).toBeVisible();
+  await expect(page.getByText(/Hakuna rekodi za malipo/)).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/TSh|TZS|\d{1,3},\d{3}/);
+});
+
+test("service requests: a status change is reported only after the database accepts it", async ({ page }, info) => {
+  const k = n(info);
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/requests");
+  await rowOf(page, `SRV/90${k}0/2026`).getByRole("button", { name: "Fungua" }).click();
+  const status = page.locator("select:visible").filter({ has: page.locator('option[value="in_progress"]') }).last();
+  await status.selectOption("completed");
+  await page.getByRole("button", { name: "Hifadhi" }).filter({ visible: true }).click();
+  await expect(page.getByText("Imehifadhiwa.", { exact: true }).filter({ visible: true })).toBeVisible();
+});
+
+test("reports run only when asked and offer a CSV; audit and staff lists are admin-only", async ({ page }) => {
+  await signIn(page, "staff@example.com");
+  await page.goto("/en/staff/reports");
+  await expect(page.getByRole("link", { name: "Download CSV" })).toHaveCount(0);
+  await page.goto("/en/staff/reports?from=2026-11-01&to=2026-11-30");
+  await expect(page.getByText("Membership applications received")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", /^data:text\/csv/);
+  await page.goto("/en/staff/reports?from=2026-12-01&to=2026-11-01");
+  await expect(page.locator("main").getByRole("alert")).toContainText("not valid");
+  await page.goto("/en/staff/audit");
+  await expect(rowOf(page, "membership.approved")).toBeVisible();
+  await page.goto("/en/staff/settings");
+  await expect(page.locator("main")).not.toContainText(/fake-service-role|sb_secret|127\.0\.0\.1/); // configuration status only
+});
+
+test("applications only: the members list and the overview are refused, not faked", async ({ page }, info) => {
+  await signIn(page, "staffapps@example.com");
+  await page.goto("/sw/staff/membership");
+  await expect(rowOf(page, `APP-2026-T${n(info)}01`)).toBeVisible();
+  await page.goto("/sw/staff/membership?tab=members");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Huna ruhusa ya kuona orodha hii.");
+  await page.goto("/sw/staff/dashboard");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Huna ruhusa");
+  await page.goto("/sw/staff/audit");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Wasimamizi pekee"); // a staff role is not an admin
+  await expect(page.locator('#member-sidebar a[href="/sw/staff/audit"]')).toHaveCount(0);
+});
+
+test("approving needs the payment check; the member number comes from the database", async ({ page }, info) => {
+  const k = n(info);
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/membership");
+  await rowOf(page, `APP-2026-T${k}01`).getByRole("button", { name: "Pitia" }).click();
+  const panel = page.getByRole("group", { name: "Pitia" });
+  await panel.getByRole("button", { name: "Hifadhi" }).click();
+  await expect(panel.getByRole("status")).toContainText("Thibitisha kwanza kuwa malipo yamekaguliwa.");
+  await panel.getByRole("checkbox").check();
+  await panel.getByRole("button", { name: "Hifadhi" }).click();
+  await expect(panel.getByRole("status")).toContainText(/Ombi limeidhinishwa\. Namba ya uanachama: TDSP\/\d+\/2026\./);
+  await page.goto("/sw/staff/membership?tab=members");
+  await expect(rowOf(page, `Mwombaji ${k} Idhini`)).toBeVisible();
+});
+
+test("sending back or rejecting needs a note; the person cannot decide on their own application", async ({ page }, info) => {
+  const k = n(info);
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/membership");
+  await rowOf(page, `APP-2026-T${k}02`).getByRole("button", { name: "Pitia" }).click();
+  const panel = page.getByRole("group", { name: "Pitia" });
+  await panel.getByLabel("Uamuzi").selectOption("rejected");
+  await panel.getByRole("button", { name: "Hifadhi" }).click();
+  await expect(panel.getByRole("status")).toContainText("Andika maelezo");
+  await panel.getByLabel(/Maelezo/).fill("Taarifa hazijakamilika.");
+  await panel.getByRole("button", { name: "Hifadhi" }).click();
+  await expect(panel.getByRole("status")).toContainText("Imehifadhiwa.");
+  await page.reload();
+  await expect(rowOf(page, `APP-2026-T${k}02`)).toContainText("Limekataliwa");
+  await expect(rowOf(page, `APP-2026-T${k}02`).getByRole("button", { name: "Pitia" })).toHaveCount(0); // decided: no second decision
+
+  await rowOf(page, "APP-2026-T009").getByRole("button", { name: "Pitia" }).click();
+  const own = page.getByRole("group", { name: "Pitia" });
+  await own.getByLabel("Uamuzi").selectOption("needs_correction");
+  await own.getByLabel(/Maelezo/).fill("Jaribio.");
+  await own.getByRole("button", { name: "Hifadhi" }).click();
+  await expect(own.getByRole("status")).toContainText("Huwezi kuamua kuhusu ombi au uanachama wako mwenyewe.");
+});
+
+test("members: status and category changes need a reason and report only a real result", async ({ page }, info) => {
+  const k = n(info);
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/membership?tab=members");
+  await rowOf(page, `TDSP/01${k}0/2026`).getByRole("button", { name: "Simamia" }).click();
+  const panel = page.getByRole("group", { name: "Simamia" });
+  await panel.getByLabel("Hali mpya").selectOption("suspended");
+  await panel.getByRole("button", { name: "Hifadhi" }).first().click();
+  await expect(panel.getByRole("status")).toContainText("Andika sababu.");
+  await panel.getByLabel(/Sababu/).fill("Malipo hayajakamilika.");
+  await panel.getByRole("button", { name: "Hifadhi" }).first().click();
+  await expect(panel.getByRole("status")).toContainText("Imehifadhiwa.");
+  await page.reload();
+  await expect(rowOf(page, `TDSP/01${k}0/2026`)).toContainText("Amesimamishwa");
+});
+
+test("English wording and no horizontal overflow", async ({ page }) => {
+  await signIn(page, "staff@example.com");
+  for (const path of ["dashboard", "membership", "membership?tab=members", "reports"]) {
+    await page.goto(`/en/staff/${path}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await noOverflow(page), path).toBe(true);
+  }
+  await page.goto("/en/staff/membership");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Membership");
+  await expect(page.getByRole("link", { name: "Applications" })).toBeVisible();
+});
+
+test("one staff sign-in link: no create-account path, signs in to the staff area, nothing is advertised", async ({ page }) => {
+  for (const [lang, title] of [["sw", "Ingia kwa wafanyakazi"], ["en", "Staff sign-in"]] as const) {
+    await page.goto(`/${lang}/staff/login`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.locator("main").locator(`a[href="/${lang}/join"]`)).toHaveCount(0); // the card has no create-account path: staff are given access (the public header keeps its own Join button)
+    await expect(page.locator("meta[name=robots]")).toHaveAttribute("content", /noindex/);
+    expect(await noOverflow(page), `${lang} overflow`).toBe(true);
+  }
+  await page.goto("/sw");
+  await expect(page.locator('a[href*="/staff"]')).toHaveCount(0); // never linked from the public site
+
+  await page.goto("/sw/staff/login");
+  await page.locator("#email").fill("nobody@example.com");
+  await page.locator("#password").fill("synthetic-pass-1");
+  await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/sw\/staff\/login$/);
+
+  await page.locator("#email").fill("staff@example.com");
+  await page.locator("#password").fill("synthetic-pass-1");
+  await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
+  await page.waitForURL(/\/sw\/staff\/dashboard$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashibodi ya Usimamizi");
+});
+
+test("signing in through the staff link without staff power still shows nothing", async ({ page }) => {
+  await page.goto("/sw/staff/login");
+  await page.locator("#email").fill("member@example.com");
+  await page.locator("#password").fill("synthetic-pass-1");
+  await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
+  await page.waitForTimeout(1500);
+  expect((await page.goto("/sw/staff/dashboard"))?.status()).toBe(404);
+});
+
+test("market listings: rejecting needs a reason; approval is confirmed and then persists", async ({ page }, info) => {
+  const k = n(info);
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/listings");
+  const produce = `Zao la ukaguzi ${k}`;
+  await rowOf(page, produce).getByRole("button", { name: "Fungua" }).click();
+  await page.getByRole("button", { name: "Kataa" }).filter({ visible: true }).click();
+  await expect(page.getByText("Andika sababu ya kukataa.").filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Idhinisha" }).filter({ visible: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Ndiyo, endelea" }).click();
+  await expect(rowOf(page, produce)).toContainText("Limeidhinishwa");
+  await page.reload();
+  await expect(rowOf(page, produce)).toContainText("Limeidhinishwa");
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("service providers: add as a draft, then publish after confirming", async ({ page }, info) => {
+  const name = `Mtoa ${info.project.name}`;
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/providers");
+  const form = page.getByRole("form", { name: "Ongeza mtoa huduma" });
+  await form.getByRole("button", { name: "Ongeza mtoa huduma" }).click();
+  await expect(form.getByText("Andika jina na uchague aina ya huduma.")).toBeVisible();
+  await form.getByLabel("Jina la mtoa huduma").fill(name);
+  await form.getByLabel("Aina ya huduma").selectOption("syn");
+  await form.getByLabel(/^Simu/).fill("0689");
+  await form.getByRole("button", { name: "Ongeza mtoa huduma" }).click();
+  await expect(form.getByText(/Simu ianze na \+255/)).toBeVisible();
+  await form.getByLabel(/^Simu/).fill("");
+  await form.getByRole("button", { name: "Ongeza mtoa huduma" }).click();
+  await expect(form.getByText("Mtoa huduma ameongezwa kama rasimu.")).toBeVisible();
+  await expect(rowOf(page, name)).toContainText("Rasimu");
+  await rowOf(page, name).getByRole("button", { name: "Fungua" }).click();
+  await page.getByLabel("Uchapishaji").filter({ visible: true }).selectOption("published");
+  await page.getByRole("button", { name: "Hifadhi hali" }).filter({ visible: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Ndiyo, endelea" }).click();
+  await expect(rowOf(page, name)).toContainText("Imechapishwa");
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("listings and providers need their permissions; no categories means no add form", async ({ page }) => {
+  await signIn(page, "staffapps@example.com");
+  await page.goto("/sw/staff/listings");
+  await expect(page.locator("main").getByRole("alert")).toContainText("marketplace.manage");
+  await page.goto("/sw/staff/providers");
+  await expect(page.locator("main").getByRole("alert")).toContainText("providers.manage");
+  await page.context().clearCookies();
+  await signIn(page, "staffnocat@example.com");
+  await page.goto("/sw/staff/providers");
+  await expect(page.getByTestId("no-categories")).toBeVisible();
+  await expect(page.getByRole("form", { name: "Ongeza mtoa huduma" })).toHaveCount(0);
+});
+
+test("matching: staff pick an approved listing for a buyer's need and it is recorded", async ({ page }, info) => {
+  const product = `Hitaji la mnunuzi ${n(info)}`;
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/listings");
+  await rowOf(page, product).getByRole("button", { name: "Fungua" }).click();
+  await page.getByRole("button", { name: "Unganisha", exact: true }).filter({ visible: true }).click();
+  await expect(page.getByText("Chagua tangazo kwanza.").filter({ visible: true })).toBeVisible();
+  await page.getByLabel("Tangazo lililoidhinishwa").filter({ visible: true }).selectOption("lst-ok");
+  await page.getByRole("button", { name: "Unganisha", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Ndiyo, endelea" }).click();
+  await expect(rowOf(page, product)).toContainText("Limeunganishwa");
+  await page.reload();
+  await expect(rowOf(page, product)).toContainText("Limeunganishwa");
+  expect(await noOverflow(page)).toBe(true);
+});

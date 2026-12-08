@@ -90,7 +90,7 @@ test("no header control is cut off at the right edge", async ({ page }) => {
   await page.goto("/sw");
   const w = width(page);
   // Header and contact strip keep an 8px margin; the bottom bar is full width by design.
-  const inset = page.locator("header a, header button, ul[aria-label='Taarifa za mawasiliano'] a");
+  const inset = page.locator("header a, header button, aside[aria-label='Taarifa za mawasiliano'] ul a");
   const full = page.locator("nav[aria-label='Menyu ya chini'] a");
   for (const [controls, margin] of [[inset, 8], [full, 0]] as const) {
     const n = await controls.count();

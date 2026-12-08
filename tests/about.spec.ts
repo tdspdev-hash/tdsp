@@ -5,7 +5,7 @@ import { isDesktop, width } from "./helpers";
 const SW = {
   title: "Kuhusu TDSP",
   hero: "Shirika linalowezesha wakulima, vikundi na wadau wa kilimo kupitia mafunzo, teknolojia, ushirikiano na fursa za masoko.",
-  focus: ["Kilimo Endelevu", "Uwezeshaji", "Fursa za Soko", "Ushirikiano"],
+  pillars: ["Maendeleo ya Kilimo", "Elimu na Uwezeshaji Vijana", "Miradi ya Kuongeza Thamani", "Ushirikiano wa Wadau"],
 };
 
 // Objectives: TDSP's own wording, Waraka No. 2 section 2 "Malengo mahususi".
@@ -51,23 +51,24 @@ test.describe("Kuhusu TDSP: content", () => {
     if (isDesktop(page)) {
       await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Kuhusu TDSP");
     } else {
-      // As in the mockup's phone view, About sits under "Karibu".
       await expect(
         page.getByRole("navigation", { name: "Menyu ya chini" }).locator("[aria-current='page']"),
-      ).toHaveText("Karibu");
+      ).toHaveText("Kuhusu");
     }
   });
 
-  test("'TDSP ni Nani?' has the overview label, text and four focus areas", async ({ page }) => {
+  test("'TDSP ni Nani?' has the overview label, slogan, text and four pillars", async ({ page }) => {
     await page.goto("/sw/about");
     await expect(page.getByRole("heading", { level: 2, name: "TDSP ni Nani?" })).toBeVisible();
     await expect(page.getByText("Muhtasari", { exact: true })).toBeVisible();
     await expect(page.getByText("00NGO/0009096")).toBeVisible();
-    const focus = page.getByRole("list", { name: "Maeneo yetu ya kuzingatia" }).locator("li");
-    await expect(focus).toHaveCount(4);
+    await expect(page.getByText("Kuunganisha Wadau, Kuongeza Thamani, Kuwezesha Vijana na Kukuza Maendeleo.")).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText("msaada wa Serikali"); // no government support is claimed without TDSP's written confirmation
+    const pillars = page.getByRole("list", { name: "Nguzo Kuu za TDSP" }).locator("li");
+    await expect(pillars).toHaveCount(4);
     for (let i = 0; i < 4; i++) {
-      await expect(focus.nth(i)).toHaveText(SW.focus[i]);
-      await expect(focus.nth(i).locator("svg")).toHaveCount(1);
+      await expect(pillars.nth(i).locator("h4")).toHaveText(SW.pillars[i]);
+      await expect(pillars.nth(i).locator("svg")).toHaveCount(1);
     }
   });
 
@@ -87,7 +88,7 @@ test.describe("Kuhusu TDSP: content", () => {
       "Excellence community in transforming lives of its people through promotion of quality education, health services equality.",
     );
     expect(officialStatements.mission).toBe(
-      "Our mission is to help community in a difficult environment and improve their standard of living so that their physical, emotional and social needs are satisfied and to serve government challenges in a community.",
+      "Our mission is to help community in a difficult environment and improve their standard of living so that their physical, emotional and social needs are satisfied and to serve government challenges in a community development.",
     );
   });
 
@@ -127,7 +128,7 @@ test.describe("Kuhusu TDSP: content", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("About TDSP");
     await expect(page.getByRole("heading", { level: 2, name: "Who is TDSP?" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Our Objectives" })).toBeVisible();
-    await expect(page.getByText("Sustainable Farming")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 4, name: "Agricultural Development" })).toBeVisible();
     await expect(page.getByText("Kuhusu TDSP")).toHaveCount(0);
     await expect(page.getByText("Malengo Yetu")).toHaveCount(0);
   });
@@ -145,7 +146,7 @@ test.describe("Kuhusu TDSP: content", () => {
     const h2 = await page.locator("main h2").allInnerTexts();
     expect(h2.map((t) => t.trim())).toEqual(["TDSP ni Nani?", "Dira, dhamira na maadili", "Malengo Yetu"]);
     const h3 = await page.locator("main h3").allInnerTexts();
-    expect(h3.map((t) => t.trim())).toEqual(["Dira Yetu", "Dhamira Yetu"]);
+    expect(h3.map((t) => t.trim())).toEqual(["Nguzo Kuu za TDSP", "Dira Yetu", "Dhamira Yetu"]);
   });
 });
 
@@ -185,18 +186,11 @@ test.describe("Kuhusu TDSP: layout at every width", () => {
     }
   });
 
-  test("focus areas: 2x2 cards on phones and tablets, one row of four on desktop", async ({ page }) => {
+  test("pillars: one per row on phones, two on tablets, four in a row on desktop", async ({ page }) => {
     await page.goto("/sw/about");
-    const sel = "ul[aria-label='Maeneo yetu ya kuzingatia'] li";
-    const l = new Set(await lefts(page, sel));
-    const t = new Set(await tops(page, sel));
-    if (isDesktop(page)) {
-      expect(l.size).toBe(4);
-      expect(t.size).toBe(1);
-    } else {
-      expect(l.size).toBe(2);
-      expect(t.size).toBe(2);
-    }
+    const sel = "ul[aria-labelledby='pillars-title'] li";
+    const columns = new Set(await lefts(page, sel)).size;
+    expect(columns).toBe(width(page) >= 900 ? 4 : width(page) >= 560 ? 2 : 1);
   });
 
   test("vision and mission cards: stacked on phones and tablets, side by side on desktop", async ({ page }) => {

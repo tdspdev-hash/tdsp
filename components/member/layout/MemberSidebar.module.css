@@ -1,0 +1,65 @@
+/* Member sidebar: dark green (Ajira reference). >= 900px a sticky column; below, a drawer opened from the header. */
+.sidebar { position: fixed; z-index: 40; inset: 0 auto 0 0; width: min(86vw, 20rem); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); overflow: hidden; background: var(--color-forest); color: #fff; transform: translateX(-102%); transition: transform 0.2s ease; visibility: hidden; }
+.sidebar[data-open="true"] { transform: none; visibility: visible; }
+.overlay { position: fixed; z-index: 39; inset: 0; background: rgba(0, 25, 8, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.overlay[data-open="true"] { opacity: 1; pointer-events: auto; }
+.close { align-self: flex-end; display: grid; place-items: center; min-width: var(--tap-min); min-height: var(--tap-min); border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; }
+.burger { display: grid; place-items: center; flex: none; min-width: var(--tap-min); min-height: var(--tap-min); border: 0; background: none; color: var(--color-forest); cursor: pointer; }
+
+.profile { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: 16px; background: rgba(255, 255, 255, 0.08); }
+.avatar { overflow: hidden; flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--color-gold); color: var(--color-forest); font-weight: 800; font-size: 1.1rem; }
+.who { min-width: 0; display: grid; line-height: 1.25; }
+.who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.who small { font-size: 0.85rem; opacity: 0.9; overflow-wrap: anywhere; }
+
+.nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nav a, .parent { display: flex; align-items: center; gap: var(--space-3); min-height: 46px; padding: 0 var(--space-3); border-radius: 12px; color: #fff; font-weight: 600; font-size: 1rem; text-decoration: none; }
+.nav a span:first-of-type, .parent a span { min-width: 0; }
+.nav svg { flex: none; }
+.nav li > a:hover, .sub a:hover { background: rgba(255, 255, 255, 0.1); }
+.nav a:focus-visible, .parent button:focus-visible, .logout:focus-visible, .close:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+.nav a.active { background: rgba(255, 255, 255, 0.14); }
+.parent { padding: 0; }
+.parent a { flex: 1; min-width: 0; height: 100%; min-height: 46px; padding: 0 0 0 var(--space-3); }
+.parent a:hover { background: none; }
+.parent button { display: grid; place-items: center; width: 44px; min-height: 46px; border: 0; background: none; color: inherit; cursor: pointer; }
+.parent:hover { background: rgba(255, 255, 255, 0.1); }
+.parentActive, .parentActive:hover { background: var(--color-gold); color: var(--color-forest); font-weight: 800; }
+.parentActive a { color: var(--color-forest); }
+.flip { transform: rotate(180deg); }
+.sub { margin: 6px 0 0 !important; padding-left: var(--space-3) !important; }
+.sub a { min-height: 42px; font-size: 0.95rem; font-weight: 500; }
+.sub a.subActive { background: rgba(255, 255, 255, 0.14); font-weight: 700; }
+.badge { margin-left: auto; display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; border-radius: 999px; background: #e53935; color: #fff; font-size: 0.8rem; font-weight: 800; line-height: 1; }
+
+/* The menu and support card scroll inside .scroll; the profile above and Sign out below are separate rows, so Sign out is always visible and never covers anything. */
+.scroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); overflow-y: auto; overscroll-behavior: contain; }
+.foot { flex: none; padding-top: var(--space-3); border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.logout { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 46px; padding: 0 var(--space-3); border: 0; border-radius: 12px; background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.logout:hover { background: rgba(255, 255, 255, 0.1); }
+
+@media (min-width: 900px) {
+  .sidebar { position: sticky; inset: auto; top: 64px; z-index: 1; align-self: start; width: auto; height: calc(100dvh - 64px); transform: none; visibility: visible; transition: none; padding: var(--space-3) var(--space-4); }
+  .overlay, .close, .burger { display: none; }
+}
+body[data-member-drawer="open"] { overflow: hidden; }
+@media (min-width: 900px) { body[data-member-drawer="open"] { overflow: auto; } }
+
+.support { margin-top: var(--space-2); }
+.support > * { background: rgba(255, 255, 255, 0.08) !important; border: 0 !important; color: #fff !important; }
+.support a, .support svg { color: #fff !important; }
+
+/* Locked (no approved entitlement): a small padlock after the label; the page itself explains. */
+.lock { margin-left: auto; opacity: 0.7; flex: none; }
+
+/* Collapsible (staff area): icons only on desktop. Labels stay readable to screen readers and as tooltips. */
+.collapse { display: none; }
+@media (min-width: 900px) {
+  .collapse { display: grid; place-items: center; align-self: flex-end; flex: none; width: var(--tap-min); height: var(--tap-min); border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transform: rotate(90deg); }
+  .sidebar[data-collapsed="true"] { width: 5rem; padding-inline: var(--space-2); }
+  .sidebar[data-collapsed="true"] .collapse { align-self: center; transform: rotate(-90deg); }
+  .sidebar[data-collapsed="true"] .who { display: none; }
+  .sidebar[data-collapsed="true"] .nav a span, .sidebar[data-collapsed="true"] .logout { font-size: 0; }
+  .sidebar[data-collapsed="true"] .nav a, .sidebar[data-collapsed="true"] .logout { justify-content: center; padding-inline: 0; }
+}
+.agentLink { display: block; margin: 0.5rem 0.75rem; padding: 0.7rem 0.75rem; border: 1px solid currentColor; border-radius: 10px; text-align: center; font-weight: 600; }

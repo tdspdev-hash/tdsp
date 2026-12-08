@@ -21,20 +21,21 @@ const CAT_ICON: Record<DocumentCategory, LucideIcon> = { policy: FileText, train
 /**
  * Document Centre. Search and category filters are plain links/GET forms
  * (?q=, ?cat=), so they work without JavaScript and the results are real
- * server-side filters of the published-document list. The list is empty until
- * TDSP approves public documents; the page then shows honest empty states.
+ * server-side filters of the published-document list, read from the database.
+ * With nothing published the page shows honest empty states.
  */
 export function DocumentCentreContent({
   lang,
-  published,
+  published: list,
   query,
   category,
 }: {
   lang: Locale;
-  published: DocumentRecord[];
+  published: DocumentRecord[] | null;
   query: string;
   category: string | undefined;
 }) {
+  const published = list ?? [];
   const dict = getDictionary(lang);
   const d = dict.documentsPage;
   const base = `/${lang}/${localizedSlug("documents", lang)}`;
@@ -85,6 +86,7 @@ export function DocumentCentreContent({
       </PageHero>
 
       <div className={`containerWide ${mk.wrap}`}>
+        <h2 className="sr-only">{getDictionary(lang).meta.highlights}</h2>
         <ul className={mk.benefits}>
           {BENEFITS.map(({ key, Icon }) => (
             <li key={key} className={mk.benefit}>
@@ -137,11 +139,12 @@ export function DocumentCentreContent({
                   <span className={styles.pdf} aria-hidden="true">{doc.format}</span>
                   <div className={styles.rowBody}>
                     <h3>{doc.title[lang]}</h3>
+                    {(doc.code || doc.version) && <p data-testid="doc-id">{[doc.code && `${d.recent.docId}: ${doc.code}`, doc.version && `${d.recent.version} ${doc.version}`].filter(Boolean).join(" · ")}</p>}
                     <p>
-                      {d.categories.items[doc.category]} <span aria-hidden="true">•</span> {formatSize(doc.sizeBytes)} <span aria-hidden="true">•</span> {d.recent.published}: {formatDate(doc.publishedAt, lang)}
+                      {d.categories.items[doc.category]} <span aria-hidden="true">•</span> {formatSize(doc.sizeBytes)} {doc.publishedAt && <><span aria-hidden="true">•</span> {d.recent.published}: {formatDate(doc.publishedAt, lang)}</>}
                     </p>
                   </div>
-                  <a href={`/documents/${doc.file}`} download className={styles.dl} aria-label={`${d.recent.download}: ${doc.title[lang]}`}>
+                  <a href={doc.href} className={styles.dl} aria-label={`${d.recent.download}: ${doc.title[lang]}`}>
                     <Download size={18} aria-hidden="true" />
                     {d.recent.download}
                   </a>
@@ -151,7 +154,7 @@ export function DocumentCentreContent({
           ) : (
             <div className={styles.empty} role="status">
               <FileText size={34} aria-hidden="true" />
-              <p>{published.length === 0 ? d.recent.none : d.recent.noResults}</p>
+              <p>{list === null ? d.recent.loadError : published.length === 0 ? d.recent.none : d.recent.noResults}</p>
               {published.length > 0 && filtering && <Link href={base} className={styles.clear}>{d.recent.clear}</Link>}
             </div>
           )}
@@ -163,8 +166,9 @@ export function DocumentCentreContent({
               <span className={styles.badge}>{d.featured.badge}</span>
               <h3>{featured.title[lang]}</h3>
               {featured.description && <p>{featured.description[lang]}</p>}
+              {(featured.code || featured.version) && <p className={styles.fmeta}>{[featured.code, featured.version && `${d.recent.version} ${featured.version}`].filter(Boolean).join(" · ")}</p>}
               <p className={styles.fmeta}>{featured.format} <span aria-hidden="true">|</span> {formatSize(featured.sizeBytes)}</p>
-              <a href={`/documents/${featured.file}`} download className={styles.featuredCta}>
+              <a href={featured.href} className={styles.featuredCta}>
                 <Download size={20} aria-hidden="true" />
                 {d.featured.download}
               </a>

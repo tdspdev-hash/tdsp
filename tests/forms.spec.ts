@@ -27,10 +27,11 @@ test("contact form rejects an invalid email and a message over 500 characters", 
   await expect(page.getByText("The message must be 500 characters or fewer.")).toBeVisible();
 });
 
-test("a valid contact form is validated but honestly reported as not sent", async ({ page }) => {
-  await page.goto("/en/contact");
+test("a valid contact form is validated but honestly reported as not sent", async ({ page }, info) => {
+  await page.goto("/en/contact", { waitUntil: "networkidle" });
+  await page.waitForTimeout(2800); // a form sent within 1.5 s of appearing is refused as a program
   await page.getByLabel("Your name").fill("Test User");
-  await page.getByLabel("Email").fill("test@example.com");
+  await page.getByLabel("Email").fill(`test.${info.project.name}@example.com`); // one address per width: the per-address limit is real
   await page.getByLabel("Subject").selectOption("partnership");
   await page.getByLabel("Your message").fill("This is a test message.");
   await submit(page, "Send Message").click();

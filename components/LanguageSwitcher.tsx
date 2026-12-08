@@ -12,15 +12,19 @@ import {
 import styles from "./LanguageSwitcher.module.css";
 
 const LABEL: Record<Locale, string> = { sw: "Kiswahili", en: "English" };
+/** Used by the compact switch on narrow screens, where the full words crowd out the logo. */
+const SHORT: Record<Locale, string> = { sw: "SW", en: "EN" };
 
 /** Remember the visitor's explicit language choice. */
-function saveLanguage(code: Locale) {
+export function saveLanguage(code: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${code}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
 }
 
 /**
- * Kiswahili | English switcher. "strip" is the white pill used on the dark
- * desktop contact strip; "compact" is the outlined pill in the mobile app bar.
+ * English | Kiswahili switcher. "strip" is the white pill used on the dark
+ * desktop contact strip; "compact" is the small outlined pill in the app bar: "SW | EN" below 900px, full words
+ * above. Each choice keeps a 44px touch area and its full name for screen readers. No flags: a flag is a country,
+ * not a language.
  */
 export function LanguageSwitcher({
   lang,
@@ -49,8 +53,17 @@ export function LanguageSwitcher({
           aria-current={code === lang ? "true" : undefined}
           onClick={() => saveLanguage(code)}
           className={`${styles.link} ${code === lang ? styles.active : ""}`}
+          aria-label={LABEL[code]}
+          title={LABEL[code]}
         >
-          {LABEL[code]}
+          {variant === "strip" ? (
+            LABEL[code]
+          ) : (
+            <span className={styles.face} aria-hidden="true">
+              <span className={styles.full}>{LABEL[code]}</span>
+              <span className={styles.short}>{SHORT[code]}</span>
+            </span>
+          )}
         </Link>
       ))}
     </div>

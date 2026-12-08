@@ -13,7 +13,7 @@ export function SiteFooter({
 }) {
   const links = [
     { href: `/${lang}/about`, label: dict.nav.about },
-    { href: `/${lang}/services`, label: dict.nav.services },
+    { href: `/${lang}/${localizedSlug("markets", lang)}`, label: dict.nav.pages.markets.l },
     { href: `/${lang}/${localizedSlug("membership", lang)}`, label: dict.nav.membership },
     { href: `/${lang}/${localizedSlug("projects", lang)}`, label: dict.nav.projects },
     { href: `/${lang}/${localizedSlug("documents", lang)}`, label: dict.nav.documents },
@@ -24,7 +24,6 @@ export function SiteFooter({
   return (
     <footer className={styles.footer}>
       <div className="container">
-        <p className={styles.slogan}>{dict.footer.slogan}</p>
         <nav aria-label={dict.footer.linksLabel}>
           <ul className={styles.links}>
             {links.map((l) => (

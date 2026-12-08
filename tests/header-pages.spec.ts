@@ -18,8 +18,8 @@ test("header: seven items fit without overlap on pages 1-5 in both languages", a
         await page.goto(path);
         const tag = `${path} @${w}`;
         const nav = page.locator("#site-nav");
-        const links = nav.locator("a");
-        await expect(links, tag).toHaveCount(7);
+        const links = nav.locator("a, button[data-menu]");
+        await expect(links, tag).toHaveCount(8);
         const nb = (await nav.boundingBox())!;
         const brand = (await page.getByRole("banner").locator("a").first().boundingBox())!;
         const join = (await page.getByRole("banner").locator("a[href$='/join']").boundingBox())!;
@@ -38,10 +38,12 @@ test("header: seven items fit without overlap on pages 1-5 in both languages", a
 test("the new item is highlighted on its own page and leads there", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 900, "header navigation is desktop-only");
   await page.goto("/sw");
-  await page.locator("#site-nav").getByRole("link", { name: "Miradi & Andiko", exact: true }).click();
+  await page.locator("#site-nav").getByRole("button", { name: /Rasilimali/ }).click();
+  await page.locator("#site-nav").getByRole("link", { name: /^Miradi & Andiko/ }).click();
   await expect(page).toHaveURL(/\/sw\/miradi-na-andiko$/);
-  await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Miradi & Andiko");
+  await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Rasilimali");
   await page.goto("/en");
-  await page.locator("#site-nav").getByRole("link", { name: "Projects", exact: true }).click();
+  await page.locator("#site-nav").getByRole("button", { name: /Resources/ }).click();
+  await page.locator("#site-nav").getByRole("link", { name: /^Projects/ }).click();
   await expect(page).toHaveURL(/\/en\/projects-and-proposals$/);
 });

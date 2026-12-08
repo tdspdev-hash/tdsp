@@ -62,17 +62,17 @@ test.describe("Farmers Value Chain", () => {
     await expect(page.getByText("Kuhusu Value Chain", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "TDSP Farmers Value Chain" })).toBeVisible();
     const more = page.getByRole("link", { name: "Jifunze Zaidi" });
-    await expect(more).toHaveAttribute("href", "/sw/services");
+    await expect(more).toHaveAttribute("href", "/sw/about");
     await more.click();
-    await expect(page).toHaveURL(/\/sw\/services$/);
+    await expect(page).toHaveURL(/\/sw\/about$/);
   });
 
   test("four benefits in order, both languages", async ({ page }) => {
     await page.goto("/sw/farmers-value-chain");
     await expect(page.getByRole("heading", { level: 2, name: "Manufaa Muhimu ya Value Chain" })).toBeVisible();
-    await expect(page.locator("section[aria-labelledby='vc-benefits'] h3")).toHaveText(["Thamani Zaidi", "Masoko ya Uhakika", "Kupunguza Upotevu", "Ushirikiano Endelevu"]);
+    await expect(page.locator("section[aria-labelledby='vc-benefits'] h3")).toHaveText(["Thamani Zaidi", "Kuunganishwa na Masoko", "Kupunguza Upotevu", "Ushirikiano Endelevu"]);
     await page.goto("/en/farmers-value-chain");
-    await expect(page.locator("section[aria-labelledby='vc-benefits'] h3")).toHaveText(["Increased Value", "Reliable Markets", "Reduced Losses", "Sustainable Partnerships"]);
+    await expect(page.locator("section[aria-labelledby='vc-benefits'] h3")).toHaveText(["Increased Value", "Market Linkage", "Reduced Losses", "Sustainable Partnerships"]);
     expect(await page.locator("main").innerText()).not.toContain("Thamani Zaidi");
   });
 

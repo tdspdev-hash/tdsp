@@ -19,8 +19,8 @@ export async function getCurrentUser(): Promise<User | null> {
 }
 
 /** For pages that need a signed-in user: sends visitors to the login page otherwise. */
-export async function requireUser(lang: Locale): Promise<User> {
+export async function requireUser(lang: Locale, loginPath = `/${lang}/login`): Promise<User> {
   const user = await getCurrentUser();
-  if (!user) redirect(`/${lang}/login`);
+  if (!user) redirect(loginPath);
   return user;
 }

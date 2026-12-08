@@ -60,6 +60,7 @@ export function NewsContent({ lang, news, opportunities }: { lang: Locale; news:
       </PageHero>
 
       <div className={`containerWide ${mk.wrap}`}>
+        <h2 className="sr-only">{getDictionary(lang).meta.highlights}</h2>
         <ul className={mk.benefits}>
           {BENEFITS.map(({ key, Icon }) => (
             <li key={key} className={mk.benefit}>

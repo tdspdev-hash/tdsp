@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Award, Binoculars, ClipboardCheck, Handshake, Info, Layers, LayoutGrid, Settings, Sprout, Tractor, Truck, UsersRound, Warehouse, type LucideIcon } from "lucide-react";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import type { Locale } from "@/lib/i18n/config";
+import { getPublishedProviders } from "@/lib/data/providers";
 import { contactPath } from "@/lib/navigation";
 import { PageHero } from "../PageHero";
 import { ClosingBanner } from "../membership/ClosingBanner";
@@ -36,11 +37,11 @@ const STEPS = [
 ] as const;
 
 /** Shared body of /sw/watoa-huduma and /en/service-providers. */
-export function ProvidersContent({ lang }: { lang: Locale }) {
+export async function ProvidersContent({ lang }: { lang: Locale }) {
   const dict = getDictionary(lang);
   const d = dict.providersPage;
-  // No provider directory, registration or enquiry workflow exists: "categories"
-  // scrolls on this page and information requests go to the Contact page.
+  // There is no registration or enquiry workflow: information requests go to the Contact page.
+  const providers = await getPublishedProviders(lang);
   const contact = contactPath(lang);
 
   return (
@@ -80,6 +81,7 @@ export function ProvidersContent({ lang }: { lang: Locale }) {
       </PageHero>
 
       <div className={`containerWide ${mk.wrap}`}>
+        <h2 className="sr-only">{getDictionary(lang).meta.highlights}</h2>
         <ul className={mk.benefits}>
           {BENEFITS.map(({ key, Icon }) => (
             <li key={key} className={mk.benefit}>
@@ -110,11 +112,33 @@ export function ProvidersContent({ lang }: { lang: Locale }) {
             </li>
           ))}
         </ul>
-        <p className={styles.notice} role="note">
-          <Info size={22} aria-hidden="true" />
-          <span><strong>{d.noticeLabel}</strong> {d.notice}</span>
-        </p>
+        {providers.length === 0 && (
+          <p className={styles.notice} role="note">
+            <Info size={22} aria-hidden="true" />
+            <span><strong>{d.noticeLabel}</strong> {d.notice}</span>
+          </p>
+        )}
       </section>
+
+      {providers.length > 0 && (
+        <section className={`containerWide ${mk.section}`} aria-labelledby="sp-list">
+          <h2 id="sp-list" className={mk.h}>{d.list.title}</h2>
+          <p>{d.list.intro}</p>
+          <ul className={el.cards} data-testid="providers">
+            {providers.map((p) => (
+              <li key={p.id} className={el.card}>
+                <div className={el.body}>
+                  <h3>{p.name}</h3>
+                  <p><strong>{p.category}</strong> · {p.verified ? d.list.verified : d.list.unverified}</p>
+                  {p.description && <p>{p.description}</p>}
+                  {p.phone && <p><a href={`tel:${p.phone}`}>{p.phone}</a></p>}
+                  {p.email && <p><a href={`mailto:${p.email}`}>{p.email}</a></p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={`containerWide ${mk.section}`} aria-labelledby="sp-steps">
         <h2 id="sp-steps" className={mk.h}>{d.steps.title}</h2>

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BottomNav } from "@/components/BottomNav";
+import { PublicBottomNav } from "@/components/PublicBottomNav";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SiteShell } from "@/components/SiteShell";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { isPreview } from "@/lib/preview";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -30,6 +31,8 @@ export async function generateMetadata({
       template: `%s | ${dict.meta.siteName}`,
     },
     description: dict.meta.description,
+    // Link previews; page titles and descriptions are filled in by Next.js.
+    openGraph: { type: "website", siteName: dict.meta.siteName, locale: lang === "sw" ? "sw_TZ" : "en_GB" },
     // Preview deployments stay out of search engines (see lib/preview.ts).
     ...(isPreview ? { robots: { index: false, follow: false } } : {}),
   };
@@ -54,12 +57,15 @@ export default async function RootLayout({ children, params }: LayoutProps) {
         <a href="#main" className={styles.skip}>
           {dict.nav.skipToContent}
         </a>
-        <SiteHeader lang={lang} dict={dict} />
-        <main id="main" className={styles.main}>
+        <SiteShell
+          lang={lang}
+          mainClassName={styles.main}
+          header={<SiteHeader key="header" lang={lang} dict={dict} />}
+          footer={<SiteFooter key="footer" lang={lang} dict={dict} />}
+          bottomNav={<PublicBottomNav key="bottom-nav" lang={lang} nav={dict.nav} />}
+        >
           {children}
-        </main>
-        <SiteFooter lang={lang} dict={dict} />
-        <BottomNav lang={lang} nav={dict.nav} />
+        </SiteShell>
       </body>
     </html>
   );

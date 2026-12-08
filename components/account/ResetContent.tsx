@@ -35,7 +35,7 @@ export function ResetContent({ lang, state }: { lang: Locale; state: "ready" | "
       </div>
 
       <div className={`containerWide ${styles.stage}`}>
-        <section className={styles.card} aria-labelledby="reset-title">
+        <section className={`${styles.card} ${styles.solo}`} aria-labelledby="reset-title">
           <div className={styles.cardHead}>
             <span className={lg.circle}><Lock size={38} strokeWidth={1.6} aria-hidden="true" /></span>
             <div>
