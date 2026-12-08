@@ -16,18 +16,15 @@
 
 /* ---- steps ---- */
 .form { display: grid; gap: var(--space-3); }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--color-line); }
-.stepItem { position: relative; display: grid; justify-items: center; gap: 4px; padding: 0 var(--space-1) var(--space-2); text-align: center; color: var(--color-muted); font-weight: 700; font-size: 0.85rem; line-height: 1.15; }
-.stepItem + .stepItem::before { content: ""; position: absolute; top: 18px; right: calc(50% + 24px); width: calc(100% - 48px); height: 2px; background: var(--color-line); }
-.stepNum { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #d9dedb; color: #3b4a42; font-weight: 800; }
-.stepActive { color: var(--color-brand-dark); border-bottom: 3px solid var(--color-brand); margin-bottom: -2px; }
-.stepActive .stepNum, .stepDone .stepNum { background: var(--color-brand); color: #fff; }
-.stepDone { color: var(--color-brand-dark); }
 .stepHead h2 { margin: 0; font-size: 1.5rem; color: var(--color-ink); }
 .stepHead p { margin: 2px 0 0; color: var(--color-muted); }
 
 .fields { display: grid; gap: var(--space-3); }
 .fields > *, .extra > * { min-width: 0; }
+/* Long placeholders end in an ellipsis in narrow columns instead of being cut mid-letter. */
+.fields input::placeholder { text-overflow: ellipsis; }
+/* An input's intrinsic width must not set a field's minimum, or two columns overflow the card. */
+.fields > div, .extra > div { grid-template-columns: minmax(0, 1fr); }
 .extra { display: grid; gap: var(--space-3); }
 .fields[hidden], .extra[hidden], .confirm[hidden] { display: none; }
 .prefix { flex: none; align-self: stretch; display: flex; align-items: center; padding-right: var(--space-2); margin-right: var(--space-1); border-right: 1px solid var(--color-line); font-weight: 700; }
@@ -39,7 +36,7 @@
 
 .actions { display: flex; flex-direction: column; gap: var(--space-2); }
 .actions > button:last-child { flex: 1; }
-.back { min-height: 48px; border: 2px solid var(--color-brand-dark); border-radius: 999px; background: transparent; color: var(--color-brand-dark); font: inherit; font-weight: 800; cursor: pointer; }
+.back { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 48px; border: 2px solid var(--color-brand-dark); border-radius: 999px; background: transparent; color: var(--color-brand-dark); font: inherit; font-weight: 800; cursor: pointer; }
 .back:hover { background: var(--color-brand-soft); }
 .haveAccount { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-1); margin: 0; }
 .haveAccount a { color: var(--color-brand-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: var(--tap-min); display: inline-flex; align-items: center; }
@@ -48,45 +45,45 @@
 
 /* ---- benefits (phones: strip under the card) ---- */
 .benefitsBox { order: 3; margin-top: var(--space-3); }
-.benefitsTitle { display: none; }
+.benefitsTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .benefits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: var(--space-3) 0; list-style: none; border-radius: 16px; background: #e4f1e6; }
 .benefits li { display: grid; justify-items: center; gap: var(--space-1); padding: 0 var(--space-1); text-align: center; color: var(--color-brand); }
 .benefits li + li { border-left: 1px solid rgb(11 61 34 / 15%); }
 .benefits h3 { margin: 0; font-size: 0.85rem; line-height: 1.15; color: var(--color-forest); }
 .benefits p { display: none; margin: 0; }
-@media (max-width: 459px) { .benefits li { padding: 0 2px; } .benefits h3 { font-size: 0.72rem; overflow-wrap: anywhere; } }
+@media (max-width: 459px) { .heroText p { font-size: 0.82rem; } .benefits li { padding: 0 2px; } .benefits h3 { font-size: 0.72rem; overflow-wrap: anywhere; } }
 
 @media (min-width: 560px) { .row2 { grid-template-columns: 1fr 1fr; } .fields { grid-template-columns: 1fr 1fr; } .fields > :nth-child(n) { min-width: 0; } .actions { flex-direction: row; } .back { padding: 0 var(--space-5); } }
 
 @media (min-width: 900px) {
-  .stage { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); grid-template-rows: auto 1fr; padding-top: var(--space-3); padding-bottom: var(--space-6); }
+  .stage { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); grid-template-rows: auto 1fr; padding-top: var(--space-3); padding-bottom: var(--space-6); }
 
   .hero { grid-column: 1; grid-row: 1; margin: 0 -3.5rem 0 0; border-radius: 22px 22px 0 0; min-height: 28rem; padding: 3.4rem 3rem 3rem; }
   .photo { top: 0; bottom: 0; width: 66%; aspect-ratio: auto; background-image: url("/jn-hero-desktop.jpg"); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%); mask-image: linear-gradient(90deg, transparent 0%, #000 22%); }
   .heroText { max-width: 17rem; }
-  .heroText h1 { font-size: clamp(2.4rem, 3.7vw, 3.5rem); margin-bottom: var(--space-3); max-width: 5em; }
+  .heroText h1 { font-size: clamp(2.1rem, 2.5vw, 2.5rem); margin-bottom: var(--space-3); max-width: 5em; }
   .heroText p { font-size: 1.05rem; }
 
   .benefitsBox { grid-column: 1; grid-row: 2; margin: 0 -3.5rem 0 0; padding: var(--space-3) 2.5rem var(--space-5); border-radius: 0 0 22px 22px; background: #045a23; color: #fff; }
-  .benefitsTitle { display: block; margin: 0 0 var(--space-3); font-size: 1.5rem; }
-  .benefits { grid-template-columns: 1fr 1fr; gap: var(--space-3) 0; padding: 0; background: transparent; border-radius: 0; }
+  .benefitsTitle { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin: 0 0 var(--space-3); font-size: 1.5rem; }
+  .benefits { grid-template-columns: 1fr; gap: var(--space-3) 0; padding: 0; background: transparent; border-radius: 0; }
   .benefits li { grid-template-columns: auto 1fr; justify-items: start; align-items: start; gap: var(--space-3); text-align: left; color: #fff; padding: 0 var(--space-3); }
-  .benefits li:nth-child(odd) { padding-left: 0; }
+  .benefits li { padding-left: 0; }
   .benefits li + li { border-left: 0; }
-  .benefits li:nth-child(even) { border-left: 1px solid rgb(255 255 255 / 25%); }
   .benefits h3 { color: #fff; font-size: 1.05rem; }
   .benefits p { display: block; font-size: 0.9rem; line-height: 1.3; color: #e6f2e9; }
 
   .card { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin-top: 0; padding: var(--space-5); border-radius: 22px; }
   .cardHead h2 { font-size: 2rem; }
-  .stepItem { font-size: 0.95rem; }
 }
 
 @media (min-width: 900px) and (max-width: 1199px) {
   .hero { padding-left: 2rem; }
-  .heroText h1 { font-size: 2.2rem; }
-  .benefits { grid-template-columns: 1fr; }
-  .fields { grid-template-columns: 1fr; }
-  .benefits li:nth-child(even) { border-left: 0; padding-left: 0; }
-  .stepItem { font-size: 0.82rem; }
+  .heroText h1 { font-size: 1.9rem; }
 }
+
+/* Applicant-type dropdown, drawn like the other controls. */
+.select { width: 100%; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent; font: inherit; color: var(--color-ink); }
+
+/* The site header is sticky: anything scrolled or focused into view (the new step heading, a field with an error) must land below it. */
+.form :is(h2, input, select, textarea, fieldset, label, [role="alert"]) { scroll-margin-top: 7.5rem; }

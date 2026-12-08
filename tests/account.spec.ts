@@ -110,21 +110,11 @@ test.describe("Akaunti (account landing)", () => {
 
 test.describe("navigation audit corrections", () => {
   test("footer reaches the main sections and the Document Centre in both languages (last link is labelled Akaunti / Account)", async ({ page }) => {
-    for (const [p, hrefs] of [["/sw", ["/sw/about", "/sw/services", "/sw/uanachama", "/sw/miradi-na-andiko", "/sw/kituo-cha-nyaraka", "/sw/habari-na-fursa", "/sw/mawasiliano", "/sw/akaunti"]], ["/en", ["/en/about", "/en/services", "/en/membership", "/en/projects-and-proposals", "/en/document-centre", "/en/news-and-opportunities", "/en/contact", "/en/account"]]] as const) {
+    for (const [p, hrefs] of [["/sw", ["/sw/about", "/sw/masoko", "/sw/uanachama", "/sw/miradi-na-andiko", "/sw/kituo-cha-nyaraka", "/sw/habari-na-fursa", "/sw/mawasiliano", "/sw/akaunti"]], ["/en", ["/en/about", "/en/markets", "/en/membership", "/en/projects-and-proposals", "/en/document-centre", "/en/news-and-opportunities", "/en/contact", "/en/account"]]] as const) {
       await page.goto(p);
       const links = page.getByRole("contentinfo").getByRole("link");
       expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual(hrefs);
       await expect(links.last()).toHaveText(p === "/sw" ? "Akaunti" : "Account");
     }
-  });
-
-  test("Huduma page links to every service page and the Document Centre", async ({ page }) => {
-    await page.goto("/sw/services");
-    const hrefs = await page.locator("main ul a").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-    for (const h of ["/sw/uanachama", "/sw/miradi-na-andiko", "/sw/financial-linkage", "/sw/masoko", "/sw/elimu-na-ujuzi", "/sw/farmers-value-chain", "/sw/watoa-huduma", "/sw/kituo-cha-nyaraka"]) expect(hrefs).toContain(h);
-    for (const h of hrefs) expect((await page.goto(h!))?.status(), h!).toBe(200);
-    await page.goto("/en/services");
-    const en = await page.locator("main ul a").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-    for (const h of ["/en/membership", "/en/markets", "/en/education-and-skills", "/en/service-providers", "/en/document-centre"]) expect(en).toContain(h);
   });
 });

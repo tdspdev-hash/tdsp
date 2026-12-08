@@ -1,0 +1,26 @@
+/** Msimbo wa uthibitisho (OTP) wa barua pepe: usajili, kuingia kabla ya kuthibitisha, na kurejesha nenosiri. {email} na {s} hubadilishwa wakati wa kuonyesha. */
+export const otpSw = {
+  title: "Thibitisha barua pepe yako",
+  titleRecovery: "Weka msimbo wa kurejesha nenosiri",
+  text: "Tumetuma msimbo wa tarakimu 6 kwenda {email}. Uuweke hapa chini ili kuendelea. Msimbo unaisha muda baada ya muda mfupi.",
+  textRecovery: "Kama barua pepe {email} imesajiliwa, tumetuma msimbo wa tarakimu 6. Uuweke hapa chini ili kuweka nenosiri jipya.",
+  label: "Msimbo wa tarakimu 6",
+  placeholder: "______",
+  verify: "Thibitisha",
+  verifying: "Inathibitisha...",
+  resend: "Tuma msimbo tena",
+  resending: "Inatuma...",
+  resendWait: "Unaweza kutuma tena baada ya sekunde {s}",
+  resent: "Msimbo mpya umetumwa. Angalia pia sehemu ya barua taka (spam).",
+  notSent: "Barua pepe yako {email} bado haijathibitishwa. Bonyeza kitufe hapa chini ili kupokea msimbo wa tarakimu 6.",
+  sendCode: "Tuma msimbo",
+  changeEmail: "Tumia barua pepe nyingine",
+  errors: {
+    required: "Weka msimbo wa tarakimu 6.",
+    format: "Msimbo una tarakimu 6 tu.",
+    invalid: "Msimbo si sahihi au umeisha muda. Omba msimbo mpya kisha ujaribu tena.",
+    rateLimited: "Maombi mengi sana. Subiri kidogo kisha ujaribu tena.",
+    generic: "Hatukuweza kuthibitisha. Jaribu tena.",
+    resendFailed: "Hatukuweza kutuma msimbo. Jaribu tena baadaye.",
+  },
+} as const;

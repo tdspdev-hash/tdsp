@@ -1,15 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { sendContactMessageAction } from "@/app/actions/contact";
+import type { Locale } from "@/lib/i18n/config";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Send } from "lucide-react";
+import { CheckCircle2, Mail, Send } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { MESSAGE_MAX, SUBJECT_KEYS, createContactSchema, type ContactValues } from "@/lib/validation/contact";
 import { siteConfig } from "@/lib/site-config";
 import { Alert } from "../forms/Alert";
 import ui from "../ui.module.css";
 import styles from "./ContactContent.module.css";
+
+/** Browser clock helpers, kept outside the component: they run only in effects and event handlers, never while rendering. */
+const nowMs = () => performance.now();
 
 function Field({ id, label, error, required, children }: { id: string; label: string; error?: string; required: string; children: React.ReactNode }) {
   return (
@@ -29,33 +34,75 @@ function Field({ id, label, error, required, children }: { id: string; label: st
 }
 
 /**
- * The contact form. TDSP has no message-receiving workflow yet (no email
- * service, API or inbox storage), so this form NEVER claims a message was
- * sent. After valid input it says so plainly and offers a pre-filled mailto
- * link, so the visitor can send the message from their own email.
+ * The contact form. Valid input is sent to TDSP by email through a server action (app/actions/contact.ts). "Sent" is
+ * shown ONLY when the mail server accepted the message. In every other case (no mail service configured, a send error,
+ * a limit) the form says nothing was sent and offers a pre-filled mailto link, so the visitor can write from their own
+ * email. It never claims success it does not have.
  */
-export function MessageForm({ dict, subjectLabelFor }: { dict: Dictionary["contactPage"]["form"]; subjectLabelFor: Record<string, string> }) {
+export function MessageForm({ lang, dict, subjectLabelFor }: { lang: Locale; dict: Dictionary["contactPage"]["form"]; subjectLabelFor: Record<string, string> }) {
   const schema = useMemo(() => createContactSchema(dict.errors), [dict.errors]);
   const [mailto, setMailto] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "notSent" | "rate" | "fast">("idle");
+  const [receipt, setReceipt] = useState(false);
+  const [openedAt, setOpenedAt] = useState<number | null>(null); // a form sent within two seconds of opening is a program, not a person (time on the page, so the device clock does not matter)
   const {
     register,
     handleSubmit,
     control,
+    reset,
     formState: { errors },
   } = useForm<ContactValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", subject: "", message: "" },
+    defaultValues: { name: "", email: "", subject: "", message: "", website: "" },
   });
   const length = (useWatch({ control, name: "message" }) ?? "").length;
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setOpenedAt(nowMs())); // when the form appeared on screen
+    return () => cancelAnimationFrame(id);
+  }, []);
 
-  const onSubmit = (v: ContactValues) => {
+  const sentRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (state === "sent") sentRef.current?.focus(); // keyboard and screen-reader users land on the confirmation
+  }, [state]);
+
+  const onSubmit = async (v: ContactValues & { website?: string }) => {
     const subject = `${subjectLabelFor[v.subject] ?? v.subject}`;
     const body = `${v.message}\n\n${v.name}\n${v.email}`;
     setMailto(`mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
+    setState("sending");
+    const began = nowMs();
+    let status: Awaited<ReturnType<typeof sendContactMessageAction>>["status"] = "failed";
+    let confirmed = false;
+    try {
+      ({ status, receipt: confirmed = false } = await sendContactMessageAction(lang, { name: v.name, email: v.email, subject: v.subject, message: v.message, website: v.website, elapsedMs: openedAt === null ? 0 : nowMs() - openedAt }));
+    } catch {
+      status = "failed";
+    }
+    const rest = 600 - (nowMs() - began); // keep the loader on screen long enough to be seen, not a flash
+    if (rest > 0) await new Promise((r) => setTimeout(r, rest));
+    if (status === "ok") { setMailto(null); setReceipt(confirmed); setState("sent"); reset(); return; }
+    setState(status === "rate_limited" ? "rate" : status === "too_fast" ? "fast" : "notSent");
   };
 
+  if (state === "sent") {
+    return (
+      <div className={styles.sentPanel} role="status">
+        <span className={styles.sentIcon} aria-hidden="true"><CheckCircle2 size={46} /></span>
+        <h3 ref={sentRef} tabIndex={-1} className={styles.sentTitle}>{dict.sentTitle}</h3>
+        <p>{dict.sent}</p>
+        {receipt && <p>{dict.receipt}</p>}
+        <button type="button" className={styles.mailLink} onClick={() => setState("idle")}>
+          <Send size={20} aria-hidden="true" />
+          {dict.sendAnother}
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className={styles.form}>
+    <div className={styles.formWrap} aria-busy={state === "sending"}>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className={styles.form} inert={state === "sending"}>
       <div className={styles.row2}>
         <Field required={dict.required} id="mw-name" label={dict.name} error={errors.name?.message}>
           <input id="mw-name" autoComplete="name" placeholder={dict.namePlaceholder} className={`${styles.input} ${errors.name ? ui.inputInvalid : ""}`} aria-invalid={errors.name ? "true" : undefined} aria-describedby={errors.name ? "mw-name-error" : undefined} {...register("name")} />
@@ -79,14 +126,23 @@ export function MessageForm({ dict, subjectLabelFor }: { dict: Dictionary["conta
         </p>
       </Field>
 
-      <button type="submit" className={styles.submit}>
+      <div className={styles.trap} aria-hidden="true">
+        <label htmlFor="mw-website">Website</label>
+        <input id="mw-website" type="text" tabIndex={-1} autoComplete="off" {...register("website")} />
+      </div>
+
+      <button type="submit" className={styles.submit} disabled={state === "sending"}>
         <Send size={22} aria-hidden="true" />
         {dict.submit}
       </button>
 
-      {mailto && (
-        <div role="status" className={styles.notSent}>
-          <Alert kind="info">
+      <div>
+        {state === "rate" && <Alert kind="error">{dict.rateLimited}</Alert>}
+        {state === "fast" && <Alert kind="error">{dict.tooFast}</Alert>}
+      </div>
+      {state === "notSent" && mailto && (
+        <div className={styles.notSent}>
+          <Alert kind="error">
             <strong>{dict.notSentTitle}.</strong> {dict.notSent}
           </Alert>
           <a href={mailto} className={styles.mailLink}>
@@ -96,5 +152,12 @@ export function MessageForm({ dict, subjectLabelFor }: { dict: Dictionary["conta
         </div>
       )}
     </form>
+    {state === "sending" && (
+      <div className={styles.loading} role="status">
+        <span className={styles.spinner} aria-hidden="true" />
+        <span>{dict.sending}</span>
+      </div>
+    )}
+    </div>
   );
 }

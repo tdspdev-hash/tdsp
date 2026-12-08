@@ -7,24 +7,27 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Mail, Send } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
-import { requestPasswordReset, type AuthResult } from "@/lib/auth/client";
+import { requestPasswordReset, resetPasswordWithCode, type AuthResult } from "@/lib/auth/client";
 import { createForgotSchema, type ForgotValues } from "@/lib/validation/auth";
 import { Alert } from "../forms/Alert";
+import { OtpForm } from "./OtpForm";
 import lg from "./LoginContent.module.css";
 import styles from "./ForgotContent.module.css";
 
-type Props = { lang: Locale; dict: Pick<Dictionary, "forgot" | "form"> };
+type Props = { lang: Locale; dict: Pick<Dictionary, "forgot" | "form" | "otp" | "reset"> };
 
 /**
  * Password-recovery request. Without a connected Supabase project it reports
  * "not connected" and never says an email was sent. When connected, the reply is
  * the same neutral message whether or not the address has an account.
- * The emailed link goes through /[lang]/auth/confirm to the reset-password page.
+ * The emailed 6-digit code is entered on this page (OtpForm); a correct code signs the person in for recovery and opens /[lang]/reset-password.
  */
 export function ForgotForm({ lang, dict }: Props) {
   const { forgot, form } = dict;
   const schema = useMemo(() => createForgotSchema(forgot.errors), [forgot.errors]);
   const [result, setResult] = useState<AuthResult | null>(null);
+  const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
   const {
     register,
     handleSubmit,
@@ -42,13 +45,40 @@ export function ForgotForm({ lang, dict }: Props) {
           ? { kind: "success" as const, text: forgot.sent }
           : null;
 
+  if (done) {
+    return (
+      <div className={lg.form}>
+        <Alert kind="success">{dict.reset.success}</Alert>
+        <Link href={`/${lang}/login`} className={lg.submit}>{dict.reset.loginLink}</Link>
+      </div>
+    );
+  }
+
+  if (codeEmail) {
+    return (
+      <OtpForm
+        dict={dict}
+        email={codeEmail}
+        purpose="recovery"
+        newPassword={{ dict: dict.reset }}
+        onVerify={(code, password) => resetPasswordWithCode(codeEmail, code, password ?? "")}
+        onResend={() => requestPasswordReset(codeEmail, lang)}
+        onVerified={() => setDone(true)}
+        onChangeEmail={() => setCodeEmail(null)}
+      />
+    );
+  }
+
   return (
     <form
       noValidate
       className={lg.form}
       onSubmit={handleSubmit(async (v) => {
         setResult(null);
-        setResult(await requestPasswordReset(v.email, lang));
+        const res = await requestPasswordReset(v.email, lang);
+        // Same screen whether or not the address has an account: the reply never reveals that.
+        if (res.status === "ok") { setCodeEmail(v.email); return; }
+        setResult(res);
       })}
     >
       <div className={lg.field}>

@@ -22,9 +22,10 @@ export function ValueChainBody({ lang, dict }: { lang: Locale; dict: Dict }) {
           <div className={styles.about}>
             <p className={styles.eyebrow}>{dict.about.eyebrow}</p>
             <h2 id="vc-about" className={styles.aboutTitle}>{dict.about.title}</h2>
+            <p className={styles.aboutSubtitle}>{dict.about.subtitle}</p>
             <p className={styles.aboutText}>{dict.about.text}</p>
-            {/* Leads to the Services page, which explains what TDSP offers. */}
-            <Link href={`/${lang}/services`} className={styles.cta}>
+            {/* Leads to Kuhusu TDSP, which explains what TDSP does. */}
+            <Link href={`/${lang}/about`} className={styles.cta}>
               <Leaf size={22} aria-hidden="true" />
               {dict.about.cta}
               <ArrowRight size={20} aria-hidden="true" />

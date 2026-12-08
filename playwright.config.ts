@@ -41,6 +41,16 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+      TDSP_DEMO_JOBS: "1",
+      // Empty values override .env.local: public UI tests must never send a real email through TDSP's SMTP.
+      MAIL_HOST: "",
+      MAIL_USERNAME: "",
+      MAIL_PASSWORD: "",
+      MAIL_FROM_ADDRESS: "",
+      CONTACT_EMAIL_TO: "", // tests use the official address, never a developer inbox from .env.local
+      EMAIL_IMAGE_BASE_URL: "",
+      TDSP_MAIL_SINK_URL: "",
+      TDSP_CONTACT_IP_LIMIT: "1000", // all test traffic shares one local address
     },
   },
 });

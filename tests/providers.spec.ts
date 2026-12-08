@@ -83,7 +83,7 @@ test.describe("Watoa Huduma", () => {
   test("navigation: Huduma highlighted on desktop", async ({ page }) => {
     test.skip(!isDesktop(page), "desktop header only");
     await page.goto("/sw/watoa-huduma");
-    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Huduma");
+    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Huduma Zetu");
   });
 
   test("layout by width: benefits, cards (equal height per row), steps", async ({ page }) => {

@@ -98,3 +98,17 @@ test.describe("Mawasiliano / Contact page", () => {
     }
   });
 });
+
+// With no mail service configured (these tests blank the SMTP settings) the form must never claim a message was sent.
+test("no mail service: valid input is reported as NOT sent, with the mail-link fallback", async ({ page }, info) => {
+  await page.goto("/sw/mawasiliano", { waitUntil: "networkidle" });
+  await page.waitForTimeout(2800);
+  await page.getByLabel("Jina lako").fill("Asha Mussa");
+  await page.locator("#mw-email").fill(`asha.${info.project.name}@example.com`); // one address per project: the per-address limit is real
+  await page.locator("#mw-subject").selectOption("general");
+  await page.locator("#mw-message").fill("Habari, ni jaribio.");
+  await page.locator("#mw-form form button[type=submit], form button[type=submit]").filter({ hasText: "Tuma Ujumbe" }).click();
+  await expect(page.getByText(/Ujumbe wako haujatumwa/)).toBeVisible();
+  await expect(page.getByText("Ujumbe wako umetumwa.")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Fungua barua pepe" })).toHaveAttribute("href", /^mailto:tdsphq@gmail\.com\?/);
+});

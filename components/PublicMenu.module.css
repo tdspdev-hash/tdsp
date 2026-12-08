@@ -1,0 +1,12 @@
+.menu, .menu ul { margin: 0; padding: 0; list-style: none; }
+.menu { margin-top: var(--space-2); }
+.menu > li + li { border-top: 1px solid var(--color-line); }
+.menu a, .menu summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--tap-min); padding: var(--space-2) var(--space-3); border-radius: 10px; color: var(--color-ink); font-weight: 700; text-decoration: none; cursor: pointer; }
+.menu summary { list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary svg { flex: none; color: var(--color-brand); }
+.menu details[open] summary svg { transform: rotate(180deg); }
+.menu ul { padding: 0 0 var(--space-2) var(--space-3); }
+.menu ul a { font-weight: 500; }
+.menu a[aria-current="page"] { background: var(--color-brand-soft); color: var(--color-forest); font-weight: 800; }
+.menu a:focus-visible, .menu summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }

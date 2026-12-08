@@ -100,7 +100,7 @@ test.describe("404 page", () => {
       const links = page.getByText("Unaweza pia kujaribu:").locator("xpath=..").getByRole("link");
       await expect(links).toHaveCount(4);
       const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-      expect(hrefs).toEqual(["/sw/services", "/sw/habari-na-fursa#fursa", "/sw/habari-na-fursa", "/sw/mawasiliano"]);
+      expect(hrefs).toEqual(["/sw/masoko", "/sw/habari-na-fursa#fursa", "/sw/habari-na-fursa", "/sw/mawasiliano"]);
       await links.nth(3).click();
       await expect(page).toHaveURL(/\/sw\/mawasiliano$/);
     } else {

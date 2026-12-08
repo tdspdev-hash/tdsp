@@ -33,7 +33,7 @@
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  clip-path: circle(48%); /* the file has black corners: clip just inside its white circle */
 }
 
 .brandText {
@@ -44,16 +44,11 @@
 
 .brandName {
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: 0.78rem;
   line-height: 1.15;
   color: var(--color-ink);
   /* two even lines ("TDSP Farmers / Value Chain"), never one orphan word */
   text-wrap: balance;
-}
-
-.nameDesktop,
-.tagline {
-  display: none;
 }
 
 .desktopNav,
@@ -74,18 +69,16 @@
     height: 40px;
   }
   .brandName {
-    font-size: 0.85rem;
+    font-size: 0.72rem;
   }
 }
 
 /* ---------- desktop (>= 900px) ----------
    Breakpoints come from the measured width of the header's content
    (nav labels ~480-530px, join button ~170-200px, compact name ~100px, full
-   organisation name ~205px, tagline ~245px), not from device names:
+   organisation name ~205px), not from device names:
      900-1279  two rows: brand + actions on top, navigation below, roomy
-     1280+     one row, compact name "TDSP Farmers Value Chain"
-     1360+     one row, full organisation name
-     1440+     tagline added (the first thing dropped when space is tight)
+     1280+     one row; the full organisation name sits beside the logo at every width
    The navigation is never squeezed and no control touches the right edge. */
 @media (min-width: 900px) {
   .strip {
@@ -120,6 +113,9 @@
   }
 
   .contactList a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     color: #fff;
     text-decoration: none;
   }
@@ -172,10 +168,6 @@
   .brandText {
     display: flex;
     max-width: 22rem;
-  }
-
-  .nameDesktop {
-    display: none;
   }
 
   .brandName {
@@ -246,7 +238,7 @@
 }
 
 /* roomier nav row from 1000px (two-row header) */
-@media (min-width: 1000px) and (max-width: 1279px) {
+@media (min-width: 1000px) and (max-width: 1399px) {
   .navLink {
     padding: 0 0.7rem;
     font-size: 0.9rem;
@@ -258,7 +250,7 @@
 }
 
 /* one row (seven navigation items need about 1280px) */
-@media (min-width: 1280px) {
+@media (min-width: 1400px) {
   .bar {
     flex-wrap: nowrap;
     gap: var(--space-4);
@@ -287,7 +279,7 @@
   }
 
   .navLink {
-    padding: 0 0.6rem;
+    padding: 0 0.5rem;
   }
 
   .navActive::after {
@@ -296,7 +288,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1400px) {
   .navLink {
     font-size: 0.86rem;
     padding: 0 0.3rem;
@@ -309,7 +301,7 @@
 }
 
 /* a little more air once the full name is shown */
-@media (min-width: 1440px) {
+@media (min-width: 1600px) {
   .navLink {
     font-size: 0.9rem;
     padding: 0 0.42rem;
@@ -321,16 +313,8 @@
   }
 }
 
-/* full organisation name replaces the compact name */
+/* one-row header: the full name keeps a narrower column beside the navigation */
 @media (min-width: 1360px) {
-  .nameMobile {
-    display: none;
-  }
-
-  .nameDesktop {
-    display: inline;
-  }
-
   .brandName {
     font-size: 0.85rem;
   }
@@ -340,22 +324,14 @@
   }
 }
 
-/* tagline last */
-@media (min-width: 1440px) {
+/* widest screens: a little more room for the organisation name */
+@media (min-width: 1600px) {
   .brandText {
     max-width: 20rem;
   }
 
   .brandName {
     font-size: 1rem;
-  }
-
-  .tagline {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-brand);
   }
 }
 

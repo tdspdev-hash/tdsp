@@ -21,5 +21,5 @@ export default async function Page({ params, searchParams }: Props) {
   if (!isLocale(lang)) notFound();
   const sp = await searchParams;
   if (lang !== "sw") redirect(`/${lang}/${localizedSlug("documents", lang)}`);
-  return <DocumentCentreContent lang={lang} published={publishedDocuments()} query={(one(sp.q) ?? "").slice(0, 100)} category={one(sp.cat)} />;
+  return <DocumentCentreContent lang={lang} published={await publishedDocuments()} query={(one(sp.q) ?? "").slice(0, 100)} category={one(sp.cat)} />;
 }

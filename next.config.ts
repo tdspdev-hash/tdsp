@@ -8,6 +8,21 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Lets the Supabase test config build into its own folder (NEXT_DIST_DIR); default unchanged.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  poweredByHeader: false,
+  // Basic browser protections on every response. A script policy (CSP) needs per-request nonces and is not set yet.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

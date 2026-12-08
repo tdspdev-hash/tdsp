@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { isDesktop, width } from "./helpers";
 
-const SW_TABS = ["Karibu", "Huduma", "Fursa", "Habari", "Akaunti"];
-const EN_TABS = ["Home", "Services", "Explore", "News", "Account"];
+const SW_TABS = ["Nyumbani", "Kuhusu", "Ajira", "Habari", "Akaunti", "Zaidi"];
+const EN_TABS = ["Home", "About", "Jobs", "News", "Account", "More"];
 
 const bottomNav = (page: import("@playwright/test").Page, lang: "sw" | "en" = "sw") =>
   page.getByRole("navigation", { name: lang === "sw" ? "Menyu ya chini" : "Bottom menu" });
@@ -12,12 +12,12 @@ test.describe("mobile bottom navigation (< 900px)", () => {
     test.skip(isDesktop(page), "bottom bar is hidden on desktop");
   });
 
-  test("has exactly five items, in order, each with an icon above its label", async ({ page }) => {
+  test("has exactly six items, in order, each with an icon above its label", async ({ page }) => {
     await page.goto("/sw");
-    const links = bottomNav(page).getByRole("link");
-    await expect(links).toHaveCount(5);
+    const links = bottomNav(page).locator("li > :is(a, button)");
+    await expect(links).toHaveCount(6);
     const widths: number[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       const link = links.nth(i);
       await expect(link).toHaveText(SW_TABS[i]);
       const icon = link.locator("svg");
@@ -28,20 +28,19 @@ test.describe("mobile bottom navigation (< 900px)", () => {
       expect(iconBox.y + iconBox.height, `${SW_TABS[i]} icon above label`).toBeLessThanOrEqual(labelBox.y + 1);
       widths.push(Math.round((await link.boundingBox())!.width));
     }
-    // five equal-width items
+    // six equal-width items
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
   });
 
   test("English labels follow the language switch", async ({ page }) => {
     await page.goto("/en");
-    const links = bottomNav(page, "en").getByRole("link");
-    for (let i = 0; i < 5; i++) await expect(links.nth(i)).toHaveText(EN_TABS[i]);
+    const links = bottomNav(page, "en").locator("li > :is(a, button)");
+    for (let i = 0; i < 6; i++) await expect(links.nth(i)).toHaveText(EN_TABS[i]);
   });
 
   test("marks the current page as active", async ({ page }) => {
     const cases: [string, string][] = [
-      ["/sw", "Karibu"],
-      ["/sw/services", "Huduma"],
+      ["/sw", "Nyumbani"],
       ["/sw/habari-na-fursa", "Habari"],
       ["/sw/login", "Akaunti"],
     ];
@@ -55,11 +54,11 @@ test.describe("mobile bottom navigation (< 900px)", () => {
 
   test("every item leads to a real page", async ({ page }) => {
     const targets: [string, RegExp, string][] = [
-      ["Huduma", /\/sw\/services$/, "Huduma"],
-      ["Fursa", /\/sw\/habari-na-fursa#fursa$/, "Habari & Fursa"],
+      ["Ajira", /\/sw\/ajira$/, "Pata Fursa za Ajira Kupitia TDSP"],
+      ["Kuhusu", /\/sw\/about$/, "Kuhusu TDSP"],
       ["Habari", /\/sw\/habari-na-fursa$/, "Habari & Fursa"],
       ["Akaunti", /\/sw\/akaunti$/, "Akaunti Yako ya TDSP"],
-      ["Karibu", /\/sw$/, "Kuimarisha Wakulima, Masoko na Fursa za Maendeleo"],
+      ["Nyumbani", /\/sw$/, "Kuimarisha Wakulima, Masoko na Fursa za Maendeleo"],
     ];
     await page.goto("/sw");
     for (const [label, url, h1] of targets) {
@@ -92,7 +91,7 @@ test.describe("mobile bottom navigation (< 900px)", () => {
 
   test("the desktop contact strip and header navigation are not shown", async ({ page }) => {
     await page.goto("/sw");
-    await expect(page.getByRole("list", { name: "Taarifa za mawasiliano" })).toBeHidden();
+    await expect(page.getByRole("complementary", { name: "Taarifa za mawasiliano" })).toBeHidden();
     await expect(page.locator("#site-nav")).toBeHidden();
   });
 });
@@ -104,7 +103,7 @@ test.describe("desktop header (>= 900px)", () => {
 
   test("shows the contact strip with verified TDSP details", async ({ page }) => {
     await page.goto("/sw");
-    const strip = page.getByRole("list", { name: "Taarifa za mawasiliano" });
+    const strip = page.getByRole("complementary", { name: "Taarifa za mawasiliano" });
     await expect(strip).toBeVisible();
     await expect(strip.getByRole("link", { name: "0689 671 666" })).toHaveAttribute("href", "tel:0689671666");
     await expect(strip.getByRole("link", { name: "0784 573 600" })).toHaveAttribute("href", "tel:0784573600");
@@ -116,10 +115,10 @@ test.describe("desktop header (>= 900px)", () => {
 
   test("shows the seven navigation items in order, plus the join button", async ({ page }) => {
     await page.goto("/sw");
-    const links = page.locator("#site-nav a");
-    const expected = ["Karibu TDSP", "Kuhusu TDSP", "Huduma", "Uanachama", "Miradi & Andiko", "Habari & Fursa", "Mawasiliano"];
-    await expect(links).toHaveCount(7);
-    for (let i = 0; i < expected.length; i++) await expect(links.nth(i)).toHaveText(expected[i]);
+    const links = page.locator("#site-nav a, #site-nav button[data-menu]");
+    const expected = ["Karibu TDSP", "Kuhusu TDSP", "Huduma Zetu", "Rasilimali", "Uanachama", "Ajira", "Habari & Fursa", "Mawasiliano"];
+    await expect(links).toHaveCount(8);
+    for (let i = 0; i < expected.length; i++) await expect(links.nth(i)).toContainText(expected[i]);
     await expect(links.nth(0)).toHaveAttribute("aria-current", "page");
     await expect(page.locator("header").getByRole("link", { name: "Jiunge na TDSP" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Menyu ya chini" })).toBeHidden();
@@ -237,11 +236,11 @@ test.describe("bottom navigation labels never wrap", () => {
   });
 
   for (const lang of ["sw", "en"] as const) {
-    test(`all five labels stay on one line and inside their tab (${lang})`, async ({ page }) => {
+    test(`all six labels stay on one line and inside their tab (${lang})`, async ({ page }) => {
       await page.goto(`/${lang}`);
-      const labels = bottomNav(page, lang).locator("a span");
-      await expect(labels).toHaveCount(5);
-      for (let i = 0; i < 5; i++) {
+      const labels = bottomNav(page, lang).locator("li > :is(a, button) span");
+      await expect(labels).toHaveCount(6);
+      for (let i = 0; i < 6; i++) {
         const label = labels.nth(i);
         const info = await label.evaluate((el) => {
           const cs = getComputedStyle(el);

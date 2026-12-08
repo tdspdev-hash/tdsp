@@ -74,3 +74,10 @@
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) 0; }
   .step:nth-child(2) .stepArrow { display: none; }
 }
+
+.official { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-left: 5px solid var(--color-gold); border-radius: 16px; background: var(--color-surface); }
+.official h2 { margin: 0 0 var(--space-1); font-size: 1.25rem; color: var(--color-forest); }
+.official p { margin: 0; line-height: 1.5; }
+.officialLink { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0 var(--space-4); border-radius: 999px; border: 2px solid var(--color-brand); color: var(--color-brand); font-weight: 800; text-decoration: none; }
+.officialLink:hover { background: var(--color-brand-soft); }
+@media (min-width: 768px) { .official { grid-template-columns: 1fr auto; align-items: center; } }
