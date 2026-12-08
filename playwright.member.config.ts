@@ -24,11 +24,51 @@ export default defineConfig({
       timeout: 300_000,
       reuseExistingServer: false,
       env: {
+        TDSP_DEMO_DATA: "0", // .env.local turns the master demo switch on for the dev server; tests choose features explicitly
         NEXT_DIST_DIR: ".next-member",
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54999",
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fake_for_local_tests",
+        SUPABASE_SERVICE_ROLE_KEY: "fake-service-role-key-for-local-tests", // server-only; the fake accepts it for the email-code functions
+        TDSP_MAIL_SINK_URL: "http://127.0.0.1:54999/__mail", // tests read the emailed code here instead of using SMTP
+        MAIL_HOST: "", // never a real SMTP server from a test, even if the sink were missing
+        MAIL_USERNAME: "",
+        MAIL_PASSWORD: "",
+        MAIL_FROM_ADDRESS: "",
+      CONTACT_EMAIL_TO: "", // tests use the official address, never a developer inbox from .env.local
+      EMAIL_IMAGE_BASE_URL: "",
+        TDSP_CONTACT_IP_LIMIT: "1000", // all test traffic shares one local address
         // Collect DOB, identification and photograph in this build (the public build leaves them off).
         NEXT_PUBLIC_COLLECT_APPLICANT_PRIVATE: "true",
+      },
+    },
+    {
+      // Same build, demo fixtures switched on (explicit opt-in, never on a production deployment).
+      command: "npx next start -p 3404",
+      url: "http://localhost:3404/sw",
+      timeout: 120_000,
+      reuseExistingServer: false,
+      env: {
+        TDSP_DEMO_DATA: "0", // .env.local turns the master demo switch on for the dev server; tests choose features explicitly
+        NEXT_DIST_DIR: ".next-member",
+        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54999",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fake_for_local_tests",
+        SUPABASE_SERVICE_ROLE_KEY: "fake-service-role-key-for-local-tests", // server-only; the fake accepts it for the email-code functions
+        TDSP_MAIL_SINK_URL: "http://127.0.0.1:54999/__mail", // tests read the emailed code here instead of using SMTP
+        MAIL_HOST: "", // never a real SMTP server from a test, even if the sink were missing
+        MAIL_USERNAME: "",
+        MAIL_PASSWORD: "",
+        MAIL_FROM_ADDRESS: "",
+      CONTACT_EMAIL_TO: "", // tests use the official address, never a developer inbox from .env.local
+      EMAIL_IMAGE_BASE_URL: "",
+        TDSP_CONTACT_IP_LIMIT: "1000", // all test traffic shares one local address
+        TDSP_DEMO_SERVICE_REQUESTS: "1",
+        TDSP_DEMO_MARKETS: "1",
+        TDSP_DEMO_TRAINING: "1",
+        TDSP_DEMO_DOCUMENTS: "1",
+        TDSP_DEMO_NOTIFICATIONS: "1",
+        TDSP_DEMO_PORTAL: "1",
+        TDSP_DEMO_JOBS: "1",
+        TDSP_DEMO_REAL_FILES: "0", // real client files are for the local dev server only; tests use the fixtures
       },
     },
   ],

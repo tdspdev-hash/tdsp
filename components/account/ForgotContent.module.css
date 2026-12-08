@@ -55,3 +55,6 @@
 }
 
 @media (max-width: 459px) { .card button[type=submit] { font-size: 1rem; gap: var(--space-2); padding-inline: var(--space-2); } }
+
+/* A card with no hero above or beside it (set a new password): centred, not pulled up under the header. */
+.stage > .solo { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 34rem; margin-top: var(--space-4); }

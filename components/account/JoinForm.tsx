@@ -8,9 +8,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, UserPlus } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
-import { registerMember, type AuthResult } from "@/lib/auth/client";
+import { registerMember, resendSignupCode, verifySignupCode, type AuthResult } from "@/lib/auth/client";
 import { createRegisterSchema, type RegisterValues } from "@/lib/validation/auth";
 import { Alert } from "../forms/Alert";
+import { OtpForm } from "./OtpForm";
 import { CategoryStep } from "../membership/join/CategoryStep";
 import { FeesStep } from "../membership/join/FeesStep";
 import { IdentityLocationStep } from "../membership/join/IdentityLocationStep";
@@ -22,7 +23,7 @@ import { WorkStep } from "../membership/join/WorkStep";
 import lg from "./LoginContent.module.css";
 import styles from "./JoinContent.module.css";
 
-type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form"> };
+type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form" | "otp"> };
 
 const STEP_KEYS = ["basic", "identity", "work", "category", "fees", "confirm"] as const;
 const LAST = STEP_KEYS.length;
@@ -62,6 +63,10 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
   const schema = useMemo(() => createRegisterSchema(join.errors), [join.errors]);
   const [step, setStep] = useState(draft ? Math.min(Math.max(draft.step, 1), LAST) : 1);
   const [result, setResult] = useState<AuthResult | null>(null);
+  /** Set once the account exists and is waiting for the emailed code. */
+  const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  const [codeSent, setCodeSent] = useState(true);
+  const [verifiedNow, setVerifiedNow] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
@@ -96,10 +101,26 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
     setResult(null);
     const res = await registerMember(v, lang);
     if (res.status === "ok") clearDraft();
+    if (res.status === "ok" && res.needsCode) { setCodeSent(res.codeSent !== false); setCodeEmail(v.email); return; }
     setResult(res);
   };
   // A failed submit must never leave the user on a screen with no visible error: go to the step that has one.
   const onInvalid = (errors: FieldErrors<RegisterValues>) => setStep(firstStepWithError(errors));
+
+  if (codeEmail) {
+    return (
+      <OtpForm
+        dict={dict}
+        email={codeEmail}
+        purpose="signup"
+        codeJustSent={codeSent}
+        onVerify={(code) => verifySignupCode(code, getValues("photo"))}
+        onResend={() => resendSignupCode(lang)}
+        onVerified={(r) => { setVerifiedNow(true); setCodeEmail(null); setResult(r); }}
+        onChangeEmail={() => { setCodeEmail(null); setStep(1); }}
+      />
+    );
+  }
 
   if (result?.status === "ok") {
     return (
@@ -112,7 +133,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
             <dt>{join.done.status}</dt><dd>{join.done.statusSubmitted}</dd>
           </dl>
         ) : (
-          <p>{join.done.confirmEmail}</p>
+          <p>{verifiedNow ? join.done.verified : join.done.confirmEmail}</p>
         )}
         <p>{result.reference ? join.done.review : join.done.next}</p>
         {result.photo === "pending" && <p>{join.details.pending}</p>}

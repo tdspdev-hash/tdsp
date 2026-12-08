@@ -1,7 +1,7 @@
-export const locales = ["sw", "en"] as const;
+export const locales = ["en", "sw"] as const;
 export type Locale = (typeof locales)[number];
 
-/** Kiswahili is the default language; English is secondary. */
+/** Kiswahili is the default language (decision D-10, 5 Dec 2026, restoring the platform rule; it had been English since 3 Dec); English is the second language. Explicit /en/ URLs and a saved choice are always honoured. */
 export const defaultLocale: Locale = "sw";
 
 /** Cookie that remembers the visitor's language choice. */
@@ -13,7 +13,7 @@ export function isLocale(value: string | null | undefined): value is Locale {
 }
 
 /**
- * Pages whose URL differs by language: /sw/uanachama <-> /en/membership, /sw/miradi-na-andiko <-> /en/projects-and-proposals, /sw/masoko <-> /en/markets, /sw/elimu-na-ujuzi <-> /en/education-and-skills, /sw/watoa-huduma <-> /en/service-providers, /sw/kituo-cha-nyaraka <-> /en/document-centre, /sw/mawasiliano <-> /en/contact, /sw/habari-na-fursa <-> /en/news-and-opportunities, /sw/akaunti <-> /en/account.
+ * Pages whose URL differs by language: /sw/uanachama <-> /en/membership, /sw/miradi-na-andiko <-> /en/projects-and-proposals, /sw/masoko <-> /en/markets, /sw/elimu-na-ujuzi <-> /en/education-and-skills, /sw/watoa-huduma <-> /en/service-providers, /sw/kituo-cha-nyaraka <-> /en/document-centre, /sw/mawasiliano <-> /en/contact, /sw/habari-na-fursa <-> /en/news-and-opportunities, /sw/akaunti <-> /en/account, /sw/ajira <-> /en/jobs, /sw/zaidi <-> /en/more.
  * The language switcher uses this so it lands on the equivalent page, not on
  * a redirect.
  */
@@ -27,6 +27,9 @@ export const pageSlugs = {
   contact: { sw: "mawasiliano", en: "contact" },
   news: { sw: "habari-na-fursa", en: "news-and-opportunities" },
   account: { sw: "akaunti", en: "account" },
+  jobs: { sw: "ajira", en: "jobs" },
+  employers: { sw: "waajiri", en: "employers" },
+  more: { sw: "zaidi", en: "more" },
 } as const;
 
 export function localizedSlug(key: keyof typeof pageSlugs, locale: Locale): string {

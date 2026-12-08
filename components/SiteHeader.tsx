@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Mail, MapPin, Phone, UserPlus, UserRound } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
-import { accountPath, desktopNav } from "@/lib/navigation";
+import { accountPath } from "@/lib/navigation";
 import { siteConfig } from "@/lib/site-config";
+import { DesktopNav } from "./DesktopNav";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import ui from "./ui.module.css";
 import { useSignedIn } from "./useSignedIn";
@@ -26,16 +26,14 @@ type Props = {
  * Account buttons: signed out = Ingia + Jiunge; signed in = one "My Account" link;
  */
 export function SiteHeader({ lang, dict }: Props) {
-  const pathname = usePathname();
   const { nav } = dict;
-  const items = desktopNav(lang, nav);
   const signedIn = useSignedIn();
 
   return (
     <>
-      <div className={styles.strip}>
+      <aside className={styles.strip} aria-label={nav.contactStrip}>
         <div className={`containerWide ${styles.stripInner}`}>
-          <ul className={styles.contactList} aria-label={nav.contactStrip}>
+          <ul className={styles.contactList}>
             <li>
               <Phone size={16} aria-hidden="true" />
               {siteConfig.phones.map((p, i) => (
@@ -56,7 +54,7 @@ export function SiteHeader({ lang, dict }: Props) {
           </ul>
           <LanguageSwitcher lang={lang} label={nav.language} variant="strip" />
         </div>
-      </div>
+      </aside>
 
       <header className={styles.header}>
         <div className={`containerWide ${styles.bar}`}>
@@ -70,28 +68,13 @@ export function SiteHeader({ lang, dict }: Props) {
               priority
             />
             <span className={styles.brandText}>
-              <span className={styles.brandName}>
-                <span className={styles.nameMobile}>{dict.meta.siteName}</span>
-                <span className={styles.nameDesktop}>{nav.orgDisplay}</span>
-              </span>
-              <span className={styles.tagline}>{nav.tagline}</span>
+              {/* The full name next to the logo says what "TDSP" means, at every width. */}
+              <span className={styles.brandName}>{nav.orgDisplay}</span>
             </span>
           </Link>
 
           <nav aria-label={nav.mainNav} id="site-nav" className={styles.desktopNav}>
-            {items.map((item) => {
-              const active = item.isActive(pathname);
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`${styles.navLink} ${active ? styles.navActive : ""}`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            <DesktopNav lang={lang} nav={nav} linkClass={styles.navLink} activeClass={styles.navActive} />
           </nav>
 
           <div className={styles.actions}>

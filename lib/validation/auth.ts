@@ -36,7 +36,11 @@ export const APPLICANT_TYPE_KEYS = [
 ] as const;
 
 /** Registration form (Phase A: email + password; phone is the required contact number). Messages come from the active language. */
-export function createRegisterSchema(e: Dictionary["join"]["errors"]) {
+/**
+ * `assisted`: an agent registers the person, so email is optional and there is no password. `skipPhoto`: the server
+ * checks the other fields first; the file itself goes straight to private storage and is checked there.
+ */
+export function createRegisterSchema(e: Dictionary["join"]["errors"], { assisted = false, skipPhoto = false } = {}) {
   return z
     .object({
       fullName: z.string().trim().min(1, e.fullNameRequired).max(200),
@@ -57,7 +61,7 @@ export function createRegisterSchema(e: Dictionary["join"]["errors"]) {
       }),
       /** The chosen photograph (kept in the browser until it can be uploaded to the private bucket). */
       photo: z.custom<File | null>().superRefine((f, ctx) => {
-        if (!MEMBERSHIP_FEATURES.photograph) return;
+        if (!MEMBERSHIP_FEATURES.photograph || skipPhoto) return;
         if (!f) return ctx.addIssue({ code: "custom", message: e.photoRequired });
         const c = checkPhoto(f);
         if (c !== "ok") ctx.addIssue({ code: "custom", message: c === "type" ? e.photoType : c === "size" ? e.photoSize : e.photoEmpty });
@@ -68,7 +72,10 @@ export function createRegisterSchema(e: Dictionary["join"]["errors"]) {
         .trim()
         .min(1, e.phoneRequired)
         .refine((v) => PHONE_PATTERN.test(v.replace(/[\s-]/g, "")), e.phoneInvalid),
-      email: z.string().trim().min(1, e.emailRequired).pipe(z.email(e.emailInvalid)),
+      email: z.string().trim().superRefine((v, ctx) => {
+        if (!v) { if (!assisted) ctx.addIssue({ code: "custom", message: e.emailRequired }); }
+        else if (!z.email().safeParse(v).success) ctx.addIssue({ code: "custom", message: e.emailInvalid });
+      }),
       region: z.string().trim().min(1, e.regionRequired),
       district: z.string().trim().min(1, e.districtRequired),
       ward: z.string().trim().min(1, e.wardRequired),
@@ -78,7 +85,7 @@ export function createRegisterSchema(e: Dictionary["join"]["errors"]) {
       occupation: z.string().trim().max(200),
       /** Requested subscription category (a request, validated again by the server function when it exists). */
       membershipCategory: z.string().refine((v) => (MEMBERSHIP_CATEGORY_KEYS as readonly string[]).includes(v), e.categoryRequired),
-      password: z.string().min(8, e.passwordShort),
+      password: z.string().refine((v) => assisted || v.length >= 8, e.passwordShort),
       confirmPassword: z.string(),
       adult: z.boolean().refine((v) => v === true, e.adultRequired),
       consent: z.boolean().refine((v) => v === true, e.consentRequired),
@@ -109,7 +116,7 @@ export function createProfileSchema(e: Dictionary["join"]["errors"] & { fullName
     ward: z.string().trim().min(1, e.wardRequired).max(100),
     village: z.string().trim().max(100),
     occupation: z.string().trim().max(200),
-    areas: z.array(z.enum(AREA_KEYS)),
+    areas: z.array(z.enum(AREA_KEYS)).optional(),
   });
 }
 export type ProfileValues = z.infer<ReturnType<typeof createProfileSchema>>;

@@ -1,0 +1,81 @@
+/* Nyaraka. Builds on Requests.module.css (stats, chips, selects, pager, buttons, empty box). Cards below 900px, table from 900px. */
+.root { display: grid; gap: var(--space-4); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.head { margin: 0; }
+.demo { margin: 0; }
+.stats { margin-top: 0; }
+.upload { display: block; }
+.upload button { width: 100%; min-height: 56px; font-size: 1.15rem; }
+.tabs button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.tabs button svg { flex: none; }
+.note { margin: 0; padding: var(--space-3); border: 1px solid #e7d58a; border-radius: 12px; background: #fff7e0; color: #5c3b00; font-weight: 700; line-height: 1.4; }
+
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--space-2); }
+.filters .search { grid-column: 1 / -1; margin-bottom: var(--space-1); }
+.filters select { padding-left: var(--space-2); font-size: 0.95rem; }
+
+.tableWrap { display: none; }
+.cards { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: 14px; background: #fff; box-shadow: 0 1px 4px rgb(11 61 34 / 8%); min-width: 0; }
+.cardBody { display: grid; gap: 4px; min-width: 0; }
+.cardTop { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.cardTop h3 { margin: 0; font-size: 1rem; line-height: 1.25; color: var(--color-ink); overflow-wrap: anywhere; }
+.desc { margin: 0; font-size: 0.9rem; line-height: 1.35; color: var(--color-ink); overflow-wrap: anywhere; }
+.meta { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 0.9rem; }
+.meta span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.meta svg { color: var(--color-brand-dark); }
+.cardActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-1); }
+
+.file { flex: none; display: grid; place-items: center; width: 40px; height: 48px; border: 2px solid currentColor; border-radius: 6px; background: #fff; font-size: 0.7rem; font-weight: 900; letter-spacing: 0.02em; }
+.file_pdf { color: #e5342b; }
+.file_docx { color: #fff; background: #1f5fe0; border-color: #1f5fe0; font-size: 1.3rem; }
+.file_xlsx { color: #fff; background: #1b7a3d; border-color: #1b7a3d; font-size: 1.3rem; }
+
+.vis { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
+.vis_public { background: #d7efdd; color: var(--color-brand-dark); }
+.vis_members { background: #fdefc2; color: #6b4700; }
+.cat { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #e4f1e8; color: var(--color-forest); font-size: 0.8rem; font-weight: 700; }
+.cat svg { flex: none; }
+
+.btnView, .btnGet { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 var(--space-2); border-radius: 999px; font: inherit; font-weight: 800; font-size: 0.95rem; cursor: pointer; white-space: nowrap; border: 1.5px solid var(--color-brand-dark); }
+.btnView { background: #fff; color: var(--color-brand-dark); }
+.btnGet { background: #fff; color: var(--color-brand-dark); }
+.btnView:hover { background: var(--color-brand-soft); }
+.btnGet:hover { background: var(--color-brand-soft); }
+.btnView:focus-visible, .btnGet:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.btnView svg, .btnGet svg { flex: none; }
+
+@media (max-width: 399px) {
+  .card { gap: var(--space-2); padding: var(--space-2); }
+  .file { width: 34px; height: 42px; }
+  .vis { padding: 2px 8px; font-size: 0.78rem; }
+  .btnView, .btnGet { font-size: 0.85rem; padding: 0 4px; }
+  .filters .search input { font-size: 0.82rem; }
+  .filters > div > label { font-size: 0.8rem; }
+  .filters select { font-size: 0.85rem; padding-left: 8px; padding-right: 26px !important; }
+  .filters svg { right: 6px; width: 18px; height: 18px; }
+}
+@media (min-width: 900px) {
+  .root { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-4); }
+  .root > * { grid-column: 1 / -1; }
+  .head { grid-column: 1; grid-row: 1; }
+  .upload { grid-column: 2; grid-row: 1; align-self: center; }
+  .upload button { width: auto; min-height: 48px; font-size: 1rem; padding: 0 var(--space-5); }
+  .filters { grid-template-columns: minmax(0, 1fr) 11rem 11rem 11rem; align-items: end; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: 14px; background: #fff; }
+  .filters .search { grid-column: auto; margin-bottom: 0; }
+  .cards { display: none; }
+  .tableWrap { position: relative; display: block; overflow-x: auto; border: 1px solid var(--color-line); border-radius: 14px; background: #fff; }
+  .tableWrap table { width: 100%; border-collapse: collapse; }
+  .tableWrap th { padding: var(--space-3); background: #eaf4ee; text-align: left; font-size: 0.9rem; vertical-align: bottom; }
+  .tableWrap td { padding: var(--space-2) var(--space-3); border-top: 1px solid #e3ece6; vertical-align: middle; font-size: 0.9rem; }
+  /* The action column stays in view when a table is wider than its box. */
+  .tableWrap tr > :last-child:not([colspan]) { position: sticky; right: 0; box-shadow: -6px 0 8px -6px rgb(11 61 34 / 22%); }
+  .tableWrap td:last-child:not([colspan]) { background: #fff; }
+  .nameCell { display: flex; align-items: center; gap: var(--space-3); min-width: 14rem; }
+  .nameCell .file { width: 30px; height: 36px; font-size: 0.6rem; }
+  .nameCell .file_docx, .nameCell .file_xlsx { font-size: 1rem; }
+  .nameCell strong { display: block; }
+  .nameCell small { display: block; color: var(--color-muted); font-size: 0.78rem; line-height: 1.3; }
+  .rowActions { display: flex; gap: var(--space-2); }
+  .rowActions .btnView, .rowActions .btnGet { min-height: 32px; padding: 0 var(--space-3); font-size: 0.85rem; }
+  .tableWrap td:last-child, .tableWrap th:last-child { padding-right: var(--space-3); }
+}

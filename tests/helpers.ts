@@ -9,7 +9,6 @@ export const isDesktop = (page: Page) => width(page) >= DESKTOP_MIN;
 export const PAGES = [
   "",
   "/about",
-  "/services",
   "/contact",
   "/join",
   "/login",
@@ -42,8 +41,8 @@ export const PAGES = [
 ];
 
 const NAMES = {
-  sw: { about: "Kuhusu TDSP", services: "Huduma", contact: "Mawasiliano" },
-  en: { about: "About TDSP", services: "Services", contact: "Contact" },
+  sw: { about: "Kuhusu TDSP", contact: "Mawasiliano" },
+  en: { about: "About TDSP", contact: "Contact" },
 } as const;
 
 /**
@@ -52,22 +51,10 @@ const NAMES = {
  *  - phone: the bottom bar for Services; the footer links for About/Contact
  *    (the bottom bar has exactly five fixed items).
  */
-export async function clickNav(
-  page: Page,
-  lang: "sw" | "en",
-  key: "about" | "services",
-) {
+export async function clickNav(page: Page, lang: "sw" | "en", key: "about") {
   const name = NAMES[lang][key];
-  if (isDesktop(page)) {
-    await page.locator("#site-nav").getByRole("link", { name, exact: true }).click();
-  } else if (key === "services") {
-    await page
-      .getByRole("navigation", { name: lang === "sw" ? "Menyu ya chini" : "Bottom menu" })
-      .getByRole("link", { name, exact: true })
-      .click();
-  } else {
-    await page.getByRole("contentinfo").getByRole("link", { name, exact: true }).click();
-  }
+  if (isDesktop(page)) await page.locator("#site-nav").getByRole("link", { name, exact: true }).click();
+  else await page.getByRole("contentinfo").getByRole("link", { name, exact: true }).click();
 }
 
 /** Fails the test if the page ever talks to Supabase (UI tests must stay offline). */

@@ -5,6 +5,8 @@ import { getOwnMembership } from "@/lib/data/membership";
 import type { Locale } from "@/lib/i18n/config";
 import { hasEntitlement } from "@/lib/membership/entitlements";
 import { accountPath } from "@/lib/navigation";
+import { canUseFeature } from "@/lib/auth/features";
+import type { MemberSectionKey } from "@/components/member/sections";
 
 /**
  * Gate for every member route (call it in each page, not only the layout: layouts are not
@@ -27,5 +29,15 @@ export async function requireMember(lang: Locale) {
 export async function requireEntitlement(lang: Locale, key: string) {
   const { user, membership } = await requireMember(lang);
   const allowed = membership.kind === "active" && hasEntitlement({ status: "active", entitlements: membership.entitlements }, key);
+  return { user, membership, allowed };
+}
+
+/**
+ * Central page gate: an active member who holds `key` (see lib/auth/features.ts). Baseline pages (Jobs included)
+ * pass for every category; an entitled page returns allowed=false so the page shows its locked state, never data.
+ */
+export async function requireFeature(lang: Locale, key: MemberSectionKey) {
+  const { user, membership } = await requireMember(lang);
+  const allowed = membership.kind === "active" && canUseFeature({ status: "active", entitlements: membership.entitlements }, key);
   return { user, membership, allowed };
 }

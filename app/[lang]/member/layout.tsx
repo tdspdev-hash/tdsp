@@ -9,15 +9,25 @@ import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
 import { SupportCard } from "@/components/member/dashboard/SupportCard";
 import { MemberBottomNav } from "@/components/member/MemberBottomNav";
-import { MemberNav } from "@/components/member/MemberNav";
+import { DrawerToggle } from "@/components/member/layout/DrawerToggle";
+import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
+import sb from "@/components/member/layout/MemberSidebar.module.css";
 import { memberPath } from "@/components/member/sections";
+import { agentPath } from "@/lib/agent/config";
+import { getAgentState } from "@/lib/data/agent";
+import { lockedFeatures } from "@/lib/auth/features";
+import { demoDataOn } from "@/lib/demo-data";
 import { requireMember } from "@/lib/auth/member";
 import { getMyNotificationCounts } from "@/lib/data/notifications";
+import { getOwnAvatar } from "@/lib/data/avatar";
 import { getOwnProfile } from "@/lib/data/profile";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
 // Depends on the visitor's session: never prerender or cache.
+/** Sections whose pages show isolated demo data in design mode (never in production): no padlock while that data is on. */
+const DEMO_OPEN = [["markets", "MARKETS"], ["training", "TRAINING"], ["documents", "DOCUMENTS"]] as const;
+
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -35,9 +45,10 @@ export default async function MemberLayout({ children, params }: Props) {
   const d = dict.portal;
   const websiteHref = `/${lang}`;
 
-  const header = (right: React.ReactNode) => (
+  const header = (right: React.ReactNode, drawer = false) => (
     <header className={styles.topbar}>
       <div className={`containerWide ${styles.topbarInner}`}>
+        {drawer && <DrawerToggle label={d.sidebar.open} />}
         <Link href={memberPath(lang, "dashboard")} className={styles.brand}>
           <Image src="/tdsp-logo.png" alt="" width={44} height={44} className={styles.logo} priority />
           <span className={styles.brandText}>
@@ -81,6 +92,8 @@ export default async function MemberLayout({ children, params }: Props) {
   const notifs = await getMyNotificationCounts();
   const unread = notifs.kind === "available" ? notifs.value.unread : 0;
   const name = profile?.full_name ?? user.email ?? "";
+  const avatarUrl = (await getOwnAvatar(user.id))?.url ?? null;
+  const agent = await getAgentState();
 
   return (
     <div className={styles.page}>
@@ -98,23 +111,33 @@ export default async function MemberLayout({ children, params }: Props) {
           <AccountMenu
             label={d.accountMenu}
             name={name}
+            role={membership.kind === "active" && membership.category ? `${d.sidebar.profileLabel} · ${d.dash.categoryNames[membership.category]}` : d.sidebar.profileLabel}
+            activeLabel={d.profilePage.accountActive}
+            profileHref={memberPath(lang, "profile")}
+            profileLabel={d.nav.profile}
             settingsHref={memberPath(lang, "settings")}
             settingsLabel={d.nav.settings}
             websiteHref={websiteHref}
             websiteLabel={d.backToSite}
             signOutLabel={dict.accountPage.signOut}
+            avatarUrl={avatarUrl}
           />
         </div>,
+        true,
       )}
-      <div className={`containerWide ${styles.shell}`}>
-        <div className={styles.side}>
-          <MemberNav lang={lang} dict={{ navLabel: d.navLabel, nav: d.nav }} unread={unread} />
-          <SupportCard dict={d.dash} placement="sidebar" />
+      <div className={styles.frame}>
+        <MemberSidebar lang={lang} dict={d} name={name} category={membership.kind === "active" && membership.category ? d.dash.categoryNames[membership.category] : null} unread={unread} locked={membership.kind === "active" ? lockedFeatures({ status: "active", entitlements: membership.entitlements }).filter((k) => !DEMO_OPEN.some(([key, f]) => key === k && demoDataOn(f))) : []} logoutLabel={d.sidebar.logout} avatarUrl={avatarUrl}>
+          {agent.status !== "none" && <Link href={agentPath(lang)} className={sb.agentLink}>{dict.agent.accountLink}</Link>}
+          <div className={sb.support}><SupportCard dict={d.dash} placement="sidebar" /></div>
+        </MemberSidebar>
+        <div className={styles.content}>
+          <div className={`containerWide ${styles.shell}`}>
+            <main id="main" className={styles.body}>{children}</main>
+          </div>
+          {footer}
         </div>
-        <main id="main" className={styles.body}>{children}</main>
       </div>
-      {footer}
-      <MemberBottomNav lang={lang as Locale} nav={dict.nav} portal={d} />
+      <MemberBottomNav lang={lang as Locale} nav={dict.nav} portal={d} unread={unread} />
     </div>
   );
 }

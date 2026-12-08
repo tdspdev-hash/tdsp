@@ -17,7 +17,15 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /** An item with its own icon, for bars other than the public one (the member portal). */
-export type BottomNavItem = NavItem & { Icon: LucideIcon };
+export type BottomNavItem = NavItem & {
+  Icon: LucideIcon;
+  /** Unread/pending count shown as a small gold badge (hidden at 0). */
+  badge?: number;
+  /** Renders a button instead of a link (the member "More" sheet). `active` then comes from `isActive` as usual. */
+  onSelect?: () => void;
+  expanded?: boolean;
+  controls?: string;
+};
 
 /**
  * Fixed five-item bottom navigation for phones and small tablets
@@ -36,29 +44,49 @@ export function BottomNav({
   label?: string;
 }) {
   const pathname = usePathname();
-  const items: (NavItem & { Icon?: LucideIcon })[] = custom ?? bottomNav(lang, nav);
+  const items: (NavItem & Partial<BottomNavItem>)[] = custom ?? bottomNav(lang, nav);
 
   return (
     <nav aria-label={label ?? nav.bottomNav} className={styles.nav}>
-      <ul className={styles.list} style={custom ? { gridTemplateColumns: `repeat(${custom.length}, 1fr)` } : undefined}>
+      <ul className={styles.list}>
         {items.map((item) => {
           const Icon = item.Icon ?? ICONS[item.key];
           const active = item.isActive(pathname);
+          const badge = item.badge ?? 0;
+          const inner = (
+            <>
+              <Icon
+                size={26}
+                strokeWidth={2}
+                aria-hidden="true"
+                fill={active && item.key === "home" ? "currentColor" : "none"}
+              />
+              {badge > 0 && <span className={styles.badge} aria-label={String(badge)}>{badge > 99 ? "99+" : badge}</span>}
+              <span className={styles.label}>{item.label}</span>
+            </>
+          );
           return (
             <li key={item.key} className={styles.cell}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`${styles.item} ${active ? styles.active : ""}`}
-              >
-                <Icon
-                  size={26}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                  fill={active && item.key === "home" ? "currentColor" : "none"}
-                />
-                <span className={styles.label}>{item.label}</span>
-              </Link>
+              {item.onSelect ? (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={item.expanded ?? false}
+                  aria-controls={item.controls}
+                  onClick={item.onSelect}
+                  className={`${styles.item} ${styles.button} ${active ? styles.active : ""}`}
+                >
+                  {inner}
+                </button>
+              ) : (
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`${styles.item} ${active ? styles.active : ""}`}
+                >
+                  {inner}
+                </Link>
+              )}
             </li>
           );
         })}

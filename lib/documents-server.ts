@@ -1,13 +1,20 @@
 import "server-only";
-import { existsSync } from "node:fs";
-import path from "node:path";
-import { documents, type DocumentRecord } from "./documents";
+import { getPublishedFiles } from "./data/published-documents";
+import { isCategory, type DocumentRecord } from "./documents";
 
-/** A download is offered only if the file really exists (no dead links). */
-export function isDownloadable(d: DocumentRecord): boolean {
-  return existsSync(path.join(process.cwd(), "public", "documents", d.file));
-}
-
-export function publishedDocuments(): DocumentRecord[] {
-  return documents.filter(isDownloadable).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+/** The public Document Centre's list, from the database. null when it could not be read. */
+export async function publishedDocuments(): Promise<DocumentRecord[] | null> {
+  const files = await getPublishedFiles();
+  return files && files.map((f) => ({
+    id: f.id,
+    title: { sw: f.titleSw, en: f.titleEn },
+    description: f.descSw || f.descEn ? { sw: f.descSw, en: f.descEn } : undefined,
+    category: isCategory(f.category ?? undefined) ? (f.category as DocumentRecord["category"]) : "other",
+    href: f.downloadUrl,
+    code: f.code ?? undefined,
+    version: f.version,
+    format: f.format === "docx" ? "DOCX" : "PDF",
+    sizeBytes: f.sizeBytes,
+    publishedAt: f.effectiveDate ?? "",
+  }));
 }

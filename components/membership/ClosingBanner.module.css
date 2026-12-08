@@ -216,3 +216,6 @@
 .action { grid-area: cta; min-width: 0; width: 100%; }
 @media (min-width: 440px) { .action { max-width: 22rem; } }
 @media (min-width: 900px) { .action { max-width: 30rem; } }
+
+/* Tablets have room for the button label on one or two lines. */
+@media (min-width: 640px) and (max-width: 899px) { .banner .cta { max-width: 15rem; } }

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Browser-side auth helpers (Supabase Auth, email + password).
+ * Browser-side auth helpers (Supabase Auth, email + password; email verification by 6-digit codes that TDSP's own server emails, see app/actions/email-codes.ts).
  *
  * STATUS: the live project exists with migration 0001 applied, but sign-in,
  * sign-up and reset have not yet been exercised end to end against it. Without
@@ -17,9 +17,12 @@ import type { Locale } from "@/lib/i18n/config";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import type { ProfileValues, RegisterValues } from "@/lib/validation/auth";
 import { uploadApplicantPhoto } from "./applicantDetails";
+import { resetPasswordWithCodeAction, sendRecoveryCodeAction, sendSignupCodeAction, verifySignupCodeAction, type CodeActionResult } from "@/app/actions/email-codes";
 
 export type AuthResult =
-  | { status: "ok"; reference?: string; photo?: "uploaded" | "pending" | "failed" }
+  | { status: "ok"; reference?: string; photo?: "uploaded" | "pending" | "failed"; needsCode?: boolean; /** false when the first code could not be sent (the person can ask again) */ codeSent?: boolean }
+  /** The emailed 6-digit code is wrong or expired (Supabase answers both the same way). */
+  | { status: "invalid_code" }
   | { status: "not_configured" }
   | { status: "already_registered" }
   | { status: "invalid_credentials" }
@@ -44,8 +47,6 @@ export async function registerMember(values: RegisterValues, lang: Locale): Prom
       email: values.email,
       password: values.password,
       options: {
-        // The confirmation email returns to our callback route (must be allowed in Supabase Auth redirect URLs).
-        emailRedirectTo: `${window.location.origin}/${lang}/auth/confirm`,
         // Registration details are carried as user metadata for a later
         // database trigger to copy into a profile table (proposal pending).
         // Metadata is user-editable and is never used for authorisation.
@@ -85,13 +86,63 @@ export async function registerMember(values: RegisterValues, lang: Locale): Prom
     // submitted, and the photograph uploaded, after the first confirmed sign-in, from the account page.
     // If Supabase did return a session, the identity is already verified, so do both now.
     const wantsPhoto = MEMBERSHIP_FEATURES.photograph && !!values.photo;
-    let photo: "uploaded" | "pending" | "failed" | undefined = wantsPhoto ? "pending" : undefined;
+    // Supabase's own email confirmation is OFF: sign-up returns a session, but the email is NOT verified yet.
+    // TDSP emails a 6-digit code (server action); the application and photograph follow only after the code is accepted.
     if (data.session) {
-      if (wantsPhoto && values.photo) photo = (await uploadApplicantPhoto(values.photo)) === "ok" ? "uploaded" : "failed";
-      const submitted = await submitApplication();
-      if (submitted.status === "submitted") return { status: "ok", reference: submitted.reference, photo };
+      const sent = await sendSignupCodeAction(lang);
+      return { status: "ok", needsCode: true, codeSent: sent.status === "ok", photo: wantsPhoto ? "pending" : undefined };
     }
-    return { status: "ok", photo };
+    // No session means Supabase email confirmation is still switched on: its own link email applies instead.
+    return { status: "ok", photo: wantsPhoto ? "pending" : undefined };
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** With a verified session: upload the photograph (when collected) and submit the application. */
+async function finishRegistration(photoFile: File | null | undefined): Promise<{ reference?: string; photo?: "uploaded" | "pending" | "failed" }> {
+  let photo: "uploaded" | "pending" | "failed" | undefined = photoFile ? "pending" : undefined;
+  if (photoFile) photo = (await uploadApplicantPhoto(photoFile)) === "ok" ? "uploaded" : "failed";
+  const submitted = await submitApplication();
+  return submitted.status === "submitted" ? { reference: submitted.reference, photo } : { photo };
+}
+
+/** Maps a server-action reply to the shapes the screens already know. */
+function fromCode(r: CodeActionResult): AuthResult {
+  switch (r.status) {
+    case "ok": return { status: "ok" };
+    case "not_configured": return { status: "not_configured" };
+    case "invalid_code": return { status: "invalid_code" };
+    case "rate_limited": return { status: "rate_limited" };
+    default: return { status: "error" };
+  }
+}
+
+/** Checks the emailed code for the signed-in person. With finish (sign-up) it then uploads the photograph and submits the application. */
+export async function verifySignupCode(token: string, photoFile?: File | null, finish = true): Promise<AuthResult> {
+  try {
+    const r = fromCode(await verifySignupCodeAction(token));
+    if (r.status !== "ok") return r;
+    // Only the sign-up flow submits the application; confirming later from the account page just verifies the email.
+    return finish ? { status: "ok", ...(await finishRegistration(MEMBERSHIP_FEATURES.photograph ? photoFile : null)) } : { status: "ok" };
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** Sends a fresh code to the signed-in person's own email. */
+export async function resendSignupCode(lang: Locale): Promise<AuthResult> {
+  try {
+    return fromCode(await sendSignupCodeAction(lang));
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** Forgot password step 2: the emailed code plus a new password. The server sets the password only after the code is accepted. */
+export async function resetPasswordWithCode(email: string, code: string, newPassword: string): Promise<AuthResult> {
+  try {
+    return fromCode(await resetPasswordWithCodeAction(email, code, newPassword));
   } catch {
     return { status: "error" };
   }
@@ -155,15 +206,10 @@ export async function signInMember(email: string, password: string): Promise<Aut
   }
 }
 
+/** Forgot password step 1: emails a 6-digit code through TDSP's own SMTP. The reply is the same whether or not the address has an account. */
 export async function requestPasswordReset(email: string, lang: Locale): Promise<AuthResult> {
-  if (!getSupabaseEnv()) return { status: "not_configured" };
   try {
-    const supabase = createClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/${lang}/auth/confirm?next=/${lang}/reset-password`,
-    });
-    if (error) return isRateLimited(error) ? { status: "rate_limited" } : { status: "error" };
-    return { status: "ok" };
+    return fromCode(await sendRecoveryCodeAction(email, lang));
   } catch {
     return { status: "error" };
   }
@@ -196,7 +242,8 @@ export async function updateProfile(userId: string, values: ProfileValues): Prom
         ward: values.ward,
         village: values.village || null,
         occupation: values.occupation || null,
-        participation_areas: values.areas,
+        // Only written when the form supplies it (Settings does). My Profile no longer collects areas, so the stored value is left alone.
+        ...(values.areas ? { participation_areas: values.areas } : {}),
       })
       .eq("id", userId)
       .select("id");

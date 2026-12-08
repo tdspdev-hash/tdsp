@@ -85,7 +85,7 @@ test.describe("Elimu & Ujuzi", () => {
   test("navigation: Huduma highlighted on desktop", async ({ page }) => {
     test.skip(!isDesktop(page), "desktop header only");
     await page.goto("/sw/elimu-na-ujuzi");
-    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Huduma");
+    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Huduma Zetu");
   });
 
   test("layout by width: benefits and topic cards", async ({ page }) => {

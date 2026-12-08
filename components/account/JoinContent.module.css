@@ -45,7 +45,7 @@
 
 /* ---- benefits (phones: strip under the card) ---- */
 .benefitsBox { order: 3; margin-top: var(--space-3); }
-.benefitsTitle { display: none; }
+.benefitsTitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .benefits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: var(--space-3) 0; list-style: none; border-radius: 16px; background: #e4f1e6; }
 .benefits li { display: grid; justify-items: center; gap: var(--space-1); padding: 0 var(--space-1); text-align: center; color: var(--color-brand); }
 .benefits li + li { border-left: 1px solid rgb(11 61 34 / 15%); }
@@ -65,7 +65,7 @@
   .heroText p { font-size: 1.05rem; }
 
   .benefitsBox { grid-column: 1; grid-row: 2; margin: 0 -3.5rem 0 0; padding: var(--space-3) 2.5rem var(--space-5); border-radius: 0 0 22px 22px; background: #045a23; color: #fff; }
-  .benefitsTitle { display: block; margin: 0 0 var(--space-3); font-size: 1.5rem; }
+  .benefitsTitle { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin: 0 0 var(--space-3); font-size: 1.5rem; }
   .benefits { grid-template-columns: 1fr; gap: var(--space-3) 0; padding: 0; background: transparent; border-radius: 0; }
   .benefits li { grid-template-columns: auto 1fr; justify-items: start; align-items: start; gap: var(--space-3); text-align: left; color: #fff; padding: 0 var(--space-3); }
   .benefits li { padding-left: 0; }

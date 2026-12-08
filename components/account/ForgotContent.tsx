@@ -30,7 +30,7 @@ export function ForgotContent({ lang }: { lang: Locale }) {
       </div>
 
       <div className={`containerWide ${styles.stage}`}>
-        <section className={styles.hero} aria-labelledby="forgot-hero-title">
+        <div className={styles.hero} data-testid="forgot-hero">
           <div className={styles.photo} role="img" aria-label={d.hero.imageLabel} />
           <div className={styles.heroText}>
             <h1 id="forgot-hero-title">
@@ -38,7 +38,7 @@ export function ForgotContent({ lang }: { lang: Locale }) {
             </h1>
             <p>{d.hero.text}</p>
           </div>
-        </section>
+        </div>
 
         <ol className={styles.steps} aria-label={d.stepsLabel}>
           {([d.steps.one, d.steps.two, d.steps.three] as const).map((s, i) => {

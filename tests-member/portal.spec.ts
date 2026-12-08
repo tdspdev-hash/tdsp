@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const ORDER_SW = ["Dashibodi", "Wasifu Wangu", "Uanachama Wangu", "Maombi ya Huduma", "Masoko", "Mafunzo", "Nyaraka", "Arifa", "Mipangilio"];
-const SLUGS = ["dashboard", "profile", "membership", "service-requests", "markets", "training", "documents", "notifications", "settings"];
+// My Profile is no longer in the sidebar: it lives in the header account menu (tests-member/account-menu.spec.ts).
+const ORDER_SW = ["Dashibodi", "Uanachama Wangu", "Maombi ya Huduma", "Masoko", "Mafunzo", "Nyaraka", "Ujasiriamali", "Ajira na Fursa za Kazi", "Arifa", "Mipangilio"];
+const SLUGS = ["dashboard", "membership", "service-requests", "markets", "training", "documents", "entrepreneurship", "jobs", "notifications", "settings"];
 
 async function signIn(page: Page, email: string) {
   await page.goto("/sw/login");
@@ -9,10 +10,10 @@ async function signIn(page: Page, email: string) {
   await page.locator("#password").fill("synthetic-pass-1");
   await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
 }
-/** Below 640px the member menu is behind a button. */
+/** Below 900px the shared sidebar is a drawer opened from the header. */
 async function openMenu(page: Page) {
-  const toggle = page.locator("button[aria-controls=member-menu]");
-  if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+  const burger = page.locator("button[aria-controls=member-sidebar]");
+  if ((await burger.isVisible()) && (await page.locator("#member-sidebar").getAttribute("data-open")) !== "true") await burger.click();
 }
 const noOverflow = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -23,7 +24,8 @@ test("approved member lands on the dashboard with their own information", async 
   await signIn(page, "member@example.com");
   await expect(page).toHaveURL(/\/sw\/member\/dashboard$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashibodi");
-  await expect(page.getByRole("heading", { level: 2, name: "Karibu kwenye TDSP" })).toBeVisible();
+  await expect(page.locator("#db-welcome")).toContainText(/Habari za (asubuhi|mchana|jioni), /);
+  await expect(page.getByText("Mwanachama hai", { exact: true })).toBeVisible();
   const card = page.getByRole("region", { name: "Muhtasari wa uanachama wako" });
   for (const text of ["Hai", "Kategoria ya Uanachama", "TDSP/0001/2026", "Tarehe ya maombi", "Tarehe ya kuidhinishwa"]) await expect(card).toContainText(text);
   await expect(page.locator("main")).toContainText("Huduma Zangu");
@@ -34,24 +36,25 @@ test("approved member lands on the dashboard with their own information", async 
   if (info.project.name === "desktop") await page.screenshot({ path: "test-results/member-dashboard-1440.png", fullPage: true });
 });
 
-test("member menu: order, active item, every link works, no overflow", async ({ page }) => {
+test("member menu: order, active item, every link works, no overflow", async ({ page }, info) => {
+  // Phones use the bottom bar and its Zaidi sheet instead (tests-member/bottom-nav.spec.ts).
+  test.skip(info.project.name === "phone", "phones use the bottom bar and the Zaidi sheet");
   await signIn(page, "member@example.com");
   await expect(page).toHaveURL(/dashboard$/);
   const menu = page.getByRole("navigation", { name: "Menyu ya mwanachama" });
   await openMenu(page);
   await expect(menu.getByRole("link")).toHaveText(ORDER_SW);
   // Every icon is drawn at full size, and no label is clipped.
-  expect(await menu.locator("ul svg").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))).toEqual(Array(9).fill(20));
+  expect(await menu.locator("a svg:not([data-locked])").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))).toEqual(Array(10).fill(22));
   expect(await menu.getByRole("link").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth).length)).toBe(0);
   for (const [i, slug] of SLUGS.entries()) {
     await openMenu(page);
     await menu.getByRole("link", { name: ORDER_SW[i] }).click();
     await expect(page).toHaveURL(new RegExp(`/sw/member/${slug}$`));
-    // The notifications page has its own, longer heading ("Arifa Zangu"); the menu label stays "Arifa".
-    const heading = slug === "notifications" ? "Arifa Zangu" : ORDER_SW[i];
+    const heading = ORDER_SW[i] === "Ujasiriamali" ? "Ujasiriamali na Maendeleo ya Biashara" : ORDER_SW[i] === "Nyaraka" ? "TDSP Document Centre" : ORDER_SW[i] === "Ajira na Fursa za Kazi" ? "Ajira na Fursa za Kazi" : ORDER_SW[i];
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await openMenu(page);
-    await expect(menu.locator("[aria-current=page]")).toHaveText(ORDER_SW[i]);
+    await expect(menu.locator("[aria-current=page]")).toHaveText(ORDER_SW[i] === "Ajira na Fursa za Kazi" ? "Tafuta Ajira" : ORDER_SW[i]);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await noOverflow(page);
   }
@@ -96,7 +99,7 @@ test("every query is filtered to the signed-in user", async ({ page, request }) 
   await signIn(page, "member@example.com");
   await expect(page).toHaveURL(/dashboard$/);
   await page.goto("/sw/member/membership?user_id=00000000-0000-4000-8000-000000000002");
-  await expect(page.locator("main")).toContainText("Mwanachama Wa Majaribio");
+  await expect(page.locator("main")).toContainText("TDSP/0001/2026"); // the member's own number (the page no longer repeats the name)
   const log: { table: string; query: string; as: string }[] = await (await request.get("http://127.0.0.1:54999/log")).json();
   // rpc calls act on the caller only (auth.uid() inside the database function) and carry no filter.
   const mine = log.filter((l) => l.as === "member@example.com" && !l.table.startsWith("rpc/"));
@@ -181,7 +184,7 @@ test("layout from 320px to 1440px: no overflow, card columns, content clears the
       // The member number is never split across lines (found with a real number at about 1200px).
       const split = await page.locator("dd[data-keep]").evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent && e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5).map((e) => e.textContent));
       expect(split, tag).toEqual([]);
-      expect(await page.locator("button[aria-controls=member-menu]").isVisible(), tag).toBe(width < 640);
+      expect(await page.locator("button[aria-controls=member-menu]").isVisible(), tag).toBe(false); // phones use the bottom bar and the Zaidi sheet
       if (width < 900) {
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
         const bar = (await page.getByRole("navigation", { name: /Menyu ya chini|bottom/i }).boundingBox())!;
@@ -209,12 +212,13 @@ test("member pages use their own shell: no public header, footer links or public
       await expect(page.getByRole("link", { name: /^(Huduma|Services|Habari & Fursa|News & Opportunities|Mawasiliano|Contact)$/ }), tag).toHaveCount(0);
       // The way back to the public site stays available, and the language choice is kept.
       await expect(page.getByRole("contentinfo").getByRole("link", { name: lang === "sw" ? "Rudi kwenye tovuti" : "Back to website" }), tag).toHaveAttribute("href", `/${lang}`);
-      // Phones and small tablets: the member bottom bar, four member links only.
+      // Phones and small tablets: the member bottom bar: four member links and the More button.
       const bar = page.getByRole("navigation", { name: lang === "sw" ? "Menyu ya chini ya mwanachama" : "Member bottom menu" });
       if (info.project.name === "desktop") await expect(bar).toBeHidden();
       else {
         await expect(bar.getByRole("link")).toHaveCount(4);
-        await expect(bar.locator("[aria-current=page]")).toHaveCount(slug === "markets" ? 0 : 1);
+        await expect(bar.getByRole("button")).toHaveCount(1);
+        await expect(bar.locator("[aria-current=page]")).toHaveCount(slug === "markets" || slug === "settings" ? 0 : 1);
       }
       await noOverflow(page);
       if (lang === "sw" && slug === "dashboard") await page.screenshot({ path: `test-results/member-shell/${info.project.name}.png`, fullPage: true });
@@ -223,14 +227,14 @@ test("member pages use their own shell: no public header, footer links or public
     }
   }
   // Public pages keep the public chrome after visiting the portal.
-  await page.goto("/sw/services");
+  await page.goto("/sw/masoko");
   await expect(page.locator("#site-nav")).toHaveCount(1);
   await expect(page.locator("nav[aria-label='Menyu ya chini']")).toHaveCount(1);
 });
 
 /* ---- Membership application (Phase A): sign-up data, status, dashboard gate ---- */
 const apiLog = async (request: import("@playwright/test").APIRequestContext) =>
-  (await (await request.get("http://127.0.0.1:54999/log")).json()) as { table: string; query?: string; method: string; as: string | null; body?: { email: string; hasPassword: boolean; data: Record<string, unknown> } }[];
+  (await (await request.get("http://127.0.0.1:54999/log")).json()) as { table: string; query?: string; method: string; as: string | null; body?: { email: string; hasPassword: boolean; data: Record<string, unknown>; type?: string } }[];
 
 const TINY_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
@@ -264,17 +268,49 @@ test("join: the account is created with the applicant's answers, nobody is told 
   await next(); // fees step is informational
   await page.getByRole("checkbox", { name: /Nathibitisha kuwa taarifa/ }).check();
   await page.locator("form").getByRole("button", { name: "Tuma Ombi la Uanachama" }).dblclick(); // a double click must not sign up twice
-  await expect(page.getByText("Akaunti yako imefunguliwa").first()).toBeVisible();
-  await expect(page.getByText(/Hujawa mwanachama bado/)).toBeVisible();
+  // The account exists but nothing is claimed yet: the person is asked for the emailed 6-digit code.
+  await expect(page.getByRole("heading", { name: "Thibitisha barua pepe yako" })).toBeVisible();
+  await expect(page.getByText(/Akaunti yako imefunguliwa/)).toHaveCount(0);
+  await expect(page.getByText(/Hujawa mwanachama bado/)).toHaveCount(0);
   await expect(page.getByText(/APP-20/)).toHaveCount(0); // no reference before a verified sign-in
   const log = await apiLog(request);
   const signup = log.find((l) => l.table === "auth/signup" && l.body?.email === "neema.join@example.com");
   expect(log.filter((l) => l.table === "auth/signup" && l.body?.email === "neema.join@example.com")).toHaveLength(1);
   expect(signup?.body?.hasPassword).toBe(true);
   expect(signup?.body?.data).toMatchObject({ full_name: "Neema Mushi", applicant_type: "other", applicant_type_other: "Mfugaji wa nyuki", adult: true, phone: "+255689671666", gender: "female", requested_category: "hai", date_of_birth: "1990-03-14", id_type: "nida", id_number: "19900314000010000123" });
-  // No session yet: the photograph is NOT uploaded; the person is told it follows after sign-in.
-  expect(log.filter((l) => l.table.startsWith("/storage/"))).toEqual([]);
-  await expect(page.getByText(/Picha yako itapakiwa baada ya kuthibitisha/)).toBeVisible();
+  // Signed up, but the email is not verified: the photograph is NOT uploaded and nothing is submitted until the code is accepted.
+  const own = log.filter((l) => !(l as { as?: string | null }).as || (l as { as?: string | null }).as === "neema.join@example.com");
+  expect(own.filter((l) => l.table.startsWith("/storage/"))).toEqual([]);
+  expect(own.filter((l) => l.table.includes("submit_membership_application"))).toEqual([]);
+  // TDSP's own server emailed one code to the applicant (the test sink stands in for SMTP).
+  const mails = (await (await request.get("http://127.0.0.1:54999/mails")).json()) as { to: string; subject: string; text: string }[];
+  const mine = mails.filter((m) => m.to === "neema.join@example.com");
+  expect(mine).toHaveLength(1);
+  expect(mine[0].subject).toBe("Msimbo wako wa uthibitisho wa TDSP");
+  const realCode = mine[0].text.match(/\b\d{6}\b/)![0];
+  // Code checks: empty, wrong format, wrong code. None of them verifies the email or uploads anything.
+  const consumed = async () => (await apiLog(request)).filter((l) => l.table === "rpc/consume_email_code").length;
+  const consumedBefore = await consumed();
+  const verify = page.locator("form").getByRole("button", { name: "Thibitisha", exact: true });
+  await verify.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Weka msimbo wa tarakimu 6." })).toBeVisible();
+  await page.getByLabel(/^Msimbo wa tarakimu 6/).fill("12ab34");
+  await expect(page.getByLabel(/^Msimbo wa tarakimu 6/)).toHaveValue("1234"); // letters are dropped as typed
+  await verify.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Msimbo una tarakimu 6 tu." })).toBeVisible();
+  await page.getByLabel(/^Msimbo wa tarakimu 6/).fill(realCode === "000000" ? "111111" : "000000");
+  await verify.click();
+  await expect(page.getByText(/Msimbo si sahihi au umeisha muda/)).toBeVisible();
+  expect((await apiLog(request)).filter((l) => l.table.startsWith("/storage/") && (!(l as { as?: string | null }).as || (l as { as?: string | null }).as === "neema.join@example.com"))).toEqual([]);
+  // Resend is on a cooldown, then the right code verifies the email and finishes the sign-up.
+  await expect(page.getByRole("button", { name: /Unaweza kutuma tena baada ya sekunde/ })).toBeDisabled();
+  await page.getByLabel(/^Msimbo wa tarakimu 6/).fill(realCode);
+  await verify.click();
+  await expect(page.getByText(/Hujawa mwanachama bado/)).toBeVisible();
+  const after = await apiLog(request);
+  expect(await consumed()).toBe(consumedBefore + 2); // only the two well-formed codes reached the database
+  expect(JSON.stringify(after)).not.toContain(realCode); // the code is never logged
+  expect(after.filter((l) => l.table.startsWith("/storage/v1/object/applicant-photos/")).length).toBeGreaterThan(0); // the photograph follows only after the code
   // Sensitive values never appear in the browser console.
   expect(consoleText.join("\n")).not.toMatch(/19900314000010000123|1990-03-14|password123/);
   // Declarations (unapproved wording, D15/D27), the photograph and passwords are never sent in the metadata.
@@ -483,6 +519,7 @@ test("a stored date of birth under the minimum age blocks submission with a clea
 test("a photograph whose contents are not an image is refused even if its type says image/png", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one run is enough");
   await page.goto("/en/join");
+  await page.waitForLoadState("networkidle"); // let the form hydrate before choosing a file
   await page.locator("input[type=file]").first().setInputFiles({ name: "fake.png", mimeType: "image/png", buffer: Buffer.from("this is plain text, not a PNG") });
   await expect(page.getByText("This file type is not accepted. Use JPEG or PNG.")).toBeVisible();
 });
@@ -495,9 +532,10 @@ test("tiers: one dashboard for every category; each sees only its own approved s
     await signIn(page, `tdspdev+${who}@gmail.com`);
     await expect(page).toHaveURL(/dashboard$/);
     // The same sections for everyone.
-    for (const h of ["Karibu kwenye TDSP", "Huduma Zangu", "Arifa za Hivi Karibuni", "Pamoja kwa kilimo bora"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+    await expect(page.locator("#db-welcome")).toContainText(/Habari za (asubuhi|mchana|jioni), Test /);
+    for (const h of ["Huduma Zangu", "Arifa za Hivi Karibuni", "Pamoja kwa kilimo bora"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
     await expect(page.getByRole("region", { name: "Muhtasari wa uanachama wako" })).toContainText(badge);
-    await expect(page.getByRole("link", { name: /Ona Huduma Zangu/ })).toContainText("Inatayarishwa"); // unfinished pages say so
+    await expect(page.getByRole("link", { name: /Ona Huduma Zangu/ })).not.toContainText("Inatayarishwa"); // the requests page now exists, so it no longer says "being prepared"
     await expect(page.getByRole("link", { name: /Ona Huduma Zangu/ })).toBeVisible();
     await expect(page.locator("main")).not.toContainText(/TSh|TZS|20,000|50,000|100,000|\d+%|Matumizi/);
     const u = usage(page);

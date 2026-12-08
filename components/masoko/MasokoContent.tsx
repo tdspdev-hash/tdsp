@@ -5,6 +5,7 @@ import {
   Bean,
   Bird,
   ChartColumn,
+  ExternalLink,
   Handshake,
   Leaf,
   Link2,
@@ -91,6 +92,7 @@ export function MasokoContent({ lang }: { lang: Locale }) {
       </PageHero>
 
       <div className={`containerWide ${styles.wrap}`}>
+        <h2 className="sr-only">{getDictionary(lang).meta.highlights}</h2>
         <ul className={styles.benefits}>
           {BENEFITS.map(({ key, Icon }) => (
             <li key={key} className={styles.benefit}>
@@ -135,6 +137,21 @@ export function MasokoContent({ lang }: { lang: Locale }) {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* A public pointer to the government trade authority. It states no partnership: TDSP has not confirmed one in writing. */}
+      <section className={`containerWide ${styles.section}`} aria-labelledby="mk-official">
+        <div className={styles.official}>
+          <div>
+            <h2 id="mk-official">{d.official.title}</h2>
+            <p>{d.official.text}</p>
+          </div>
+          <a href="https://www.tantrade.go.tz/" target="_blank" rel="noopener noreferrer" className={styles.officialLink}>
+            {d.official.link}
+            <ExternalLink size={18} aria-hidden="true" />
+            <span className="srOnly"> {d.official.newTab}</span>
+          </a>
+        </div>
       </section>
 
       <ClosingBanner lang={lang} dict={d.banner} image="/mk-banner.jpg" Icon={Handshake} href={join} variant="dark" />

@@ -14,11 +14,11 @@ import { InactiveSection } from "./InactiveSection";
 import { JoinField } from "./JoinField";
 import { PhotoUpload } from "./PhotoUpload";
 
-type Props = { dict: Pick<Dictionary, "join" | "form"> };
+type Props = { dict: Pick<Dictionary, "join" | "form">; /** An agent fills this for someone: email optional, no password. */ assisted?: boolean };
 const join_dict = (join: Dictionary["join"]) => ({ details: join.details, errors: join.errors });
 
 /** Step 1: name, gender, phone, email and password. Date of birth and photograph are inactive until TDSP decides (D22, D24). */
-export function PersonalStep({ dict: { join, form } }: Props) {
+export function PersonalStep({ dict: { join, form }, assisted = false }: Props) {
   const { register, setValue, control, formState: { errors } } = useFormContext<RegisterValues>();
   const photo = useWatch({ control, name: "photo" });
   const [show, setShow] = useState({ pw: false, pw2: false });
@@ -65,22 +65,26 @@ export function PersonalStep({ dict: { join, form } }: Props) {
         </JoinField>
       </div>
       <div className={styles.full}>
-        <JoinField id="email" label={join.fields.email} icon={<Mail size={22} aria-hidden="true" />}>
+        <JoinField id="email" label={join.fields.email} optional={assisted ? form.optional : undefined} icon={<Mail size={22} aria-hidden="true" />}>
           {(a) => <input {...a} type="email" inputMode="email" autoComplete="email" placeholder={join.placeholders.email} {...register("email")} />}
         </JoinField>
       </div>
-      <JoinField id="password" label={join.fields.password} icon={<Lock size={22} aria-hidden="true" />}>
-        {(a) => (<><input {...a} type={show.pw ? "text" : "password"} autoComplete="new-password" placeholder={join.placeholders.password} {...register("password")} />{eye("pw")}</>)}
-      </JoinField>
-      <JoinField id="confirmPassword" label={join.fields.confirmPassword} icon={<Lock size={22} aria-hidden="true" />}>
-        {(a) => (<><input {...a} type={show.pw2 ? "text" : "password"} autoComplete="new-password" placeholder={join.placeholders.confirmPassword} {...register("confirmPassword")} />{eye("pw2")}</>)}
-      </JoinField>
+      {!assisted && (
+        <>
+        <JoinField id="password" label={join.fields.password} icon={<Lock size={22} aria-hidden="true" />}>
+          {(a) => (<><input {...a} type={show.pw ? "text" : "password"} autoComplete="new-password" placeholder={join.placeholders.password} {...register("password")} />{eye("pw")}</>)}
+        </JoinField>
+        <JoinField id="confirmPassword" label={join.fields.confirmPassword} icon={<Lock size={22} aria-hidden="true" />}>
+          {(a) => (<><input {...a} type={show.pw2 ? "text" : "password"} autoComplete="new-password" placeholder={join.placeholders.confirmPassword} {...register("confirmPassword")} />{eye("pw2")}</>)}
+        </JoinField>
+        </>
+      )}
       {MEMBERSHIP_FEATURES.photograph ? (
         <div className={`${ui.field} ${styles.full}`}>
           <span className={ui.label} id="photo-label">{join.details.photoLabel} <span className={lg.star} aria-hidden="true">*</span></span>
           <p className={ui.hint}>{join.details.photoHelp}</p>
           <PhotoUpload id="photo" file={photo ?? null} onChange={(f) => setValue("photo", f, { shouldValidate: true })} dict={join_dict(join)} error={errors.photo?.message as string | undefined} />
-          <p className={ui.hint}>{join.details.pending}</p>
+          {!assisted && <p className={ui.hint}>{join.details.pending}</p>}
         </div>
       ) : (
         <div className={styles.full}>

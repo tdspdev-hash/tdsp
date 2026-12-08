@@ -73,7 +73,7 @@ test.describe("Financial Linkage", () => {
   test("navigation: Huduma is highlighted on desktop", async ({ page }) => {
     test.skip(!isDesktop(page), "desktop header only");
     await page.goto("/sw/financial-linkage");
-    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Huduma");
+    await expect(page.locator("#site-nav [aria-current='page']")).toHaveText("Huduma Zetu");
   });
 
   test("layout by width", async ({ page }) => {

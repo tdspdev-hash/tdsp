@@ -62,6 +62,7 @@ export function ContactContent({ lang }: { lang: Locale }) {
       </PageHero>
 
       <div className={`containerWide ${mk.wrap}`}>
+        <h2 className="sr-only">{getDictionary(lang).meta.highlights}</h2>
         <ul className={mk.benefits}>
           {BENEFITS.map(({ key, Icon }) => (
             <li key={key} className={mk.benefit}>
@@ -112,7 +113,7 @@ export function ContactContent({ lang }: { lang: Locale }) {
             <Mail size={26} aria-hidden="true" />
             {d.form.title}
           </h2>
-          <MessageForm dict={d.form} subjectLabelFor={d.form.subjects} />
+          <MessageForm lang={lang} dict={d.form} subjectLabelFor={d.form.subjects} />
         </section>
       </div>
 

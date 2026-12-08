@@ -15,12 +15,12 @@ type Props = {
 
 /**
  * Public website chrome (header, footer, bottom bar) around every page EXCEPT the member
- * portal, which renders its own shell (app/[lang]/member/layout.tsx), including its own <main>.
+ * portal, the staff area and the agent area, which render their own shell (app/[lang]/member|staff|agent), including their own <main>.
  * Exact segment: "/en/membership" is a public page, not the member area.
  */
 export function SiteShell({ lang, header, footer, bottomNav, mainClassName, children }: Props) {
   const pathname = usePathname();
-  if (`${pathname}/`.startsWith(`/${lang}/member/`)) return <>{children}</>;
+  if (`${pathname}/`.startsWith(`/${lang}/member/`) || `${pathname}/`.startsWith(`/${lang}/agent/`) || (`${pathname}/`.startsWith(`/${lang}/staff/`) && !`${pathname}/`.startsWith(`/${lang}/staff/login/`))) return <>{children}</>;
   return (
     <>
       {header}

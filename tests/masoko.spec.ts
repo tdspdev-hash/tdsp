@@ -130,3 +130,14 @@ test.describe("Masoko", () => {
     }).toBe(true);
   });
 });
+
+test("official trade information links to TanTrade and claims no partnership", async ({ page }) => {
+  for (const [path, link] of [["/sw/masoko", "Tembelea TanTrade"], ["/en/markets", "Visit TanTrade"]] as const) {
+    await page.goto(path);
+    const a = page.getByRole("link", { name: new RegExp(link) });
+    await expect(a).toHaveAttribute("href", "https://www.tantrade.go.tz/");
+    await expect(a).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(page.locator("main")).not.toContainText(/inashirikiana na TanTrade|in partnership with TanTrade|works with TanTrade/i);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
+  }
+});

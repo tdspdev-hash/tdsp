@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
-import { contactPath, newsPath } from "@/lib/navigation";
+import { contactPath, newsPath, pageHref } from "@/lib/navigation";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { Illustration404, Wave } from "./Illustrations";
 import styles from "./Status.module.css";
@@ -31,7 +31,7 @@ export function NotFoundView({
 }) {
   const base = `/${lang}`;
   const links: { href: string; label: string; Icon: LucideIcon }[] = [
-    { href: `${base}/services`, label: dict.links.services, Icon: LayoutGrid },
+    { href: pageHref(lang, "markets"), label: dict.links.markets, Icon: LayoutGrid },
     { href: `${newsPath(lang)}#fursa`, label: dict.links.opportunities, Icon: Sprout },
     { href: newsPath(lang), label: dict.links.news, Icon: Newspaper },
     { href: contactPath(lang), label: dict.links.contact, Icon: Mail },
@@ -80,7 +80,7 @@ export function NotFoundView({
             <span>{dict.tips.check}</span>
           </li>
           <li>
-            <Link href={`${base}/services`} className={styles.tip}>
+            <Link href={base} className={styles.tip}>
               <Compass size={28} strokeWidth={1.9} aria-hidden="true" />
               <span>{dict.tips.browse}</span>
               <ArrowRight size={20} aria-hidden="true" className={styles.tipArrow} />

@@ -209,7 +209,7 @@
   width: 64px;
   height: 64px;
   margin: 0 auto var(--space-3);
-  border-radius: 50%;
+  clip-path: circle(48%); /* the file has black corners: clip just inside its white circle */
 }
 
 .center {

@@ -15,19 +15,33 @@
 .promoButton { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding: 0 var(--space-4); border-radius: 999px; background: var(--color-gold); color: var(--color-forest); font-weight: 800; font-size: 0.85rem; text-decoration: none; }
 .promoButton:hover { background: #ffc933; }
 
-/* membership summary */
-.summary { display: grid; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-brand-soft); }
-.badge { display: flex; align-items: center; gap: var(--space-3); }
-.badge strong { display: block; font-size: 1.6rem; line-height: 1.1; color: var(--color-forest); }
-.badge small { color: var(--color-muted); font-size: 0.85rem; }
-.star { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--color-brand); color: #fff; }
-.facts { display: grid; gap: var(--space-3); margin: 0; }
+/* welcome */
+.welcome { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-2) var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: 16px; background: linear-gradient(120deg, #f4faf5, var(--color-brand-soft)); }
+.welcomeText { position: relative; z-index: 1; display: grid; gap: 4px; min-width: 0; }
+.greeting { margin: 0; font-size: 1.5rem; line-height: 1.15; font-weight: 800; color: var(--color-forest); overflow-wrap: anywhere; }
+.welcomeSub { margin: 0; color: var(--color-muted); }
+.activePill { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--space-2); justify-self: end; padding: 6px var(--space-3); border-radius: 999px; border: 1px solid var(--color-line); background: rgba(255, 255, 255, .7); font-size: 0.8rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--color-forest); white-space: nowrap; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-brand); }
+.leafA, .leafB { position: absolute; color: #cfe6d3; pointer-events: none; }
+.leafA { right: 90px; top: -14px; transform: rotate(15deg); }
+.leafB { right: 8px; top: 6px; transform: rotate(-20deg); }
+
+/* membership summary: deep green bar with a yellow curved edge */
+.summary { position: relative; overflow: hidden; isolation: isolate; display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: 16px; background: var(--color-brand-dark); color: #fff; }
+.summary::after { content: ""; position: absolute; z-index: -1; top: -35%; right: -50px; width: 140px; height: 75%; border-radius: 0 0 0 100%; background: var(--color-gold); }
+.badge { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.badge strong { display: block; font-size: 1.6rem; line-height: 1.1; color: #fff; }
+.badge small { color: rgba(255, 255, 255, .85); font-size: 0.9rem; }
+.star { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--color-gold); color: var(--color-forest); }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
 .facts > div { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-3); align-items: center; min-width: 0; }
-.facts svg { grid-row: span 2; color: var(--color-brand); }
+.facts > div:first-child { grid-column: 1 / -1; }
+.facts svg { grid-row: span 2; width: 22px; height: 22px; min-width: 22px; color: #fff; }
 .facts dd { margin: 0; font-weight: 800; line-height: 1.25; overflow-wrap: break-word; }
 /* the member number is one token: never split it across lines (the date can wrap at spaces) */
 .facts dd[data-keep] { white-space: nowrap; }
-.facts dt { font-size: 0.8rem; color: var(--color-muted); }
+.facts dt { font-size: 0.8rem; color: rgba(255, 255, 255, .85); }
+.summary .missing { color: rgba(255, 255, 255, .8); }
 
 /* quick actions */
 .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -73,10 +87,16 @@
 }
 @media (min-width: 900px) {
   .hero { min-height: 230px; }
-  .summary { grid-template-columns: minmax(0, 1fr); padding: var(--space-4) var(--space-5); gap: var(--space-3); }
+  .summary { grid-template-columns: minmax(0, 1fr); padding: var(--space-4) 96px var(--space-4) var(--space-5); gap: var(--space-3); }
+  .badge { border-bottom: 0; padding-bottom: 0; }
   .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
-  .facts > div { padding-inline: var(--space-3); border-left: 1px solid #c7ddcd; }
-  .facts > div:first-child { border-left: 0; padding-left: 0; }
+  .facts > div { padding-inline: var(--space-3); border-left: 1px solid rgba(255, 255, 255, .3); }
+  .facts > div:first-child { grid-column: auto; border-left: 0; padding-left: 0; }
+  .greeting { font-size: 2rem; }
+  .welcome { padding: var(--space-4) var(--space-5); }
+  .welcome { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .welcomeText { grid-column: 1; grid-row: 1; }
+  .activePill { grid-column: 2; justify-self: start; align-self: center; }
   .pair { grid-template-columns: 1fr 1fr; }
   .bannerText h2 { font-size: 2rem; }
   .actions a { grid-template-columns: auto 1fr auto; }
@@ -90,9 +110,11 @@
   .supportSide { display: flex; margin-top: var(--space-4); }
 }
 .preparing { white-space: nowrap; }
-/* phones: icon above the text so "Inatayarishwa" and long words are never cut or split */
-@media (max-width: 479px) {
-  .actions a { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+/* phones: two columns, icon + text + arrow as in the design; long titles wrap */
+@media (max-width: 639px) {
+  .actions a { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-1); padding: var(--space-2); }
+  .arrow { display: block; width: 16px; }
+  .icon { width: 34px; height: 34px; }
 }
 
 @media (min-width: 1200px) {
@@ -103,5 +125,38 @@
 @media (min-width: 1280px) {
   .summary { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-5); }
   .facts > div { padding-inline: var(--space-4); }
-  .facts > div:first-child { border-left: 1px solid #c7ddcd; padding-left: var(--space-4); }
+  .facts > div:first-child { border-left: 1px solid rgba(255, 255, 255, .3); padding-left: var(--space-4); }
+}
+
+/* demonstration usage ring (Matumizi Yangu) */
+.usageRing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
+.ringBox { display: grid; justify-items: center; gap: 4px; }
+.ringBox small, .ringFacts small { color: var(--color-muted); font-size: 0.85rem; }
+.ring { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; }
+.ring span { display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%; background: #fff; font-size: 1.4rem; font-weight: 800; color: var(--color-ink); }
+.ringFacts { display: grid; gap: 2px; padding-left: var(--space-4); border-left: 1px solid var(--color-line); }
+.ringFacts strong { font-size: 1.6rem; color: var(--color-ink); }
+
+/* My Services and Notifications panels: title row, then body; the services link sits in the title row on phones and under the body on desktop */
+.panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title link" "body body"; align-items: center; align-content: start; gap: 0 var(--space-3); }
+.panelTitle { grid-area: title; margin: 0 0 var(--space-2); }
+.panelLink { grid-area: link; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-min); font-weight: 800; font-size: 0.85rem; color: var(--color-brand-dark); text-decoration: none; }
+.panelBody, .panel > .emptyBox, .panel > .groupTitle, .panel > .locked { grid-column: 1 / -1; }
+.panelBody { min-width: 0; }
+.emptyBox { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: 12px; background: var(--color-brand-soft); color: var(--color-ink); }
+.emptyBox p { margin: 0; }
+.emptyArt { position: relative; flex: none; display: grid; place-items: center; color: var(--color-brand-dark); }
+.emptyArt svg { width: 44px; height: 44px; }
+.emptyBadge { position: absolute; right: -6px; bottom: -4px; width: 20px !important; height: 20px !important; color: var(--color-gold); background: #fff; border-radius: 50%; }
+@media (min-width: 900px) {
+  .panel { grid-template-areas: "title title" "body body" "link link"; justify-items: stretch; }
+  .panelLink { justify-self: center; margin-top: var(--space-2); text-decoration: underline; }
+  .emptyBox { flex-direction: column; justify-content: center; text-align: center; min-height: 150px; background: transparent; }
+  .emptyArt svg { width: 72px; height: 72px; }
+  .emptyBadge { width: 26px !important; height: 26px !important; }
+  .panelN .emptyBox { min-height: 190px; }
+}
+@media (max-width: 419px) {
+  .panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "link" "body"; }
+  .panelLink { justify-self: start; min-height: 32px; margin-bottom: var(--space-2); }
 }

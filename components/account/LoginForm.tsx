@@ -13,7 +13,7 @@ import { createLoginSchema, type LoginValues } from "@/lib/validation/auth";
 import { Alert } from "../forms/Alert";
 import styles from "./LoginContent.module.css";
 
-type Props = { lang: Locale; dict: Pick<Dictionary, "login" | "form"> };
+type Props = { lang: Locale; dict: Pick<Dictionary, "login" | "form">; /** "staff": signs in to the staff area, with no create-account link. Default: the member login. */ variant?: "member" | "staff" };
 
 /** The email callback sends a failed or expired confirmation link back here with ?error=confirm. */
 function ConfirmFailedNotice({ text }: { text: string }) {
@@ -27,7 +27,7 @@ function ConfirmFailedNotice({ text }: { text: string }) {
  * anyone in. A successful sign-in proves identity only, never membership.
  * "Remember me" has no effect (the session cookie policy is Supabase's default).
  */
-export function LoginForm({ lang, dict }: Props) {
+export function LoginForm({ lang, dict, variant = "member" }: Props) {
   const { login, form } = dict;
   const schema = useMemo(() => createLoginSchema(login.errors), [login.errors]);
   const [result, setResult] = useState<AuthResult | null>(null);
@@ -45,7 +45,7 @@ export function LoginForm({ lang, dict }: Props) {
     const res = await signInMember(values.email, values.password);
     setResult(res);
     if (res.status === "ok") {
-      router.push(`/${lang}/akaunti`);
+      router.push(variant === "staff" ? `/${lang}/staff` : `/${lang}/akaunti`);
       router.refresh();
     }
   };
@@ -112,12 +112,16 @@ export function LoginForm({ lang, dict }: Props) {
         {isSubmitting ? form.sending : login.submit}
       </button>
 
-      <p className={styles.divider}>{login.noAccount}</p>
+      {variant === "member" && (
+        <>
+          <p className={styles.divider}>{login.noAccount}</p>
 
-      <Link href={`/${lang}/join`} className={styles.join}>
-        <UserPlus size={26} aria-hidden="true" />
-        {login.join}
-      </Link>
+          <Link href={`/${lang}/join`} className={styles.join}>
+            <UserPlus size={26} aria-hidden="true" />
+            {login.join}
+          </Link>
+        </>
+      )}
     </form>
   );
 }

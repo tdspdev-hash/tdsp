@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, FolderOpen, GraduationCap, ShoppingCart, Sprout } from "lucide-react";
-import { MEMBER_SECTIONS, memberPath } from "@/components/member/sections";
-import type { Locale } from "@/lib/i18n/config";
+import { MEMBER_SECTIONS } from "@/components/member/sections";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import styles from "./Dashboard.module.css";
 
@@ -13,14 +12,14 @@ const ACTIONS = [
   { key: "documents", slug: "documents", Icon: FolderOpen },
 ] as const;
 
-export function QuickActions({ lang, dict }: { lang: Locale; dict: Dictionary["portal"]["dash"] }) {
+export function QuickActions({ base, dict }: { base: string; dict: Dictionary["portal"]["dash"] }) {
   return (
     <ul className={styles.actions}>
       {ACTIONS.map(({ key, slug, Icon }) => {
         const ready = MEMBER_SECTIONS.find((s) => s.slug === slug)?.ready ?? false;
         return (
         <li key={key}>
-          <Link href={memberPath(lang, slug)}>
+          <Link href={`${base}/${slug}`}>
             <span className={styles.icon} aria-hidden="true"><Icon size={20} /></span>
             <span className={styles.actionText}>
               <strong>{dict.actions[key].title}</strong>

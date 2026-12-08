@@ -66,6 +66,7 @@ export function AccountContent({ lang }: { lang: Locale }) {
       </PageHero>
 
       <div className={`containerWide ${mk.wrap}`}>
+        <h2 className="sr-only">{getDictionary(lang).meta.highlights}</h2>
         <ul className={mk.benefits}>
           {BENEFITS.map(({ key, Icon }) => (
             <li key={key} className={mk.benefit}>

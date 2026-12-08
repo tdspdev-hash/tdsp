@@ -20,6 +20,23 @@ export type MembershipState =
   | { kind: "none" }
   | { kind: "error" };
 
+/** The server's access answer (get_my_member_access, or the same shape for an agent's assigned person). */
+export function toMembershipState(raw: unknown): MembershipState {
+  const a = parseMemberAccess(raw);
+  if (!a) return { kind: "error" };
+  if (a.status === "none") return { kind: "none" };
+  if (a.status !== "active") return { kind: "inactive", status: a.status, memberNumber: a.memberNumber, validUntil: a.validUntil };
+  return {
+    kind: "active",
+    memberNumber: a.memberNumber ?? "",
+    approvedAt: a.approvedAt ?? "",
+    category: a.category,
+    appliedAt: a.appliedAt,
+    entitlements: a.entitlements,
+    validUntil: a.validUntil,
+  };
+}
+
 /** "Table not found" codes: migration 0002 is not applied, so nobody is a member. */
 const NO_TABLE = ["PGRST205", "42P01"];
 
@@ -35,19 +52,7 @@ export const getOwnMembership = cache(async (userId: string): Promise<Membership
   // approved entitlements for the caller. If it does not exist yet, fall back to the original query below.
   const rpc = await supabase.rpc("get_my_member_access");
   if (!rpc.error) {
-    const a = parseMemberAccess(rpc.data);
-    if (!a) return { kind: "error" };
-    if (a.status === "none") return { kind: "none" };
-    if (a.status !== "active") return { kind: "inactive", status: a.status, memberNumber: a.memberNumber, validUntil: a.validUntil };
-    return {
-      kind: "active",
-      memberNumber: a.memberNumber ?? "",
-      approvedAt: a.approvedAt ?? "",
-      category: a.category,
-      appliedAt: a.appliedAt,
-      entitlements: a.entitlements,
-      validUntil: a.validUntil,
-    };
+    return toMembershipState(rpc.data);
   }
   if (!["PGRST202", "42883"].includes(rpc.error.code ?? "")) return { kind: "error" };
 

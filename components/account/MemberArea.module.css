@@ -12,3 +12,7 @@
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
 .stack { display: grid; gap: var(--space-4); }
+
+.receiptForm { display: grid; gap: var(--space-3); }
+.receiptForm label { display: grid; gap: 0.35rem; font-weight: 600; }
+.receiptForm input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.5rem; border: 1px solid #c9d3cc; border-radius: 8px; font: inherit; font-weight: 400; background: #fff; }

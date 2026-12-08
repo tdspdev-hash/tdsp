@@ -1,0 +1,153 @@
+import "server-only";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+
+export type StaffApplication = { id: string; reference: string; fullName: string; applicantType: string; requestedCategory: string | null; region: string | null; district: string | null; status: string; createdAt: string; reviewedAt: string | null };
+export type StaffMember = { membershipId: string; userId: string; memberNumber: string; fullName: string | null; category: string | null; status: string; region: string | null; district: string | null; validUntil: string | null };
+/** "allowed": the call worked. "forbidden": the database refused (42501). "error": anything else. */
+export type StaffList<T> = { kind: "allowed"; rows: T[] } | { kind: "forbidden" } | { kind: "error" };
+type Row = Record<string, unknown>;
+const s = (v: unknown) => (typeof v === "string" ? v : null);
+
+/** Every list is asked of the database, which checks the permission itself. */
+export const listApplications = cache(async (status: string | null): Promise<StaffList<StaffApplication>> => {
+  const { data, error } = await (await createClient()).rpc("staff_list_applications", { p_status: status ?? undefined, p_limit: 100, p_offset: 0 });
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
+  const rows = (data as Row[] | null ?? []).flatMap((x): StaffApplication[] =>
+    typeof x.id === "string" && typeof x.reference === "string" && typeof x.status === "string" && typeof x.created_at === "string"
+      ? [{ id: x.id, reference: x.reference, fullName: s(x.full_name) ?? "", applicantType: s(x.applicant_type) ?? "", requestedCategory: s(x.requested_category), region: s(x.region), district: s(x.district), status: x.status, createdAt: x.created_at, reviewedAt: s(x.reviewed_at) }]
+      : []);
+  return { kind: "allowed", rows };
+});
+
+export const listMembers = cache(async (): Promise<StaffList<StaffMember>> => {
+  const { data, error } = await (await createClient()).rpc("admin_list_members", { p_limit: 100, p_offset: 0 });
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
+  const rows = (data as Row[] | null ?? []).flatMap((x): StaffMember[] =>
+    typeof x.membership_id === "string" && typeof x.user_id === "string" && typeof x.status === "string"
+      ? [{ membershipId: x.membership_id, userId: x.user_id, memberNumber: s(x.member_number) ?? "", fullName: s(x.full_name), category: s(x.category), status: x.status, region: s(x.region), district: s(x.district), validUntil: s(x.valid_until) }]
+      : []);
+  return { kind: "allowed", rows };
+});
+
+export type Overview = Record<string, unknown>;
+export const getOverview = cache(async (): Promise<{ kind: "allowed"; value: Overview } | { kind: "forbidden" } | { kind: "error" }> => {
+  const { data, error } = await (await createClient()).rpc("admin_overview");
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
+  return data && typeof data === "object" && !Array.isArray(data) ? { kind: "allowed", value: data as Overview } : { kind: "error" };
+});
+
+// ---- Further staff reads. Every one is refused by the database itself when the person lacks the permission. ----
+const failed = <T,>(code: string | undefined): StaffList<T> => (code === "42501" ? { kind: "forbidden" } : { kind: "error" });
+const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/** The signed-in person's own staff roles (they may always read their own rows). */
+export const getMyRoles = cache(async (userId: string): Promise<string[]> => {
+  const { data, error } = await (await createClient()).from("user_roles").select("role").eq("user_id", userId);
+  return error ? [] : ((data as Row[] | null) ?? []).map((r) => String(r.role));
+});
+export const isAdminRole = (roles: string[]) => roles.includes("admin") || roles.includes("super_admin");
+
+export type WorkQueue = { applications: number; requests: number; listings: number; providers: number };
+export const getWorkQueue = cache(async (): Promise<WorkQueue> => {
+  const { data, error } = await (await createClient()).rpc("staff_work_queue");
+  const q = rec(error ? null : data);
+  const n = (v: unknown) => (typeof v === "number" ? v : typeof rec(v).count === "number" ? (rec(v).count as number) : 0);
+  return { applications: n(q.applications_waiting), requests: n(q.requests_open), listings: n(q.listings_waiting), providers: n(q.providers_unverified) };
+});
+
+export type StaffRequest = { id: string; reference: string; type: string; subject: string; status: string; stage: string | null; requester: string | null; createdAt: string };
+export const listServiceRequests = cache(async (): Promise<StaffList<StaffRequest>> => {
+  const { data, error } = await (await createClient()).rpc("staff_list_service_requests", { p_limit: 100, p_offset: 0 });
+  if (error) return failed(error.code);
+  return { kind: "allowed", rows: ((data as Row[] | null) ?? []).flatMap((x) => (typeof x.id === "string" && typeof x.status === "string"
+    ? [{ id: x.id, reference: s(x.reference) ?? "", type: s(x.service_type) ?? "", subject: s(x.subject) ?? "", status: x.status, stage: s(x.stage), requester: s(x.requester_name), createdAt: s(x.created_at) ?? "" }] : [])) };
+});
+
+export type StaffDocument = { id: string; code: string | null; titleSw: string; titleEn: string; category: string | null; version: string; format: string; size: number; path: string };
+/** Published documents only: there is no function that lists drafts (documented dependency). */
+export const listDocuments = cache(async (): Promise<StaffList<StaffDocument>> => {
+  const { data, error } = await (await createClient()).rpc("get_published_documents", { p_limit: 60, p_offset: 0 });
+  if (error) return failed(error.code);
+  return { kind: "allowed", rows: ((data as Row[] | null) ?? []).flatMap((x) => (typeof x.id === "string"
+    ? [{ id: x.id, code: s(x.document_code), titleSw: s(x.title_sw) ?? "", titleEn: s(x.title_en) ?? "", category: s(x.category_key), version: s(x.version_label) ?? "", format: s(x.file_format) ?? "", size: Number(x.size_bytes) || 0, path: s(x.storage_path) ?? "" }] : [])) };
+});
+
+async function namesFor(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data } = await (await createClient()).from("profiles").select("id, full_name").in("id", ids);
+  return new Map(((data as Row[] | null) ?? []).map((r) => [String(r.id), s(r.full_name) ?? ""]));
+}
+
+export type AuditEntry = { id: string; actor: string | null; action: string; entity: string; entityId: string | null; details: string; createdAt: string };
+/** Read-only. Row Level Security lets only admins read the log; the table cannot be updated or deleted by anyone. */
+export const listAudit = cache(async (limit: number): Promise<StaffList<AuditEntry>> => {
+  const { data, error } = await (await createClient()).from("audit_log").select("id, actor_id, action, entity_type, entity_id, details, created_at").order("created_at", { ascending: false }).limit(limit);
+  if (error) return failed(error.code);
+  const rows = (data as Row[] | null) ?? [];
+  const names = await namesFor([...new Set(rows.map((r) => s(r.actor_id)).filter((v): v is string => !!v))]);
+  return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), actor: s(r.actor_id) ? names.get(String(r.actor_id)) || String(r.actor_id).slice(0, 8) : null, action: s(r.action) ?? "", entity: s(r.entity_type) ?? "", entityId: s(r.entity_id), details: Object.entries(rec(r.details)).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`).join(", "), createdAt: s(r.created_at) ?? "" })) };
+});
+
+export type StaffPerson = { userId: string; name: string; roles: string[]; since: string };
+export const listStaff = cache(async (): Promise<StaffList<StaffPerson>> => {
+  const { data, error } = await (await createClient()).from("user_roles").select("user_id, role, granted_at").order("granted_at", { ascending: true });
+  if (error) return failed(error.code);
+  const rows = (data as Row[] | null) ?? [];
+  const names = await namesFor([...new Set(rows.map((r) => String(r.user_id)))]);
+  const people = new Map<string, StaffPerson>();
+  for (const r of rows) {
+    const id = String(r.user_id);
+    const p = people.get(id) ?? { userId: id, name: names.get(id) ?? "", roles: [], since: s(r.granted_at) ?? "" };
+    p.roles.push(String(r.role));
+    people.set(id, p);
+  }
+  return { kind: "allowed", rows: [...people.values()] };
+});
+
+/** Runs only when a person asks for a report: the database records every report in the audit log. */
+export async function getReport(from: string, to: string): Promise<{ kind: "allowed"; value: Record<string, unknown> } | { kind: "forbidden" } | { kind: "error" }> {
+  const { data, error } = await (await createClient()).rpc("report_period_summary", { p_from: from, p_to: to });
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
+  return { kind: "allowed", value: rec(data) };
+}
+
+/** Name and phone for the people TDSP has to put in touch. Staff may already read profiles (policy from 0001). */
+async function contactsFor(ids: string[]): Promise<Map<string, { name: string; phone: string }>> {
+  if (!ids.length) return new Map();
+  const { data } = await (await createClient()).from("profiles").select("id, full_name, phone").in("id", ids);
+  return new Map(((data as Row[] | null) ?? []).map((r) => [String(r.id), { name: s(r.full_name) ?? "", phone: s(r.phone) ?? "" }]));
+}
+
+export type StaffListing = { id: string; listerId: string; phone: string; lister: string; produce: string; quantity: string | null; from: string | null; until: string | null; status: string; note: string | null; createdAt: string };
+export const listMarketListings = cache(async (): Promise<StaffList<StaffListing>> => {
+  const { data, error } = await (await createClient()).rpc("staff_list_market_listings", { p_limit: 100, p_offset: 0 });
+  if (error) return failed(error.code);
+  const rows = (data as Row[] | null) ?? [];
+  const people = await contactsFor([...new Set(rows.map((r) => String(r.lister_id)))]);
+  return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), listerId: String(r.lister_id), phone: people.get(String(r.lister_id))?.phone ?? "", lister: people.get(String(r.lister_id))?.name || "-", produce: s(r.produce) ?? "", quantity: s(r.quantity_note), from: s(r.available_from), until: s(r.available_until), status: s(r.status) ?? "", note: s(r.review_note), createdAt: s(r.created_at) ?? "" })) };
+});
+
+export type StaffProvider = { id: string; name: string; category: string; descSw: string; descEn: string; region: number | null; district: number | null; phone: string; email: string; contactPublic: boolean; verification: string; publication: string };
+export const listProviders = cache(async (): Promise<StaffList<StaffProvider>> => {
+  const { data, error } = await (await createClient()).rpc("staff_list_providers", { p_limit: 100, p_offset: 0 });
+  if (error) return failed(error.code);
+  const num = (v: unknown) => (typeof v === "number" ? v : null);
+  return { kind: "allowed", rows: ((data as Row[] | null) ?? []).map((r) => ({ id: String(r.id), name: s(r.name) ?? "", category: s(r.category_key) ?? "", descSw: s(r.description_sw) ?? "", descEn: s(r.description_en) ?? "", region: num(r.region_id), district: num(r.district_id), phone: s(r.contact_phone) ?? "", email: s(r.contact_email) ?? "", contactPublic: r.contact_public === true, verification: s(r.verification_status) ?? "", publication: s(r.publication_status) ?? "" })) };
+});
+
+export type ProviderCategory = { key: string; nameSw: string; nameEn: string };
+/** null: the list could not be read. [] means TDSP's categories have not been set, so no provider can be saved. */
+export const listProviderCategories = cache(async (): Promise<ProviderCategory[] | null> => {
+  const { data, error } = await (await createClient()).from("provider_categories").select("key, name_sw, name_en").order("sort");
+  return error ? null : ((data as Row[] | null) ?? []).map((r) => ({ key: String(r.key), nameSw: s(r.name_sw) ?? "", nameEn: s(r.name_en) ?? "" }));
+});
+
+export type StaffNeed = { id: string; buyerId: string; buyer: string; phone: string; product: string; quantity: string | null; neededBy: string | null; status: string; createdAt: string };
+export const listBuyerRequirements = cache(async (): Promise<StaffList<StaffNeed>> => {
+  const { data, error } = await (await createClient()).rpc("staff_list_buyer_requirements", { p_limit: 100, p_offset: 0 });
+  if (error) return failed(error.code);
+  const rows = (data as Row[] | null) ?? [];
+  const people = await contactsFor([...new Set(rows.map((r) => String(r.buyer_id)))]);
+  return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), buyerId: String(r.buyer_id), buyer: people.get(String(r.buyer_id))?.name || "-", phone: people.get(String(r.buyer_id))?.phone ?? "", product: s(r.product) ?? "", quantity: s(r.quantity_note), neededBy: s(r.needed_by), status: s(r.status) ?? "", createdAt: s(r.created_at) ?? "" })) };
+});

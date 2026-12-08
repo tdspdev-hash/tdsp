@@ -50,6 +50,9 @@ export type Database = {
       };
       profiles: {
         Row: {
+          avatar_path: string | null;
+          // Migration 0019. Read-only for clients (no column UPDATE grant); written by consume_email_code only.
+          email_verified_at: string | null;
           consent_accepted_at: string | null;
           created_at: string;
           district: string | null;
@@ -66,6 +69,8 @@ export type Database = {
         };
         // Rows are created only by the sign-up trigger; clients have no INSERT grant.
         Insert: {
+          avatar_path?: string | null;
+          email_verified_at?: string | null;
           consent_accepted_at?: string | null;
           created_at?: string;
           district?: string | null;
@@ -80,8 +85,9 @@ export type Database = {
           village?: string | null;
           ward?: string | null;
         };
-        // Clients may update only these nine descriptive columns (column-level grant).
+        // Clients may update only these descriptive columns and avatar_path (column-level grant).
         Update: {
+          avatar_path?: string | null;
           district?: string | null;
           full_name?: string;
           gender?: string | null;
@@ -101,6 +107,8 @@ export type Database = {
           applicant_type: "farmer" | "livestock_keeper" | "fisher" | "entrepreneur" | "group" | "company_institution" | "other";
           auth_method: "email" | "phone";
           created_at: string;
+          email: string | null;
+          full_name: string;
           id: string;
           reference: string;
           requested_category: "kawaida" | "hai" | "premium" | null;
@@ -268,6 +276,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      // Reference lists (migration 0011): public, read-only for clients, empty until TDSP supplies the approved data.
+      ref_regions: {
+        Row: { id: number; name: string; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      ref_districts: {
+        Row: { id: number; region_id: number; name: string; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      provider_categories: {
+        Row: { key: string; name_sw: string; name_en: string; sort: number; active: boolean };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      value_chains: {
+        Row: { key: string; name_sw: string; name_en: string; sort: number; active: boolean };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       user_roles: {
         Row: {
           granted_at: string;
@@ -293,7 +326,50 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      // From migration 0014: buyer requirements and TDSP's matching.
+      submit_buyer_requirement: { Args: { p_product: string; p_value_chain: string | null; p_quantity_note: string | null; p_region: number | null; p_district: number | null; p_needed_by: string | null }; Returns: string };
+      get_my_buyer_requirements: { Args: Record<string, never>; Returns: { id: string; product: string; quantity_note: string | null; needed_by: string | null; status: string; created_at: string }[] };
+      withdraw_my_buyer_requirement: { Args: { p_id: string }; Returns: undefined };
+      staff_list_buyer_requirements: { Args: { p_status?: string; p_limit?: number; p_offset?: number }; Returns: unknown };
+      staff_create_match: { Args: { p_listing: string; p_requirement: string; p_note?: string }; Returns: string };
+      // From migrations 0013/0014: staff review of listings and the provider directory.
+      staff_list_market_listings: { Args: { p_status?: string; p_limit?: number; p_offset?: number }; Returns: unknown };
+      staff_review_market_listing: { Args: { p_id: string; p_decision: string; p_note?: string }; Returns: undefined };
+      staff_list_providers: { Args: { p_verification?: string; p_limit?: number; p_offset?: number }; Returns: unknown };
+      staff_upsert_provider: { Args: { p_id: string | null; p_name: string; p_category: string; p_desc_sw: string; p_desc_en: string; p_region: number | null; p_district: number | null; p_phone: string | null; p_email: string | null; p_contact_public: boolean }; Returns: string };
+      staff_set_provider_status: { Args: { p_id: string; p_verification: string; p_publication: string; p_note?: string }; Returns: undefined };
+      // From migration 0013: published providers (anonymous callers allowed).
+      get_published_providers: { Args: { p_category?: string; p_region?: number; p_limit?: number; p_offset?: number }; Returns: { id: string; name: string; category_key: string; description_sw: string | null; description_en: string | null; region_id: number | null; district_id: number | null; contact_phone: string | null; contact_email: string | null; verification_status: string }[] };
+      // From migration 0014: member marketplace (active members only).
+      get_approved_market_listings: { Args: { p_limit?: number; p_offset?: number }; Returns: { id: string; produce: string; value_chain_key: string | null; quantity_note: string | null; region_id: number | null; district_id: number | null; available_from: string | null; available_until: string | null; created_at: string }[] };
+      get_my_market_listings: { Args: Record<string, never>; Returns: { id: string; produce: string; quantity_note: string | null; available_from: string | null; available_until: string | null; status: string; review_note: string | null; created_at: string }[] };
+      submit_market_listing: { Args: { p_produce: string; p_value_chain: string | null; p_quantity_note: string | null; p_region: number | null; p_district: number | null; p_from: string | null; p_until: string | null }; Returns: string };
+      withdraw_my_market_listing: { Args: { p_id: string }; Returns: undefined };
+      // From migration 0021 (DEV only): agents (Wakala).
+      get_my_agent_state: { Args: Record<string, never>; Returns: unknown };
+      agent_list_clients: {
+        Args: Record<string, never>;
+        Returns: { client_id: string; full_name: string; phone: string | null; registered_at: string; application_reference: string | null; application_status: string | null; member_number: string | null; member_status: string | null }[];
+      };
+      agent_client_overview: { Args: { p_client: string }; Returns: unknown };
+      agent_owns_client: { Args: { p_client: string }; Returns: boolean };
+      agent_update_client_profile: { Args: { p_client: string; p_full_name: string; p_gender: string; p_region: string; p_district: string; p_ward: string; p_village: string; p_occupation: string }; Returns: undefined };
+      agent_submit_application: { Args: { p_client: string; p_applicant_type: string; p_applicant_type_other: string | null; p_occupation: string | null; p_is_adult: boolean }; Returns: string };
+      agent_submit_service_request: { Args: { p_client: string; p_service_type: string; p_subject: string; p_description: string | null }; Returns: { id: string; reference: string }[] };
+      admin_list_agents: {
+        Args: Record<string, never>;
+        Returns: { user_id: string; full_name: string | null; phone: string | null; status: "active" | "suspended" | "ended"; appointed_at: string; people: number; people_limit: number }[];
+      };
+      admin_list_agent_clients: { Args: { p_agent: string }; Returns: { client_id: string; full_name: string; phone: string | null; registered_at: string; application_status: string | null }[] };
+      admin_appoint_agent: { Args: { p_email: string }; Returns: string };
+      admin_set_agent_status: { Args: { p_agent: string; p_status: string; p_reason: string }; Returns: undefined };
+      admin_reassign_client: { Args: { p_client: string; p_new_agent: string | null; p_reason: string }; Returns: undefined };
       // From migration 0002 (PREPARED, NOT APPLIED). Signed-in callers only; returns the Application ID.
+      submit_membership_payment: { Args: { p_ref: string; p_amount: number; p_paid_on: string; p_path: string }; Returns: string };
+      get_my_payment: { Args: Record<PropertyKey, never>; Returns: Json };
+      staff_application_payments: { Args: { p_application: string }; Returns: Json };
+      staff_open_receipt: { Args: { p_payment: string }; Returns: string };
+      review_membership_payment: { Args: { p_payment: string; p_decision: string; p_reason?: string }; Returns: undefined };
       submit_membership_application: {
         Args: { p_applicant_type?: string; p_applicant_type_other?: string; p_occupation?: string; p_is_adult?: boolean };
         Returns: string;
@@ -317,6 +393,50 @@ export type Database = {
       get_my_notification_counts: { Args: Record<string, never>; Returns: { total: number; unread: number }[] };
       mark_my_notification_read: { Args: { p_id: string }; Returns: undefined };
       mark_all_my_notifications_read: { Args: Record<string, never>; Returns: number };
+      get_my_service_requests: {
+        Args: Record<string, never>;
+        Returns: { id: string; reference: string; service_type: string; subject: string; status: string; stage: string | null; created_at: string; updated_at: string; closed_at: string | null }[];
+      };
+      get_my_service_request: {
+        Args: { p_id: string };
+        Returns: { id: string; reference: string; service_type: string; subject: string; description: string | null; status: string; stage: string | null; created_at: string; updated_at: string; closed_at: string | null }[];
+      };
+      submit_service_request: { Args: { p_service_type: string; p_subject: string; p_description?: string | null }; Returns: { id: string; reference: string }[] };
+      // Migration 0019 (email codes). Executable by service_role only: called from server actions, never from the browser.
+      issue_email_code: { Args: { p_user: string; p_purpose: string; p_hash: string; p_ttl_seconds?: number }; Returns: undefined };
+      consume_email_code: { Args: { p_user: string; p_purpose: string; p_hash: string }; Returns: string };
+      find_user_id_by_email: { Args: { p_email: string }; Returns: string | null };
+      // Migration 0017 (entrepreneurship module). Member functions only; the staff review functions have no screen yet.
+      get_my_businesses: {
+        Args: { p_id?: string | null };
+        Returns: {
+          id: string; business_name: string; business_description: string | null; business_type: string | null; business_structure: string | null; business_stage: string | null;
+          industry: string | null; year_established: number | null; registration_type: string; registration_authority: string | null; registration_number: string | null;
+          registration_date: string | null; registration_note: string | null; region_id: number | null; district_id: number | null; village_ward: string | null;
+          physical_address: string | null; phone: string | null; email: string | null; website: string | null; main_products: string | null; target_customers: string | null;
+          number_of_employees: number | null; value_chain_key: string | null; challenges: string | null; verification_status: string; member_feedback: string | null;
+          submitted_at: string | null; reviewed_at: string | null; created_at: string; updated_at: string;
+        }[];
+      };
+      save_my_business: { Args: { p_id: string | null; p_data: Json }; Returns: string };
+      submit_my_business: { Args: { p_id: string }; Returns: undefined };
+      staff_list_applications: { Args: { p_status?: string; p_limit?: number; p_offset?: number }; Returns: { id: string; reference: string; full_name: string; applicant_type: string; requested_category: string | null; region: string | null; district: string | null; status: string; created_at: string; reviewed_at: string | null }[] };
+      admin_list_members: { Args: { p_category?: string; p_status?: string; p_limit?: number; p_offset?: number }; Returns: { membership_id: string; user_id: string; member_number: string; full_name: string | null; category: string | null; status: string; region: string | null; district: string | null; valid_until: string | null }[] };
+      admin_overview: { Args: Record<string, never>; Returns: Json };
+      review_membership_application: { Args: { p_id: string; p_decision: string; p_note?: string; p_category?: string }; Returns: string };
+      admin_set_membership_status: { Args: { p_membership_id: string; p_status: string; p_reason: string }; Returns: undefined };
+      admin_set_membership_category: { Args: { p_membership_id: string; p_category: string; p_reason: string }; Returns: undefined };
+      staff_work_queue: { Args: Record<string, never>; Returns: Json };
+      staff_list_service_requests: { Args: { p_status?: string; p_department?: string; p_limit?: number; p_offset?: number }; Returns: { id: string; reference: string; service_type: string; subject: string; status: string; stage: string | null; department_key: string | null; assigned_to: string | null; requester_id: string; requester_name: string | null; created_at: string; updated_at: string }[] };
+      staff_update_service_request: { Args: { p_id: string; p_status: string; p_stage?: string; p_note?: string }; Returns: undefined };
+      get_published_documents: { Args: { p_category?: string; p_query?: string; p_limit?: number; p_offset?: number }; Returns: { id: string; document_number: number; document_code: string | null; title_sw: string; title_en: string; description_sw: string | null; description_en: string | null; category_key: string | null; version_label: string; file_format: string; size_bytes: number; effective_date: string | null; storage_path: string }[] };
+      staff_upsert_document: { Args: { p_id: string | null; p_title_sw: string; p_title_en: string; p_desc_sw: string; p_desc_en: string; p_category: string | null; p_code?: string }; Returns: string };
+      staff_add_document_version: { Args: { p_document: string; p_version_id: string; p_version_label: string; p_file_format: string; p_size: number }; Returns: string };
+      staff_set_document_status: { Args: { p_id: string; p_status: string }; Returns: undefined };
+      report_period_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_get_applicant_private: { Args: { p_user_id: string }; Returns: { date_of_birth: string | null; id_type: string | null; id_number: string | null; photo_path: string | null }[] };
+      admin_grant_permission: { Args: { p_user: string; p_permission: string; p_reason: string }; Returns: undefined };
+      admin_revoke_permission: { Args: { p_user: string; p_permission: string; p_reason: string }; Returns: undefined };
       get_my_private_status: { Args: Record<string, never>; Returns: { has_date_of_birth: boolean; has_identification: boolean; has_photo: boolean }[] };
     };
     Enums: {

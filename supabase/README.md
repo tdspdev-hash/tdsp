@@ -12,7 +12,7 @@ Status (updated 1 Dec 2026, after applying 0003 then 0002). **A local migration 
 
 **Order used: 0001 -> 0003 -> 0002 (all applied).** 0004 is independent. Do not apply 0002 before 0003: its submit function reads the 0003 table. A receipts bucket (payments) is a different, later piece of work and has no migration yet.
 
-Reviewed SQL is applied by Ecky in the Dashboard SQL Editor as `postgres` (or, when explicitly authorised, through the MCP) and then verified; the MCP stays `read_only=true` otherwise. Scripts are in `verification/`: `*_verify.sql` are read-only checks; `*_behaviour_test.sql` are rolled-back write tests (SQL Editor only). The behaviour tests use SQL row policies and **do not prove Storage API behaviour** (real uploads, signed URLs, size/MIME limits): see `docs/markdown-files/27-storage-api-manual-test-plan.md`. This folder is the place for migrations.
+Reviewed SQL is applied by Ecky in the Dashboard SQL Editor as `postgres` (or, when explicitly authorised, through the MCP) and then verified; the MCP stays `read_only=true` otherwise. Scripts are in `verification/`: `*_verify.sql` are read-only checks; `*_behaviour_test.sql` are rolled-back write tests (SQL Editor only). The behaviour tests use SQL row policies and **do not prove Storage API behaviour** (real uploads, signed URLs, size/MIME limits): see `docs/markdown-files/27-operational-documents-and-test-plans.md (Part: 27-storage-api-manual-test-plan.md)`. This folder is the place for migrations.
 
 Conventions for Milestone 2:
 

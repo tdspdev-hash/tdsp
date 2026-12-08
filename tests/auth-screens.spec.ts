@@ -109,9 +109,9 @@ test.describe("forgot password screen (Page 16)", () => {
   test("renders in Kiswahili: hero, card, three steps, back link", async ({ page }) => {
     await page.goto("/sw/forgot-password");
     await expect(page.getByRole("heading", { level: 1, name: "Umesahau Nenosiri?" })).toBeVisible();
-    await expect(page.getByText("Usijali. Weka barua pepe yako ya usajili, tutakutumia kiungo cha kuweka nenosiri jipya.")).toBeVisible();
+    await expect(page.getByText("Usijali. Weka barua pepe yako ya usajili, tutakutumia msimbo wa kuweka nenosiri jipya.")).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Umesahau Nenosiri?" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Hatua za kurejesha nenosiri" }).locator("h2")).toHaveText(["1. Weka Barua Pepe", "2. Pokea Kiungo", "3. Weka Nenosiri Jipya"]);
+    await expect(page.getByRole("list", { name: "Hatua za kurejesha nenosiri" }).locator("h2")).toHaveText(["1. Weka Barua Pepe", "2. Pokea Msimbo", "3. Weka Nenosiri Jipya"]);
     await expect(page.getByRole("link", { name: "Rudi kwenye Ingia" })).toHaveAttribute("href", "/sw/login");
     const crumb = page.getByRole("navigation", { name: "Njia ya ukurasa" });
     await expect(crumb.locator("[aria-current='page']")).toHaveText("Umesahau Nenosiri");
@@ -119,13 +119,13 @@ test.describe("forgot password screen (Page 16)", () => {
 
   test("validates the email in both languages", async ({ page }) => {
     await page.goto("/sw/forgot-password");
-    await page.locator("form").getByRole("button", { name: "Tuma Kiungo cha Kuweka Nenosiri" }).click();
+    await page.locator("form").getByRole("button", { name: "Tuma Msimbo wa Kuweka Nenosiri" }).click();
     await expect(page.getByText("Tafadhali andika barua pepe.")).toBeVisible();
     await page.locator("#email").fill("nope");
-    await page.locator("form").getByRole("button", { name: "Tuma Kiungo cha Kuweka Nenosiri" }).click();
+    await page.locator("form").getByRole("button", { name: "Tuma Msimbo wa Kuweka Nenosiri" }).click();
     await expect(page.getByText("Barua pepe si sahihi.")).toBeVisible();
     await page.goto("/en/forgot-password");
-    await page.locator("form").getByRole("button", { name: "Send Password Reset Link" }).click();
+    await page.locator("form").getByRole("button", { name: "Send Password Reset Code" }).click();
     await expect(page.getByText("Please enter your email address.")).toBeVisible();
   });
 
@@ -133,7 +133,7 @@ test.describe("forgot password screen (Page 16)", () => {
     const assertNoSupabase = forbidSupabaseRequests(page);
     await page.goto("/en/forgot-password");
     await page.locator("#email").fill("test@example.com");
-    await page.locator("form").getByRole("button", { name: "Send Password Reset Link" }).click();
+    await page.locator("form").getByRole("button", { name: "Send Password Reset Code" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "not connected yet" })).toBeVisible();
     await expect(page.getByText(/If this email is registered|Kama barua pepe hii/)).toHaveCount(0);
     assertNoSupabase();
@@ -144,7 +144,7 @@ test.describe("forgot password screen (Page 16)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Forgot your Password?" })).toBeVisible();
     const t = await page.locator("main").innerText();
     for (const sw of ["Umesahau", "Barua pepe", "Rudi", "Weka", "Pokea", "Tuma"]) expect(t).not.toContain(sw);
-    await expect(page.getByRole("list", { name: "Password recovery steps" }).locator("h2")).toHaveText(["1. Enter Your Email", "2. Receive the Link", "3. Set a New Password"]);
+    await expect(page.getByRole("list", { name: "Password recovery steps" }).locator("h2")).toHaveText(["1. Enter Your Email", "2. Receive the Code", "3. Set a New Password"]);
     await page.goto("/sw/forgot-password");
     await page.getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL(/\/en\/forgot-password$/);
@@ -154,7 +154,7 @@ test.describe("forgot password screen (Page 16)", () => {
     for (const p of ["/sw/forgot-password", "/en/forgot-password"]) {
       await page.goto(p, { waitUntil: "load" });
       const w = page.viewportSize()!.width;
-      const hero = (await page.locator("section[aria-labelledby='forgot-hero-title']").boundingBox())!;
+      const hero = (await page.getByTestId("forgot-hero").boundingBox())!;
       const card = (await page.locator("section[aria-labelledby='forgot-title']").boundingBox())!;
       if (w >= 900) expect(card.x + card.width).toBeGreaterThan(hero.x + hero.width);
       else expect(card.y).toBeGreaterThan(hero.y);
@@ -170,7 +170,7 @@ test.describe("forgot password screen (Page 16)", () => {
       await page.setViewportSize({ width: w, height: 800 });
       for (const p of ["/sw/forgot-password", "/en/forgot-password"]) {
         await page.goto(p);
-        const hero = (await page.locator("section[aria-labelledby='forgot-hero-title']").boundingBox())!;
+        const hero = (await page.getByTestId("forgot-hero").boundingBox())!;
         const right = await page.locator("#forgot-hero-title").evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; });
         expect(right, `${p} ${w}px`).toBeLessThanOrEqual(hero.x + hero.width * 0.58 + 4);
       }

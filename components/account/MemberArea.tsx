@@ -1,19 +1,24 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileText, IdCard, UserRound } from "lucide-react";
+import { FileText, IdCard, Receipt, UserRound } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
+import { agentPath } from "@/lib/agent/config";
+import { getAgentState } from "@/lib/data/agent";
 import { getOwnApplication } from "@/lib/data/application";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { getOwnMembership } from "@/lib/data/membership";
-import { getOwnProfile } from "@/lib/data/profile";
+import { getOwnPayment } from "@/lib/data/payment";
+import { getOwnEmailVerified, getOwnProfile } from "@/lib/data/profile";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { contactPath } from "@/lib/navigation";
 import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
+import { PaymentCard } from "./PaymentCard";
 import { ProfileForm } from "./ProfileForm";
 import { SignOutButton } from "./SignOutButton";
 import { SubmitApplication } from "./SubmitApplication";
+import { VerifyEmailCard } from "./VerifyEmailCard";
 import { memberPath } from "../member/sections";
 import styles from "./MemberArea.module.css";
 
@@ -28,10 +33,13 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
   const membership = await getOwnMembership(user.id);
   if (membership.kind === "active") redirect(memberPath(lang, "dashboard"));
   const profile = await getOwnProfile(user.id);
+  const emailVerified = await getOwnEmailVerified(user.id);
   // A suspended, ended or expired member is not an applicant: no application prompt and no applicant forms.
   const showApplicant = membership.kind !== "inactive";
   const application = membership.kind === "error" || !showApplicant ? null : await getOwnApplication(user.id);
   const a = m.application;
+  const agent = await getAgentState();
+  const payment = application?.kind === "found" ? await getOwnPayment() : null;
 
   return (
     <div className={`container ${styles.wrap}`}>
@@ -44,7 +52,10 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
           {d.signedInAs} <strong>{user.email}</strong>
         </p>
         <SignOutButton label={d.signOut} />
+        {agent.status !== "none" && <Link href={agentPath(lang)} className={styles.link}>{dict.agent.accountLink}</Link>}
       </header>
+
+      {emailVerified === false && user.email && <VerifyEmailCard lang={lang} email={user.email} dict={dict} />}
 
       <section className={styles.card} aria-labelledby="mb-membership">
         <h2 id="mb-membership">
@@ -93,6 +104,20 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
                 <p><strong>{a.note}:</strong> {application.note}</p>
               )}
             </>
+          )}
+        </section>
+      )}
+
+      {application?.kind === "found" && payment && payment.kind !== "unavailable" && (
+        <section className={styles.card} aria-labelledby="mb-payment">
+          <h2 id="mb-payment">
+            <Receipt size={26} aria-hidden="true" />
+            {m.payment.title}
+          </h2>
+          {payment.kind === "error" ? (
+            <Alert kind="error">{m.checkFailed}</Alert>
+          ) : (
+            <PaymentCard userId={user.id} payment={payment.kind === "found" ? payment.payment : null} open={application.status === "submitted" || application.status === "needs_correction"} dict={m.payment} />
           )}
         </section>
       )}
