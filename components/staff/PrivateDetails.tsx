@@ -12,6 +12,17 @@ type Details = { date_of_birth: string | null; id_type: string | null; id_number
 export function PrivateDetails({ userId, d }: { userId: string; d: Dict }) {
   const [value, setValue] = useState<Details | null | "denied" | "none">(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [doc, setDoc] = useState<{ url: string | null; state: "idle" | "none" | "denied" | "ready" }>({ url: null, state: "idle" });
+  // The document is a separate, audited request (its own database function and storage permission).
+  const showDoc = async () => {
+    const supabase = createClient();
+    const { data, error } = await supabase.rpc("admin_get_applicant_id_document" as never, { p_user_id: userId } as never);
+    if (error) return setDoc({ url: null, state: "denied" });
+    const path = (data as { id_document_path: string | null }[] | null)?.[0]?.id_document_path;
+    if (!path) return setDoc({ url: null, state: "none" });
+    const url = (await supabase.storage.from("applicant-id-documents").createSignedUrl(path, 60)).data?.signedUrl ?? null;
+    setDoc(url ? { url, state: "ready" } : { url: null, state: "denied" });
+  };
   const show = async () => {
     const supabase = createClient();
     const { data, error } = await supabase.rpc("admin_get_applicant_private", { p_user_id: userId });
@@ -22,6 +33,15 @@ export function PrivateDetails({ userId, d }: { userId: string; d: Dict }) {
   };
   if (value === "denied") return <p role="status" className={styles.msg} data-tone="bad">{d.denied}</p>;
   if (value === "none") return <p role="status" className={styles.muted}>{d.none}</p>;
-  if (value) return <>{photo && <img src={photo} alt={d.photoAlt} width={120} height={150} style={{ objectFit: "cover", borderRadius: 8 }} />}<dl className={styles.private}><dt>{d.dob}</dt><dd>{value.date_of_birth ?? "-"}</dd><dt>{d.idType}</dt><dd>{value.id_type ?? "-"}</dd><dt>{d.idNumber}</dt><dd>{value.id_number ?? "-"}</dd></dl></>;
+  if (value) return <>{photo && <img src={photo} alt={d.photoAlt} width={120} height={150} style={{ objectFit: "cover", borderRadius: 8 }} />}<dl className={styles.private}><dt>{d.dob}</dt><dd>{value.date_of_birth ?? "-"}</dd><dt>{d.idType}</dt><dd>{value.id_type ?? "-"}</dd><dt>{d.idNumber}</dt><dd>{value.id_number ?? "-"}</dd></dl>
+    <div>
+      <dl className={styles.private}><dt>{d.idDoc}</dt><dd>
+        {doc.state === "ready" && doc.url ? <a href={doc.url} target="_blank" rel="noopener noreferrer" data-testid="id-document-link">{d.showIdDoc}</a>
+          : doc.state === "none" ? d.noIdDoc
+          : doc.state === "denied" ? d.denied
+          : <button type="button" className={styles.btn} onClick={showDoc}>{d.showIdDoc}</button>}
+      </dd></dl>
+      <p className={styles.muted}>{d.idDocWarn}</p>
+    </div></>;
   return <div><button type="button" className={styles.btn} onClick={show}>{d.show}</button><p className={styles.muted}>{d.warn}</p></div>;
 }

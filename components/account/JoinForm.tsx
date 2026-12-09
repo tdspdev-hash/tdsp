@@ -31,12 +31,12 @@ const LAST = STEP_KEYS.length;
 /** Fields validated before leaving each step (the fees step has none: it is informational). */
 const STEP_FIELDS: Record<number, FieldPath<RegisterValues>[]> = {
   1: ["fullName", "gender", "dateOfBirth", "phone", "email", "password", "confirmPassword", "photo"],
-  2: ["idType", "idNumber", "region", "district", "ward", "adult"],
+  2: ["idType", "idNumber", "idDocument", "region", "district", "ward", "adult"],
   3: ["applicantType", "applicantTypeOther", "occupation"],
   4: ["membershipCategory"],
   5: [],
 };
-const DEFAULTS: RegisterValues = { fullName: "", dateOfBirth: "", idType: "", idNumber: "", photo: null, gender: "", phone: "", email: "", region: "", district: "", ward: "", village: "", applicantType: "", applicantTypeOther: "", occupation: "", membershipCategory: "", password: "", confirmPassword: "", adult: false, consent: false, terms: false };
+const DEFAULTS: RegisterValues = { fullName: "", dateOfBirth: "", idType: "", idNumber: "", photo: null, idDocument: null, gender: "", phone: "", email: "", region: "", district: "", ward: "", village: "", applicantType: "", applicantTypeOther: "", occupation: "", membershipCategory: "", password: "", confirmPassword: "", adult: false, consent: false, terms: false };
 
 /** The first step that holds a failed field (the review step owns the declaration). */
 function firstStepWithError(errors: FieldErrors<RegisterValues>) {
@@ -114,7 +114,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
         email={codeEmail}
         purpose="signup"
         codeJustSent={codeSent}
-        onVerify={(code) => verifySignupCode(code, getValues("photo"))}
+        onVerify={(code) => verifySignupCode(code, getValues("photo"), true, getValues("idDocument"))}
         onResend={() => resendSignupCode(lang)}
         onVerified={(r) => { setVerifiedNow(true); setCodeEmail(null); setResult(r); }}
         onChangeEmail={() => { setCodeEmail(null); setStep(1); }}
@@ -138,6 +138,8 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
         <p>{result.reference ? join.done.review : join.done.next}</p>
         {result.photo === "pending" && <p>{join.details.pending}</p>}
         {result.photo === "uploaded" && <p>{join.details.uploaded}</p>}
+        {result.idDocument === "uploaded" && <p>{join.details.idDocUploaded}</p>}
+        {result.idDocument === "failed" && <p>{join.details.idDocFailed} {join.details.idDocPending}</p>}
         {result.photo === "failed" && <p>{join.details.failed} {join.details.pending}</p>}
         <p>{join.done.notMember}</p>
         <Link href={`/${lang}/login`} className={lg.submit}>{join.loginLink}</Link>

@@ -4,6 +4,7 @@ import { MEMBERSHIP_CATEGORY_KEYS } from "@/lib/membership/categories";
 import { isValidDob } from "@/lib/membership/dob";
 import { ID_TYPE_KEYS, isValidIdNumber } from "@/lib/membership/identification";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
+import { checkIdDocument } from "@/lib/membership/idDocument";
 import { checkPhoto } from "@/lib/membership/photo";
 
 /** Tanzanian number typed after the fixed +255 prefix: nine digits, with or without a leading 0. */
@@ -65,6 +66,14 @@ export function createRegisterSchema(e: Dictionary["join"]["errors"], { assisted
         if (!f) return ctx.addIssue({ code: "custom", message: e.photoRequired });
         const c = checkPhoto(f);
         if (c !== "ok") ctx.addIssue({ code: "custom", message: c === "type" ? e.photoType : c === "size" ? e.photoSize : e.photoEmpty });
+      }),
+      /** The identification document (scan or photo of the NIDA, Voter ID or Driving Licence); kept in the browser until it can be uploaded to the private bucket. */
+      idDocument: z.custom<File | null>().superRefine((f, ctx) => {
+        // An agent registers the person without their session, so the document is added by the member later (account page).
+        if (!MEMBERSHIP_FEATURES.identification || skipPhoto || assisted) return;
+        if (!f) return ctx.addIssue({ code: "custom", message: e.idDocRequired });
+        const c = checkIdDocument(f);
+        if (c !== "ok") ctx.addIssue({ code: "custom", message: c === "type" ? e.idDocType : c === "size" ? e.idDocSize : e.idDocEmpty });
       }),
       gender: z.string().refine((v) => (REGISTER_GENDER_KEYS as readonly string[]).includes(v), e.genderRequired),
       phone: z

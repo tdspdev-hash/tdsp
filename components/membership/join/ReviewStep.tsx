@@ -7,6 +7,7 @@ import { Pencil, User } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import { legalPath } from "@/lib/legal";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
+import { CATEGORY_TERMS, type MembershipCategoryKey } from "@/lib/membership/categories";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { maskIdNumber } from "@/lib/membership/identification";
 import type { RegisterValues } from "@/lib/validation/auth";
@@ -38,6 +39,7 @@ export function ReviewStep({ lang, dict: { join }, onEdit }: Props) {
   const photoUrl = useMemo(() => (v.photo instanceof File ? URL.createObjectURL(v.photo) : null), [v.photo]);
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
   const typeLabel = v.applicantType && v.applicantType in join.applicantTypes ? join.applicantTypes[v.applicantType as keyof typeof join.applicantTypes] : "";
+  const catTerms = CATEGORY_TERMS[(v.membershipCategory && v.membershipCategory in CATEGORY_TERMS ? v.membershipCategory : "kawaida") as MembershipCategoryKey];
   const catLabel = v.membershipCategory && v.membershipCategory in join.category.items ? join.category.items[v.membershipCategory as keyof typeof join.category.items] : "";
   return (
     <div className={styles.stack}>
@@ -61,6 +63,7 @@ export function ReviewStep({ lang, dict: { join }, onEdit }: Props) {
         <dl className={styles.list}>
           <dt>{r.location}</dt><dd>{[v.village, v.ward, v.district, v.region].filter(Boolean).join(", ")}</dd>
           {MEMBERSHIP_FEATURES.identification && v.idType && v.idType in join.details.idTypes && (<><dt>{join.details.reviewId}</dt><dd>{join.details.idTypes[v.idType as keyof typeof join.details.idTypes]}: {maskIdNumber(v.idNumber ?? "")}</dd></>)}
+          {MEMBERSHIP_FEATURES.identification && v.idDocument instanceof File && (<><dt>{join.details.idDocReview}</dt><dd>{v.idDocument.name}</dd></>)}
           <dt>{join.identity.sectionAge}</dt><dd>{r.ageConfirmed}</dd>
         </dl>
       </Section>
@@ -73,8 +76,8 @@ export function ReviewStep({ lang, dict: { join }, onEdit }: Props) {
       <Section title={r.sectionCategory} editLabel={r.edit} onEdit={() => onEdit(4)}>
         <p className={styles.catSum}><strong>{catLabel}</strong><span>{r.categoryNote}</span></p>
         <dl className={styles.list}>
-          <dt>{join.category.fee}</dt><dd><PendingChip>{join.category.feeTbc}</PendingChip></dd>
-          <dt>{join.category.duration}</dt><dd><PendingChip>{join.category.durationTbc}</PendingChip></dd>
+          <dt>{join.category.fee}</dt><dd>{catTerms.fee?.[lang] ?? <PendingChip>{join.category.feeTbc}</PendingChip>}</dd>
+          <dt>{join.category.duration}</dt><dd>{catTerms.duration?.[lang] ?? <PendingChip>{join.category.durationTbc}</PendingChip>}</dd>
         </dl>
       </Section>
       <Section title={r.sectionFees} editLabel={r.edit}>
