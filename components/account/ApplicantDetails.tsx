@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getMyPrivateStatus, saveDateOfBirth, saveIdentification, uploadApplicantPhoto, type PrivateStatus } from "@/lib/auth/applicantDetails";
+import { getMyIdDocumentStatus, getMyPrivateStatus, saveDateOfBirth, saveIdentification, uploadApplicantPhoto, uploadIdDocument, type PrivateStatus } from "@/lib/auth/applicantDetails";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { DOB_MIN, isValidDob, todayIso } from "@/lib/membership/dob";
 import { ID_TYPE_KEYS, isValidIdNumber } from "@/lib/membership/identification";
+import { IdDocumentUpload } from "../membership/join/IdDocumentUpload";
 import { PhotoUpload, type PhotoStatus } from "../membership/join/PhotoUpload";
 import { Alert } from "../forms/Alert";
 import ui from "../ui.module.css";
@@ -26,15 +27,19 @@ export function ApplicantDetails({ dict }: Props) {
   const [idNumber, setIdNumber] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoState, setPhotoState] = useState<PhotoStatus>("idle");
+  const [hasIdDoc, setHasIdDoc] = useState<boolean | null>(null);
+  const [idDoc, setIdDoc] = useState<File | null>(null);
+  const [idDocState, setIdDocState] = useState<PhotoStatus>("idle");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     let live = true;
     getMyPrivateStatus().then((s) => { if (live) setStatus(s); });
+    getMyIdDocumentStatus().then((s) => { if (live) setHasIdDoc(s); });
     return () => { live = false; };
   }, []);
   if (!status) return null;
-  const complete = status.hasDateOfBirth && status.hasIdentification && status.hasPhoto;
+  const complete = status.hasDateOfBirth && status.hasIdentification && status.hasPhoto && hasIdDoc !== false;
 
   const saveDob = async () => {
     if (!dob) return setMessage({ kind: "error", text: dict.errors.dobRequired });
@@ -57,6 +62,14 @@ export function ApplicantDetails({ dict }: Props) {
     const r = await uploadApplicantPhoto(photo);
     if (r === "ok") { setPhotoState("uploaded"); setStatus({ ...status, hasPhoto: true }); setPhoto(null); setMessage({ kind: "success", text: d.uploaded }); }
     else { setPhotoState("failed"); if (r === "locked") setMessage({ kind: "error", text: d.locked }); }
+  };
+
+  const uploadDoc = async () => {
+    if (!idDoc) return;
+    setIdDocState("uploading");
+    const r = await uploadIdDocument(idDoc);
+    if (r === "ok") { setIdDocState("uploaded"); setHasIdDoc(true); setIdDoc(null); setMessage({ kind: "success", text: d.idDocUploaded }); }
+    else { setIdDocState("failed"); if (r === "locked") setMessage({ kind: "error", text: d.locked }); }
   };
 
   return (
@@ -95,6 +108,14 @@ export function ApplicantDetails({ dict }: Props) {
           <p className={ui.hint}>{d.photoHelp}</p>
           <PhotoUpload id="acct-photo" file={photo} onChange={(f) => { setPhoto(f); setPhotoState("idle"); }} dict={dict} status={photoState} onRetry={upload} />
           {photo && photoState !== "uploading" && photoState !== "uploaded" && <button type="button" className={lg.submit} onClick={upload}>{d.upload}</button>}
+        </div>
+      )}
+      {hasIdDoc === false && (
+        <div className={lg.field}>
+          <span className={ui.label}>{d.idDocLabel}</span>
+          <p className={ui.hint}>{d.idDocHelp}</p>
+          <IdDocumentUpload id="acct-id-document" file={idDoc} onChange={(f) => { setIdDoc(f); setIdDocState("idle"); }} dict={dict} status={idDocState} onRetry={uploadDoc} />
+          {idDoc && idDocState !== "uploading" && idDocState !== "uploaded" && <button type="button" className={lg.submit} onClick={uploadDoc}>{d.idDocUpload}</button>}
         </div>
       )}
       </div>

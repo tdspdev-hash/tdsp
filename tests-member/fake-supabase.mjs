@@ -356,6 +356,7 @@ http
         const verifier = who?.staff?.includes("applications");
         const deny = () => send(403, { code: "42501", message: "not_authorised" });
         const view = (p) => ({ id: p.id, transaction_ref: p.ref, amount_tzs: p.amount, paid_on: p.paidOn, status: p.status, reject_reason: p.reason, created_at: "2026-12-08T09:00:00Z" });
+        if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/sign/applicant-id-documents/")) return who?.staff?.includes("private") ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
         if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/sign/applicant-photos/")) return who?.staff?.includes("private") ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
       if (url.pathname.startsWith("/storage/v1/object/payment-receipts/") && req.method === "POST") return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
         if (url.pathname.startsWith("/storage/v1/object/sign/payment-receipts/")) return verifier ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
@@ -432,6 +433,10 @@ http
       if (url.pathname.startsWith("/storage/v1/")) {
         log.push({ method: req.method, table: url.pathname, query: url.search, as: email ?? null, bytes: body.length });
         if (!email) return send(401, { message: "no session" });
+        if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/applicant-id-documents/")) {
+          if (USERS[email].idDocFail) return send(500, { message: "synthetic storage failure" });
+          return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
+        }
         if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/applicant-photos/")) {
           if (USERS[email].photoFail) return send(500, { message: "synthetic storage failure" });
           return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
@@ -527,7 +532,7 @@ http
         return send(200, Object.values(USERS).filter((x) => url.searchParams.get("id").includes(x.id)).map((x) => ({ id: x.id, full_name: x.name })));
       }
       const extraFn = url.pathname.startsWith("/rest/v1/rpc/") ? url.pathname.split("/").pop() : "";
-      if (u?.staff && ["staff_work_queue", "staff_list_service_requests", "staff_update_service_request", "get_published_documents", "report_period_summary", "admin_get_applicant_private", "admin_grant_permission", "admin_revoke_permission"].includes(extraFn)) {
+      if (u?.staff && ["staff_work_queue", "staff_list_service_requests", "staff_update_service_request", "get_published_documents", "report_period_summary", "admin_get_applicant_private", "admin_get_applicant_id_document", "admin_grant_permission", "admin_revoke_permission"].includes(extraFn)) {
         const a = JSON.parse(body || "{}");
         const can = (k) => u.staff.includes(k);
         const deny = () => send(403, { code: "42501", message: "forbidden" });
@@ -536,6 +541,7 @@ http
         if (extraFn === "staff_list_service_requests") return can("services") ? send(200, STAFF_REQUESTS) : deny();
         if (extraFn === "staff_update_service_request") { if (!can("services")) return deny(); const r = STAFF_REQUESTS.find((x) => x.id === a.p_id); r.status = a.p_status; r.stage = a.p_stage; return send(200, null); }
         if (extraFn === "report_period_summary") return can("reports") ? send(200, { applications_received: 3, applications_approved: 1, requests_received_by_type: { training: 2 }, matches_made: 0 }) : deny();
+        if (extraFn === "admin_get_applicant_id_document") return can("private") ? send(200, [{ id_document_path: "synthetic-user/id.pdf", id_document_content_type: "application/pdf" }]) : deny();
         if (extraFn === "admin_get_applicant_private") return can("private") ? send(200, [{ date_of_birth: "1990-01-02", id_type: "nida", id_number: "SYNTHETIC-123", photo_path: "synthetic-user/photo.jpg" }]) : deny();
         return can("reports") ? send(400, { code: "42501", message: "forbidden" }) : deny(); // permission changes need a super admin: refused here
       }
@@ -697,6 +703,8 @@ http
         if (fn === "get_my_private_status") return send(200, [{ has_date_of_birth: st.dob, has_identification: st.id, has_photo: st.photo }]);
         if (fn === "set_my_date_of_birth") { st.dob = true; return send(204); }
         if (fn === "set_my_identification") { st.id = true; return send(204); }
+        if (fn === "get_my_id_document_status") return send(200, !!st.idDoc);
+        if (fn === "register_my_id_document") { if (!String(args.p_path).startsWith(u.id + "/")) return send(400, { code: "22023", message: "invalid_id_document_path" }); st.idDoc = true; return send(204); }
         if (fn === "register_my_photo") { if (!String(args.p_path).startsWith(u.id + "/")) return send(400, { code: "22023", message: "invalid_photo_path" }); st.photo = true; return send(204); }
       }
       if (!u) return send(200, []);

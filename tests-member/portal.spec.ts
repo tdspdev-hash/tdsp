@@ -256,6 +256,7 @@ test("join: the account is created with the applicant's answers, nobody is told 
   await next();
   await page.getByRole("radio", { name: "NIDA" }).check();
   await page.locator("#idNumber").fill("19900314000010000123");
+  await page.locator("#idDocument").setInputFiles({ name: "nida.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% SYNTHETIC ID DOCUMENT - NOT A REAL ID\n%%EOF") });
   await page.locator("#region").fill("Dar es Salaam");
   await page.locator("#district").fill("Temeke");
   await page.locator("#ward").fill("Mbagala");
@@ -343,6 +344,8 @@ test("applicant without an application: submits once, then sees the status; the 
   await expect(details.getByRole("radio", { name: "NIDA" })).toHaveCount(0);
   await details.locator("input[type=file]").first().setInputFiles({ name: "picha.png", mimeType: "image/png", buffer: TINY_PNG });
   await details.getByRole("button", { name: "Pakia picha" }).click();
+  await details.locator("#acct-id-document").setInputFiles({ name: "nida.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% SYNTHETIC ID DOCUMENT - NOT A REAL ID\n%%EOF") });
+  await details.getByRole("button", { name: "Pakia nakala" }).click();
   await expect(details.getByText("Imehifadhiwa kwenye kumbukumbu zako.")).toBeVisible();
   await card.getByRole("button", { name: "Tuma ombi la uanachama" }).click();
   await expect(card).toContainText("APP-2026-TEST0001");
@@ -443,6 +446,9 @@ test("join step 1: date of birth and photograph are required, files are checked,
   await expect(page.getByText(/identification number is not valid/)).toBeVisible();
   await page.locator("#idNumber").fill("DL-4455-221");
   await next();
+  await expect(page.getByText("Please add your identification document.")).toBeVisible();
+  await page.locator("#idDocument").setInputFiles({ name: "nida.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% SYNTHETIC ID DOCUMENT - NOT A REAL ID\n%%EOF") });
+  await next();
   await expect(page.getByRole("list", { name: "Registration steps" }).locator("[aria-current='step']")).toContainText("Occupation");
   await page.getByRole("radio", { name: "Farmer" }).check();
   await next();
@@ -467,6 +473,9 @@ test("applicant account: the photograph goes to the private bucket in the caller
   await card.locator("input[type=file]").first().setInputFiles({ name: "picha.png", mimeType: "image/png", buffer: TINY_PNG });
   await card.getByRole("button", { name: "Pakia picha" }).click();
   await expect(card.getByText("Picha imepakiwa.")).toBeVisible();
+  await card.locator("#acct-id-document").setInputFiles({ name: "nida.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% SYNTHETIC ID DOCUMENT - NOT A REAL ID\n%%EOF") });
+  await card.getByRole("button", { name: "Pakia nakala" }).click();
+  await expect(card.getByText("Nakala ya kitambulisho imepakiwa.")).toBeVisible();
   await card.locator("#acct-dob").fill("1990-03-14");
   await card.getByRole("button", { name: "Hifadhi tarehe" }).first().click();
   await expect(card.getByText("Tarehe imehifadhiwa.")).toBeVisible();
@@ -477,13 +486,15 @@ test("applicant account: the photograph goes to the private bucket in the caller
   const log = await apiLog(request);
   const store = log.filter((l) => l.table.startsWith("/storage/"));
   // The photograph goes to the private staff bucket and, as the member's own profile picture, to their own avatar folder.
-  expect(store).toHaveLength(2);
-  expect(store.map((l) => l.method)).toEqual(["POST", "POST"]);
+  expect(store).toHaveLength(3);
+  expect(store.map((l) => l.method)).toEqual(["POST", "POST", "POST"]);
   expect(store[0].table).toMatch(/^\/storage\/v1\/object\/applicant-photos\/00000000-0000-4000-8000-000000000009\/[0-9a-f-]{36}\.png$/);
   expect(store[1].table).toBe("/storage/v1/object/member-avatars/00000000-0000-4000-8000-000000000009/avatar.png");
+  // The identification document goes to its own private bucket, in the caller's own folder, as a PDF.
+  expect(store[2].table).toMatch(/^\/storage\/v1\/object\/applicant-id-documents\/00000000-0000-4000-8000-000000000009\/[0-9a-f-]{36}\.pdf$/);
   expect(log.some((l) => l.table.includes("/public/") || l.table.includes("sign"))).toBe(false);
   const rpc = log.filter((l) => l.table.includes("rpc/") && l.as === "newapp@example.com").map((l) => l.table.split("/").pop());
-  expect(rpc).toEqual(expect.arrayContaining(["register_my_photo", "set_my_date_of_birth", "set_my_identification"]));
+  expect(rpc).toEqual(expect.arrayContaining(["register_my_photo", "register_my_id_document", "set_my_date_of_birth", "set_my_identification"]));
   // Nothing sensitive in any request URL.
   expect(log.map((l) => l.table + l.query).join("\n")).not.toMatch(/19900314000010000123|1990-03-14/);
 });

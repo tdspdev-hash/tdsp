@@ -9,6 +9,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { saveAvatar } from "@/lib/member/avatar";
+import { ID_DOC_BUCKET, checkIdDocument, idDocExtension, sniffIdDocument } from "@/lib/membership/idDocument";
 import { PHOTO_BUCKET, checkPhoto, photoExtension, sniffPhoto } from "@/lib/membership/photo";
 
 export type DetailsResult = "ok" | "invalid" | "locked" | "error";
@@ -65,6 +66,36 @@ export async function getMyPrivateStatus(): Promise<PrivateStatus | null> {
     const row = Array.isArray(data) ? data[0] : data;
     if (error || !row) return null;
     return { hasDateOfBirth: !!row.has_date_of_birth, hasIdentification: !!row.has_identification, hasPhoto: !!row.has_photo };
+  } catch {
+    return null;
+  }
+}
+
+/** Uploads the identification document to the caller's own folder of the private bucket and links it. */
+export async function uploadIdDocument(file: File): Promise<DetailsResult> {
+  if (!getSupabaseEnv()) return "error";
+  if (checkIdDocument(file) !== "ok" || !(await sniffIdDocument(file))) return "invalid";
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return "error";
+    const path = `${data.user.id}/${crypto.randomUUID()}.${idDocExtension(file.type)}`;
+    const up = await supabase.storage.from(ID_DOC_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) return "error";
+    const link = await supabase.rpc("register_my_id_document" as never, { p_path: path } as never);
+    if (link.error) return /details_locked/.test(link.error.message) ? "locked" : "error";
+    return "ok";
+  } catch {
+    return "error";
+  }
+}
+
+/** Whether an identification document is on file (never its path). */
+export async function getMyIdDocumentStatus(): Promise<boolean | null> {
+  if (!getSupabaseEnv()) return null;
+  try {
+    const { data, error } = await createClient().rpc("get_my_id_document_status" as never);
+    return error ? null : data === true;
   } catch {
     return null;
   }

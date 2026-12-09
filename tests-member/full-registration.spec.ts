@@ -47,6 +47,7 @@ test("two stages: joining fee, approval, free dashboard, package (pay later, the
   await next();
   await page.getByRole("radio", { name: "NIDA" }).check();
   await page.locator("#idNumber").fill("19900101000000000001");
+  await page.locator("#idDocument").setInputFiles({ name: "nida.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% SYNTHETIC ID DOCUMENT - NOT A REAL ID\n%%EOF") });
   await page.locator("#region").fill("Dar es Salaam");
   await page.locator("#district").fill("Temeke");
   await page.locator("#ward").fill("Mbagala");
@@ -68,6 +69,7 @@ test("two stages: joining fee, approval, free dashboard, package (pay later, the
   await page.getByLabel(/^Msimbo wa tarakimu 6/).fill(code);
   await page.locator("form").getByRole("button", { name: "Thibitisha", exact: true }).click();
   await expect(page.getByText(/APP-2026-TEST0001/)).toBeVisible();
+  await expect(page.getByText("Nakala ya kitambulisho imepakiwa.")).toBeVisible();
 
   // 3. Stage 1: the joining fee. Shown, never typed; a receipt is not a payment until staff verify it.
   await signIn(page, EMAIL);

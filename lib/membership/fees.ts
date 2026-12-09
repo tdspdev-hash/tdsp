@@ -16,3 +16,14 @@ export const tsh = (n: number) => `TSh ${n.toLocaleString("en-US")}`;
 
 /** Joining fee shown to people who have not signed in yet. The database fee table (migration 0023) is the authority; change both together. */
 export const JOINING_FEE_TZS = 10_000;
+
+/**
+ * Package amounts shown on the join page, before anyone has signed in (the database cannot be read then). The database
+ * fee table (migration 0023) is the authority; change both together. Confirmed by Ecky on 9 Dec 2026; TDSP's written
+ * approval of the fee table is still outstanding (doc 14).
+ */
+export const PACKAGE_FEES_TZS = {
+  kawaida: { yearly: 20_000, monthly: 2_000 },
+  hai: { yearly: 50_000, monthly: 5_000 },
+  premium: { yearly: 100_000, monthly: 10_000 },
+} as const;
