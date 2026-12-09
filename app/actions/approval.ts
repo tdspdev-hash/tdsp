@@ -1,6 +1,7 @@
 "use server";
 
 import { getCurrentUser } from "@/lib/auth/server";
+import { defaultLocale } from "@/lib/i18n/config";
 import { approvalEmail } from "@/lib/mail/templates";
 import { sendMail, type MailResult } from "@/lib/mail/send";
 import { approvalPdf } from "@/lib/pdf/approval";
@@ -22,10 +23,10 @@ export async function sendApprovalNotice(applicationId: string): Promise<MailRes
   if (!membership.data || !application.data?.email) return "failed";
 
   const facts = { name: application.data.full_name, memberNumber: membership.data.member_number, approvedAt: membership.data.approved_at };
-  // Kiswahili: the platform default; the applicant's language is not recorded.
+  // The applicant's language is not recorded, so the platform default is used.
   return sendMail({
     to: application.data.email,
-    ...approvalEmail("sw", facts),
-    attachments: [{ filename: "uthibitisho-wa-uanachama.pdf", content: approvalPdf("sw", facts).toString("base64"), contentType: "application/pdf" }],
+    ...approvalEmail(defaultLocale, facts),
+    attachments: [{ filename: "tdsp-membership-confirmation.pdf", content: approvalPdf(defaultLocale, facts).toString("base64"), contentType: "application/pdf" }],
   });
 }
