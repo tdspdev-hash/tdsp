@@ -7,7 +7,7 @@ async function signIn(page: Page, email: string) {
   await page.locator("#email").fill(email);
   await page.locator("#password").fill("synthetic-pass-1");
   await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
-  await page.waitForURL(/\/sw\/(member\/dashboard|akaunti)/);
+  await page.waitForURL(/\/sw\/(member\/dashboard|akaunti|staff)/);
 }
 const n = (info: TestInfo) => ({ phone: 1, tablet: 2, desktop: 3 })[info.project.name as "phone"];
 const person = (id: number) => `00000000-0000-4000-8000-0000000b${String(id).padStart(4, "0")}`;

@@ -8,7 +8,7 @@ async function signIn(page: Page, email: string) {
   await page.locator("#email").fill(email);
   await page.locator("#password").fill("synthetic-pass-1");
   await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
-  await page.waitForURL(/\/sw\/(member\/dashboard|akaunti)/);
+  await page.waitForURL(/\/sw\/(member\/dashboard|akaunti|staff)/);
 }
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 const SAMPLE = Buffer.from("%PDF-1.4\n% SAMPLE - TEST RECEIPT - NOT A REAL PAYMENT\n%%EOF");
