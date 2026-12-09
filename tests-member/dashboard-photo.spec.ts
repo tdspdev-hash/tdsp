@@ -10,7 +10,7 @@ async function signIn(page: Page, email: string) {
   await page.locator("#email").fill(email);
   await page.locator("#password").fill("Password-123");
   await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
-  await page.waitForURL(/\/sw\/(akaunti|member)/);
+  await page.waitForURL(/\/sw\/(akaunti|member|staff)/);
 }
 
 // One shared stand-in server: each project uses its own accounts so uploads do not collide.

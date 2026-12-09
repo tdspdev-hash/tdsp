@@ -268,3 +268,24 @@ export async function signOutMember(): Promise<AuthResult> {
     return { status: "error" };
   }
 }
+
+/**
+ * Where a person who just signed in should land: the staff area for staff and administrators whose email is verified
+ * (the database only honours a staff role after that), otherwise the account page. Only chooses a page; the staff pages
+ * and the database still refuse anyone who is not allowed.
+ */
+export async function isStaffAccount(): Promise<boolean> {
+  if (!getSupabaseEnv()) return false;
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return false;
+    const [roles, profile] = await Promise.all([
+      supabase.from("user_roles").select("role").eq("user_id", data.user.id),
+      supabase.from("profiles").select("email_verified_at").eq("id", data.user.id).maybeSingle(),
+    ]);
+    return !roles.error && (roles.data?.length ?? 0) > 0 && !profile.error && !!profile.data?.email_verified_at;
+  } catch {
+    return false;
+  }
+}
