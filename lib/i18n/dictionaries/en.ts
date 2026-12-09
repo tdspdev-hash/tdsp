@@ -1090,6 +1090,7 @@ export const en: Dictionary = {
         title: "Payment and Receipt",
         instructions: "Pay the amount shown, then upload your receipt here. A TDSP administrator will verify it. Until it is verified, the payment is not counted as received.",
         statusLabel: "Receipt status",
+        payTo: { title: "Where to pay", notConfigured: "Payment details have not been set up yet. Please contact TDSP for the official payment details before you pay.", bankName: "Bank", accountName: "Account name", accountNumber: "Account number", mobileNetwork: "Mobile money network", mobileNumber: "Mobile money number", mobileName: "Registered name" },
         status: { submitted: "Sent, waiting to be checked", verified: "Payment confirmed", rejected: "Receipt rejected" },
         reference: "Transaction reference",
         amount: "Amount (TSh)",
@@ -1133,6 +1134,8 @@ export const en: Dictionary = {
         perMonth: "per month",
         perYear: "per year",
         monthlyNote: "Paying monthly, you pay {total} by the end of the year, {extra} more. Paying the whole year at once is cheaper.",
+        benefitsProvisional: "Provisional benefits",
+        benefitsFinalising: "Benefits are being finalised by TDSP.",
         benefitsNote: "The benefits of each package are waiting for TDSP's confirmation; nothing is promised here.",
         choose: "Choose",
         confirmTitle: "Your selected package",
@@ -1332,6 +1335,8 @@ export const en: Dictionary = {
       consent:
         "I confirm that the information I have provided is true. I understand it will be used for membership and application assessment, and that TDSP will store it securely and make it available only to authorised people.",
     },
+    termsLead: "I accept the",
+    termsAnd: "and I acknowledge the",
     placeholders: {
       fullName: "Your full name",
       email: "Enter your email address",
@@ -1468,6 +1473,7 @@ export const en: Dictionary = {
       passwordMismatch: "The passwords do not match.",
       adultRequired: "You must be 18 or over to register.",
       consentRequired: "You must accept this declaration to continue.",
+      termsRequired: "You must accept the Terms and Conditions and acknowledge the Privacy Policy to continue.",
       genderRequired: "Please select your gender.",
       applicantTypeRequired: "Please select an applicant type.",
       applicantTypeOtherRequired: "Please describe your activity.",
@@ -1626,5 +1632,7 @@ export const en: Dictionary = {
   footer: {
     linksLabel: "Footer links",
     rights: "All rights reserved.",
+    privacy: "Privacy Policy",
+    terms: "Terms and Conditions",
   },
 };

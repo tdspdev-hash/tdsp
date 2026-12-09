@@ -268,6 +268,7 @@ test("join: the account is created with the applicant's answers, nobody is told 
   await next();
   await next(); // fees step is informational
   await page.getByRole("checkbox", { name: /Nathibitisha kuwa taarifa/ }).check();
+  await page.getByRole("checkbox", { name: /Ninakubali/ }).check();
   await page.locator("form").getByRole("button", { name: "Tuma Ombi la Uanachama" }).dblclick(); // a double click must not sign up twice
   // The account exists but nothing is claimed yet: the person is asked for the emailed 6-digit code.
   await expect(page.getByRole("heading", { name: "Thibitisha barua pepe yako" })).toBeVisible();

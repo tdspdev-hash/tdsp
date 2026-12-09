@@ -2,6 +2,7 @@ import Link from "next/link";
 import { localizedSlug, type Locale } from "@/lib/i18n/config";
 import { accountPath, contactPath, newsPath } from "@/lib/navigation";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
+import { legalPath } from "@/lib/legal";
 import styles from "./SiteFooter.module.css";
 
 export function SiteFooter({
@@ -35,6 +36,8 @@ export function SiteFooter({
         </nav>
         <p className={styles.small}>
           {dict.meta.orgName} &middot; &copy; {dict.footer.rights}
+          {" "}&middot; <Link href={legalPath(lang, "privacy")}>{dict.footer.privacy}</Link>
+          {" "}&middot; <Link href={legalPath(lang, "terms")}>{dict.footer.terms}</Link>
         </p>
       </div>
     </footer>

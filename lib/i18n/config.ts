@@ -30,6 +30,8 @@ export const pageSlugs = {
   jobs: { sw: "ajira", en: "jobs" },
   employers: { sw: "waajiri", en: "employers" },
   more: { sw: "zaidi", en: "more" },
+  privacy: { sw: "sera-ya-faragha", en: "privacy-policy" },
+  terms: { sw: "masharti-na-vigezo", en: "terms-and-conditions" },
 } as const;
 
 export function localizedSlug(key: keyof typeof pageSlugs, locale: Locale): string {
