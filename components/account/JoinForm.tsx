@@ -36,7 +36,7 @@ const STEP_FIELDS: Record<number, FieldPath<RegisterValues>[]> = {
   4: ["membershipCategory"],
   5: [],
 };
-const DEFAULTS: RegisterValues = { fullName: "", dateOfBirth: "", idType: "", idNumber: "", photo: null, gender: "", phone: "", email: "", region: "", district: "", ward: "", village: "", applicantType: "", applicantTypeOther: "", occupation: "", membershipCategory: "", password: "", confirmPassword: "", adult: false, consent: false };
+const DEFAULTS: RegisterValues = { fullName: "", dateOfBirth: "", idType: "", idNumber: "", photo: null, gender: "", phone: "", email: "", region: "", district: "", ward: "", village: "", applicantType: "", applicantTypeOther: "", occupation: "", membershipCategory: "", password: "", confirmPassword: "", adult: false, consent: false, terms: false };
 
 /** The first step that holds a failed field (the review step owns the declaration). */
 function firstStepWithError(errors: FieldErrors<RegisterValues>) {
@@ -167,7 +167,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
         {pane(3, <WorkStep dict={dict} />)}
         {pane(4, <CategoryStep lang={lang} dict={dict} />)}
         {pane(5, <FeesStep lang={lang} dict={dict} />)}
-        {pane(6, <ReviewStep dict={dict} onEdit={setStep} />)}
+        {pane(6, <ReviewStep lang={lang} dict={dict} onEdit={setStep} />)}
 
         {feedback && <Alert kind="error">{feedback}</Alert>}
 

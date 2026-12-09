@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardList, FileText, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, ClipboardList, FileText, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -18,6 +18,7 @@ export const STAFF_SECTIONS = [
   { key: "agents", slug: "agents", Icon: UsersRound, ready: true, permission: "agents.manage" },
   { key: "reports", slug: "reports", Icon: BarChart3, ready: true, permission: "reports.export" },
   { key: "audit", slug: "audit", Icon: ScrollText, ready: true, permission: null },
+  { key: "monitoring", slug: "monitoring", Icon: Activity, ready: true, permission: null },
   { key: "settings", slug: "settings", Icon: Settings, ready: true, permission: null },
 ] as const satisfies readonly { key: string; slug: string; Icon: LucideIcon; ready: boolean; permission: string | null }[];
 

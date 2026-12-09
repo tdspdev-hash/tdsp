@@ -80,7 +80,7 @@ export default async function MembershipPage({ params }: Props) {
                   <p role="status" data-testid="grace-line"><strong>{f.graceLine.replace("{date}", shortDate(lang, membership.validUntil)).replace("{until}", shortDate(lang, membership.graceUntil))}</strong></p>
                 )}
                 <h3>{f.renewHint}</h3>
-                <PackageSection userId={user.id} fees={b.fees} selection={b.selection} payment={b.payment} reviewing={reviewing} lapsed={false} dict={{ free: f, payment: mem.payment, categories: d.categories }} />
+                <PackageSection lang={lang} userId={user.id} fees={b.fees} selection={b.selection} payment={b.payment} reviewing={reviewing} lapsed={false} dict={{ free: f, payment: mem.payment, categories: d.categories }} />
                 {b.history.length > 0 && (
                   <ul>
                     {b.history.map((x, i) => <li key={i}>{tsh(x.amount)}: {x.joining > 0 ? mem.payment.forJoining : `${mem.payment.forPackage}${x.category ? ` ${f.cats[x.category]}` : ""}`}, {x.paidOn}, {mem.payment.status[x.status]}</li>)}

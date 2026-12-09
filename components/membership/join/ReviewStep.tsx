@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Pencil, User } from "lucide-react";
+import type { Locale } from "@/lib/i18n/config";
+import { legalPath } from "@/lib/legal";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { maskIdNumber } from "@/lib/membership/identification";
@@ -14,7 +16,7 @@ import styles from "./Join.module.css";
 import { InfoNotice } from "./InfoNotice";
 import { PendingChip } from "./StatusChip";
 
-type Props = { dict: Pick<Dictionary, "join" | "form">; onEdit: (step: number) => void };
+type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form">; onEdit: (step: number) => void };
 
 function Section({ title, editLabel, onEdit, children }: { title: string; editLabel: string; onEdit?: () => void; children: ReactNode }) {
   return (
@@ -29,7 +31,7 @@ function Section({ title, editLabel, onEdit, children }: { title: string; editLa
 }
 
 /** Step 6: summary with edit links, the existing truthfulness declaration, and the "not a member yet" notice. */
-export function ReviewStep({ dict: { join }, onEdit }: Props) {
+export function ReviewStep({ lang, dict: { join }, onEdit }: Props) {
   const { register, control, formState: { errors } } = useFormContext<RegisterValues>();
   const v = useWatch({ control });
   const r = join.review;
@@ -85,6 +87,15 @@ export function ReviewStep({ dict: { join }, onEdit }: Props) {
           <span>{join.fields.consent}</span>
         </label>
         {errors.consent && <p id="consent-error" role="alert" className={lg.error}>{errors.consent.message}</p>}
+      </div>
+      <div className={ui.field}>
+        <label className={ui.choice}>
+          <input type="checkbox" aria-invalid={errors.terms ? "true" : undefined} aria-describedby={errors.terms ? "terms-error" : undefined} {...register("terms")} />
+          <span>
+            {join.termsLead} <a href={legalPath(lang, "terms")} target="_blank" rel="noopener">{lang === "sw" ? "Masharti na Vigezo" : "Terms and Conditions"}</a> {join.termsAnd} <a href={legalPath(lang, "privacy")} target="_blank" rel="noopener">{lang === "sw" ? "Sera ya Faragha" : "Privacy Policy"}</a>.
+          </span>
+        </label>
+        {errors.terms && <p id="terms-error" role="alert" className={lg.error}>{errors.terms.message}</p>}
       </div>
       <p className={styles.tdspSide}>{r.tdspSections}</p>
       <InfoNotice tone="safe">{join.stepNote}</InfoNotice>

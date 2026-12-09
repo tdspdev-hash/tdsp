@@ -151,3 +151,23 @@ export const listBuyerRequirements = cache(async (): Promise<StaffList<StaffNeed
   const people = await contactsFor([...new Set(rows.map((r) => String(r.buyer_id)))]);
   return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), buyerId: String(r.buyer_id), buyer: people.get(String(r.buyer_id))?.name || "-", phone: people.get(String(r.buyer_id))?.phone ?? "", product: s(r.product) ?? "", quantity: s(r.quantity_note), neededBy: s(r.needed_by), status: s(r.status) ?? "", createdAt: s(r.created_at) ?? "" })) };
 });
+
+export type MonitoringSummary = {
+  checkedAt: string; pendingRegistrations: number; joiningReceiptsWaiting: number; packagePaymentsWaiting: number; rejectedPayments7d: number;
+  membersTotal: number; membersWithPackage: number; membersInGrace: number; membersBasicAccess: number; adminActions7d: number;
+  recentActions: { at: string; action: string; entity: string }[];
+};
+/** Admin only (the database function refuses everyone else). "unavailable" also covers a database where migration 0025 is not applied. */
+export const getMonitoringSummary = cache(async (): Promise<{ kind: "ok"; data: MonitoringSummary } | { kind: "forbidden" } | { kind: "unavailable" }> => {
+  const { data, error } = await (await createClient()).rpc("admin_monitoring_summary" as never);
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : { kind: "unavailable" };
+  const r = data as Record<string, unknown>;
+  const n = (k: string) => (typeof r[k] === "number" ? (r[k] as number) : 0);
+  const acts = Array.isArray(r.recent_actions) ? (r.recent_actions as Record<string, unknown>[]) : [];
+  return { kind: "ok", data: {
+    checkedAt: String(r.checked_at ?? ""), pendingRegistrations: n("pending_registrations"), joiningReceiptsWaiting: n("joining_receipts_waiting"),
+    packagePaymentsWaiting: n("package_payments_waiting"), rejectedPayments7d: n("rejected_payments_7d"), membersTotal: n("members_total"),
+    membersWithPackage: n("members_with_package"), membersInGrace: n("members_in_grace"), membersBasicAccess: n("members_basic_access"),
+    adminActions7d: n("admin_actions_7d"), recentActions: acts.map((a) => ({ at: String(a.at ?? ""), action: String(a.action ?? ""), entity: String(a.entity ?? "") })),
+  } };
+});

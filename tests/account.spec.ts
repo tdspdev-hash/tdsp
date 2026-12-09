@@ -112,7 +112,7 @@ test.describe("navigation audit corrections", () => {
   test("footer reaches the main sections and the Document Centre in both languages (last link is labelled Akaunti / Account)", async ({ page }) => {
     for (const [p, hrefs] of [["/sw", ["/sw/about", "/sw/masoko", "/sw/uanachama", "/sw/miradi-na-andiko", "/sw/kituo-cha-nyaraka", "/sw/habari-na-fursa", "/sw/mawasiliano", "/sw/akaunti"]], ["/en", ["/en/about", "/en/markets", "/en/membership", "/en/projects-and-proposals", "/en/document-centre", "/en/news-and-opportunities", "/en/contact", "/en/account"]]] as const) {
       await page.goto(p);
-      const links = page.getByRole("contentinfo").getByRole("link");
+      const links = page.getByRole("contentinfo").getByRole("navigation").getByRole("link"); // the Privacy and Terms links sit in the small print, outside this list
       expect(await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")))).toEqual(hrefs);
       await expect(links.last()).toHaveText(p === "/sw" ? "Akaunti" : "Account");
     }

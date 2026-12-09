@@ -5,7 +5,7 @@ export const staffEn: Dictionary["staff"] = {
   title: "TDSP Administration",
   roleLabel: "Staff",
   navLabel: "Administration menu",
-  nav: { dashboard: "Overview", membership: "Membership", payments: "Payments & Receipts", farmers: "Farmers & Groups", requests: "Service Requests", documents: "Documents", listings: "Market Listings", providers: "Service Providers", staff: "Staff & Permissions", agents: "Agents", reports: "Reports", audit: "Audit Logs", settings: "Settings" },
+  nav: { dashboard: "Overview", membership: "Membership", payments: "Payments & Receipts", farmers: "Farmers & Groups", requests: "Service Requests", documents: "Documents", listings: "Market Listings", providers: "Service Providers", staff: "Staff & Permissions", agents: "Agents", reports: "Reports", monitoring: "Monitoring", audit: "Audit Logs", settings: "Settings" },
   pending: {
     soon: "Not built yet",
     text: "This page is not built yet. No sample data is shown.",
@@ -55,6 +55,7 @@ export const staffEn: Dictionary["staff"] = {
       reports: "A period report from the database, downloadable as CSV.",
       agents: "Appoint agents and manage the people they registered.",
       audit: "A record of actions in the system. Read only; it cannot be changed.",
+      monitoring: "How the system is running and what is waiting for staff. Administrators only. Nothing secret is shown.",
       settings: "Organisation details and configuration status. Secrets are never shown.",
     },
     dash: {
@@ -227,6 +228,15 @@ export const staffEn: Dictionary["staff"] = {
       adminOnly: "Only administrators can read the audit log.",
       empty: "No entries yet.",
       latest: "The latest 200 entries.",
+    },
+    monitoring: {
+      adminOnly: "Only administrators can see monitoring.", healthTitle: "System health", app: "Application", running: "Running", environment: "Environment", version: "Version",
+      deployment: "Deployment", database: "Database", storage: "File storage", connected: "Connected", unavailable: "Unavailable", unknown: "Unknown",
+      notConfigured: "Not configured (not recorded yet)", emailFailures: "Failed emails", authErrors: "Sign-in errors", systemErrors: "System errors", uploadErrors: "Upload and storage errors",
+      backups: "Last backup", restoreTest: "Last restore test", summaryUnavailable: "The membership summary could not be loaded.", checkedAt: "Checked {time}",
+      pendingRegistrations: "Registrations waiting", joiningReceipts: "Joining-fee receipts to check", packagePayments: "Package payments to check", withPackage: "Members with a package",
+      inGrace: "Members in grace period", basicAccess: "Members on basic access", rejected7d: "Payments rejected (7 days)", actions7d: "Admin actions (7 days)",
+      recent: "Recent admin actions", noneYet: "No actions recorded yet.",
     },
     settings: {
       org: "Organisation",

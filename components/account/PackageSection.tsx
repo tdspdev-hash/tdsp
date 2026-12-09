@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { Locale } from "@/lib/i18n/config";
 import type { Fee, Plan } from "@/lib/membership/fees";
 import { monthlyTotals, packageFee, tsh } from "@/lib/membership/fees";
 import { MEMBERSHIP_CATEGORY_KEYS, type MembershipCategoryKey } from "@/lib/membership/categories";
 import type { OwnPayment } from "@/lib/data/payment";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
+import { PACKAGE_BENEFITS } from "@/lib/membership/benefits";
 import { selectPackage, type SelectError } from "@/lib/membership/payment";
 import { Alert } from "../forms/Alert";
 import { PaymentCard } from "./PaymentCard";
@@ -21,8 +23,8 @@ type Mode = "summary" | "pick" | "confirm" | "pay";
  * is only saved). Nothing is charged and nothing is activated here: a package starts only after staff verify a receipt.
  * Prices come from the database fee list passed in; no figure is written in this file.
  */
-export function PackageSection({ userId, fees, selection, payment, reviewing, lapsed, dict: m }: {
-  userId: string; fees: Fee[]; selection: { category: MembershipCategoryKey; plan: Plan } | null; payment: OwnPayment | null;
+export function PackageSection({ lang, userId, fees, selection, payment, reviewing, lapsed, dict: m }: {
+  lang: Locale; userId: string; fees: Fee[]; selection: { category: MembershipCategoryKey; plan: Plan } | null; payment: OwnPayment | null;
   reviewing: boolean; lapsed: boolean; dict: { free: Member["free"]; payment: Member["payment"]; categories: Record<MembershipCategoryKey, string> };
 }) {
   const f = m.free;
@@ -117,6 +119,10 @@ export function PackageSection({ userId, fees, selection, payment, reviewing, la
               <h3>{catName(c)}</h3>
               <p>{f.monthly}: <strong>{month === null ? "-" : tsh(month)}</strong></p>
               <p>{f.yearly}: <strong>{year === null ? "-" : tsh(year)}</strong></p>
+              <div data-testid="package-benefits">
+                <p><strong>{f.benefitsProvisional}</strong></p>
+                {PACKAGE_BENEFITS[c][lang].length === 0 ? <p>{f.benefitsFinalising}</p> : <ul>{PACKAGE_BENEFITS[c][lang].map((b) => <li key={b}>{b}</li>)}</ul>}
+              </div>
               <button type="button" className={lg.submit} disabled={(cycle === "monthly" ? month : year) === null} onClick={() => { setChosen(c); setMode("confirm"); }}>{f.choose} {catName(c)}</button>
             </article>
           );

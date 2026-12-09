@@ -41,7 +41,7 @@ export async function FreeDashboard({ lang, userId, membership, billing, dict }:
 
       <section className={styles.card} aria-labelledby="mb-package">
         <h2 id="mb-package"><Package size={26} aria-hidden="true" />{f.packagesTitle}</h2>
-        <PackageSection userId={userId} fees={billing.fees} selection={billing.selection} payment={billing.payment} reviewing={reviewing} lapsed={membership.lapsed}
+        <PackageSection lang={lang} userId={userId} fees={billing.fees} selection={billing.selection} payment={billing.payment} reviewing={reviewing} lapsed={membership.lapsed}
           dict={{ free: f, payment: m.payment, categories: dict.categories }} />
       </section>
 

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { OwnPayment } from "@/lib/data/payment";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
+import { getPaymentMethods } from "@/lib/membership/payment-details";
 import { tsh } from "@/lib/membership/fees";
 import { RECEIPT_MAX_BYTES, RECEIPT_TYPES, submitReceipt, type ReceiptError } from "@/lib/membership/payment";
 import { Alert } from "../forms/Alert";
@@ -20,6 +21,7 @@ export function PaymentCard({ userId, payment, open, amountDue, forLabel, dict: 
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReceiptError | null>(null);
+  const methods = getPaymentMethods();
   const canSend = open && amountDue !== null && (!payment || payment.status === "rejected" || payment.status === "verified");
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -59,6 +61,18 @@ export function PaymentCard({ userId, payment, open, amountDue, forLabel, dict: 
       {canSend && (
         <form onSubmit={onSubmit} noValidate className={styles.receiptForm}>
           <p>{d.instructions}</p>
+          <section aria-label={d.payTo.title} data-testid="payment-details">
+            <h4>{d.payTo.title}</h4>
+            {methods.length === 0 ? (
+              <p role="status" data-testid="payment-details-missing">{d.payTo.notConfigured}</p>
+            ) : (
+              methods.map((m) => (
+                <dl key={m.kind} className={styles.facts}>
+                  {m.rows.map((r) => (<span key={r.key} style={{ display: "contents" }}><dt>{d.payTo[r.key]}</dt><dd>{r.value}</dd></span>))}
+                </dl>
+              ))
+            )}
+          </section>
           <dl className={styles.facts}>
             <dt>{d.amountDue}</dt>
             <dd><strong data-testid="amount-due">{tsh(amountDue)}</strong> ({forLabel})</dd>
