@@ -1,3 +1,4 @@
+import { siteConfig } from "@/lib/site-config";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PublicBottomNav } from "@/components/PublicBottomNav";
@@ -26,13 +27,20 @@ export async function generateMetadata({
   if (!isLocale(lang)) return {};
   const dict = getDictionary(lang);
   return {
+    metadataBase: new URL(siteConfig.url),
     title: {
       default: dict.meta.siteName,
       template: `%s | ${dict.meta.siteName}`,
     },
     description: dict.meta.description,
     // Link previews; page titles and descriptions are filled in by Next.js.
-    openGraph: { type: "website", siteName: dict.meta.siteName, locale: lang === "sw" ? "sw_TZ" : "en_GB" },
+    openGraph: {
+      type: "website",
+      siteName: dict.meta.siteName,
+      locale: lang === "sw" ? "sw_TZ" : "en_GB",
+      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: dict.meta.siteName }],
+    },
+    twitter: { card: "summary_large_image", images: ["/og-image.png"] },
     // Preview deployments stay out of search engines (see lib/preview.ts).
     ...(isPreview ? { robots: { index: false, follow: false } } : {}),
   };

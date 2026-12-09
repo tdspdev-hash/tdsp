@@ -13,6 +13,9 @@ export const siteConfig = {
   ],
   email: "tdsphq@gmail.com",
 
+  /** Public address of the site (bought by Ecky, 8 Dec 2026). Link previews need full URLs; www is the main host. */
+  url: "https://www.tdspafrica.org",
+
   /**
    * Impact figures for the statistics strip. The mockups show 10,000+ / 350+ /
    * 25+ / 9, but those numbers are NOT confirmed by TDSP, so they are not used.
