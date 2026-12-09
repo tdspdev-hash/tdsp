@@ -22,7 +22,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createRegisterSchema, type RegisterValues } from "@/lib/validation/auth";
 import { uploadPersonPhoto } from "./upload";
 
-const EMPTY: RegisterValues = { fullName: "", dateOfBirth: "", idType: "", idNumber: "", photo: null, gender: "", phone: "", email: "", region: "", district: "", ward: "", village: "", applicantType: "", applicantTypeOther: "", occupation: "", membershipCategory: "", password: "", confirmPassword: "", adult: false, consent: false };
+const EMPTY: RegisterValues = { fullName: "", dateOfBirth: "", idType: "", idNumber: "", photo: null, gender: "", phone: "", email: "", region: "", district: "", ward: "", village: "", applicantType: "", applicantTypeOther: "", occupation: "", membershipCategory: "", password: "", confirmPassword: "", adult: false, consent: false, terms: false };
 
 type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form" | "agent"> };
 

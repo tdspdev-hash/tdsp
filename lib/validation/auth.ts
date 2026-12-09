@@ -89,6 +89,8 @@ export function createRegisterSchema(e: Dictionary["join"]["errors"], { assisted
       confirmPassword: z.string(),
       adult: z.boolean().refine((v) => v === true, e.adultRequired),
       consent: z.boolean().refine((v) => v === true, e.consentRequired),
+      /** Terms and Privacy acceptance (self-registration only; an agent records the person's own consent separately). */
+      terms: z.boolean().refine((v) => assisted || v === true, e.termsRequired),
     })
     .refine((v) => v.password === v.confirmPassword, {
       path: ["confirmPassword"],

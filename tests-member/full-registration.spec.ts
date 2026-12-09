@@ -58,6 +58,7 @@ test("two stages: joining fee, approval, free dashboard, package (pay later, the
   await next();
   await next();
   await page.getByRole("checkbox", { name: /Nathibitisha kuwa taarifa/ }).check();
+  await page.getByRole("checkbox", { name: /Ninakubali/ }).check();
   await page.locator("form").getByRole("button", { name: "Tuma Ombi la Uanachama" }).click();
 
   // 2. Email code (the test sink stands in for the mailbox).

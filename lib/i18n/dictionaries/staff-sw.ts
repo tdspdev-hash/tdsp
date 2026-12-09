@@ -3,7 +3,7 @@ export const staffSw = {
   title: "Usimamizi wa TDSP",
   roleLabel: "Mfanyakazi",
   navLabel: "Menyu ya usimamizi",
-  nav: { dashboard: "Muhtasari", membership: "Uanachama", payments: "Malipo na Risiti", farmers: "Wakulima na Vikundi", requests: "Maombi ya Huduma", documents: "Nyaraka", listings: "Matangazo ya Soko", providers: "Watoa Huduma", staff: "Wafanyakazi na Ruhusa", agents: "Mawakala", reports: "Ripoti", audit: "Kumbukumbu za Ukaguzi", settings: "Mipangilio" },
+  nav: { dashboard: "Muhtasari", membership: "Uanachama", payments: "Malipo na Risiti", farmers: "Wakulima na Vikundi", requests: "Maombi ya Huduma", documents: "Nyaraka", listings: "Matangazo ya Soko", providers: "Watoa Huduma", staff: "Wafanyakazi na Ruhusa", agents: "Mawakala", reports: "Ripoti", monitoring: "Ufuatiliaji", audit: "Kumbukumbu za Ukaguzi", settings: "Mipangilio" },
   pending: {
     soon: "Bado haijakamilika",
     text: "Ukurasa huu haujajengwa bado. Hakuna data ya mfano inayoonyeshwa.",
@@ -53,6 +53,7 @@ export const staffSw = {
       reports: "Ripoti ya kipindi kutoka kwenye hifadhidata, unaweza kupakua CSV.",
       agents: "Teua mawakala na usimamie watu waliowasajili.",
       audit: "Kumbukumbu za hatua za mfumo. Ni za kusoma tu, haziwezi kubadilishwa.",
+      monitoring: "Mfumo unavyofanya kazi na kinachosubiri watumishi. Wasimamizi pekee. Hakuna siri inayoonyeshwa.",
       settings: "Taarifa za shirika na hali ya mipangilio. Siri hazionyeshwi.",
     },
     dash: {
@@ -225,6 +226,15 @@ export const staffSw = {
       adminOnly: "Wasimamizi pekee wanaweza kusoma kumbukumbu za ukaguzi.",
       empty: "Hakuna kumbukumbu bado.",
       latest: "Rekodi 200 za karibuni.",
+    },
+    monitoring: {
+      adminOnly: "Wasimamizi pekee wanaweza kuona ufuatiliaji.", healthTitle: "Afya ya mfumo", app: "Programu", running: "Inafanya kazi", environment: "Mazingira", version: "Toleo",
+      deployment: "Usambazaji", database: "Hifadhidata", storage: "Hifadhi ya mafaili", connected: "Imeunganishwa", unavailable: "Haipatikani", unknown: "Haijulikani",
+      notConfigured: "Haijawekwa (bado haikusanywi)", emailFailures: "Barua pepe zilizoshindwa", authErrors: "Hitilafu za kuingia", systemErrors: "Hitilafu za mfumo", uploadErrors: "Hitilafu za kupakia na hifadhi",
+      backups: "Nakala ya mwisho ya akiba", restoreTest: "Jaribio la mwisho la kurejesha", summaryUnavailable: "Muhtasari wa uanachama haukuweza kupakiwa.", checkedAt: "Imekaguliwa {time}",
+      pendingRegistrations: "Usajili unaosubiri", joiningReceipts: "Risiti za ada ya kujiunga za kuhakiki", packagePayments: "Malipo ya vifurushi ya kuhakiki", withPackage: "Wanachama wenye kifurushi",
+      inGrace: "Wanachama kwenye kipindi cha neema", basicAccess: "Wanachama wenye ufikiaji wa msingi", rejected7d: "Malipo yaliyokataliwa (siku 7)", actions7d: "Hatua za wasimamizi (siku 7)",
+      recent: "Hatua za hivi karibuni za wasimamizi", noneYet: "Hakuna hatua zilizorekodiwa bado.",
     },
     settings: {
       org: "Shirika",

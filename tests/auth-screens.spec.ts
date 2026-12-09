@@ -224,7 +224,7 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await expect(page.locator("#join-benefits")).toHaveText("Faida za Uanachama");
     await expect(page.locator("section[aria-labelledby='join-benefits'] h3")).toHaveText(["Mtandao wa Wakulima", "Taarifa na Mafunzo", "Maombi ya Huduma", "Huduma na Fursa"]);
     await expect(page.getByText("+255", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/Sheria na Masharti|Sera ya Faragha/)).toHaveCount(0);
+    await expect(page.locator("form > div:not([hidden])").getByText(/Sheria na Masharti/)).toHaveCount(0); // the review step (hidden now) links the Terms and Privacy pages
     await expect(page.locator("form > div:not([hidden])").getByText(/TSh|TZS|10,000/)).toHaveCount(0); // amounts belong to the fees step only
   });
 
@@ -401,6 +401,7 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await form(page).getByRole("button", { name: T.en.submit }).click();
     await expect(page.getByText("You must accept this declaration to continue.")).toBeVisible();
     await page.getByRole("checkbox", { name: /I confirm that the information/ }).check();
+    await page.getByRole("checkbox", { name: /I accept the/ }).check();
     await form(page).getByRole("button", { name: T.en.submit }).click();
     await expect(page.getByRole("alert").filter({ hasText: "not connected yet" })).toBeVisible();
     await expect(page.getByText(/account has been created|Akaunti yako imefunguliwa|application has been submitted/i)).toHaveCount(0);

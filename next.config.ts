@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   // Lets the Supabase test config build into its own folder (NEXT_DIST_DIR); default unchanged.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
-  // Basic browser protections on every response. A script policy (CSP) needs per-request nonces and is not set yet.
+  // Basic browser protections on every response. The Content-Security-Policy is set per request in proxy.ts (lib/csp.ts).
   async headers() {
     return [
       {

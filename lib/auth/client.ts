@@ -11,6 +11,7 @@
  * treated as approved membership; membership status is checked on the server
  * and enforced by RLS (a later stage, pending the approved migration).
  */
+import { LEGAL_VERSION } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { Locale } from "@/lib/i18n/config";
@@ -55,6 +56,8 @@ export async function registerMember(values: RegisterValues, lang: Locale): Prom
           gender: values.gender || null,
           phone: toTzPhone(values.phone),
           adult: values.adult,
+          // Which Terms and Privacy Policy text the person accepted (a record only; user metadata is never trusted for access).
+          accepted_legal_version: values.terms ? LEGAL_VERSION : null,
           region: values.region,
           district: values.district,
           ward: values.ward,

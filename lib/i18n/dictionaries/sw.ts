@@ -1100,6 +1100,7 @@ export const sw = {
         title: "Malipo na Risiti",
         instructions: "Lipa kiasi kilichoonyeshwa, kisha pakia risiti yako hapa. Msimamizi wa TDSP ataithibitisha. Hadi atakapothibitisha, malipo hayahesabiwi kuwa yamepokelewa.",
         statusLabel: "Hali ya risiti",
+        payTo: { title: "Mahali pa kulipa", notConfigured: "Taarifa za malipo bado hazijawekwa. Tafadhali wasiliana na TDSP kupata taarifa rasmi za malipo kabla ya kulipa.", bankName: "Benki", accountName: "Jina la akaunti", accountNumber: "Namba ya akaunti", mobileNetwork: "Mtandao wa pesa mtandaoni", mobileNumber: "Namba ya pesa mtandaoni", mobileName: "Jina lililosajiliwa" },
         status: { submitted: "Imetumwa, inasubiri uhakiki", verified: "Malipo yamethibitishwa", rejected: "Risiti imekataliwa" },
         reference: "Namba ya muamala",
         amount: "Kiasi (TSh)",
@@ -1143,6 +1144,8 @@ export const sw = {
         perMonth: "kwa mwezi",
         perYear: "kwa mwaka",
         monthlyNote: "Ukilipa kila mwezi utalipa {total} kwa mwaka, zaidi ya {extra}. Kulipa mwaka mzima kwa mara moja ni nafuu zaidi.",
+        benefitsProvisional: "Faida za muda",
+        benefitsFinalising: "Faida zinakamilishwa na TDSP.",
         benefitsNote: "Faida za kila kifurushi zinasubiri uthibitisho wa TDSP; hakuna kinachoahidiwa hapa.",
         choose: "Chagua",
         confirmTitle: "Kifurushi ulichochagua",
@@ -1342,6 +1345,8 @@ export const sw = {
       consent:
         "Nathibitisha kuwa taarifa nilizotoa ni za kweli. Naelewa kuwa taarifa hizi zitatumika kwa madhumuni ya uanachama na tathmini ya ombi, na TDSP itazihifadhi kwa usalama na kuzifikia kwa watu walioidhinishwa tu.",
     },
+    termsLead: "Ninakubali",
+    termsAnd: "na ninakiri",
     placeholders: {
       fullName: "Majina yako yote",
       email: "Ingiza barua pepe yako",
@@ -1478,6 +1483,7 @@ export const sw = {
       passwordMismatch: "Manenosiri hayafanani.",
       adultRequired: "Lazima uwe na umri wa miaka 18 au zaidi ili kujisajili.",
       consentRequired: "Lazima ukubali tamko hili ili kuendelea.",
+      termsRequired: "Lazima ukubali Masharti na Vigezo na kukiri Sera ya Faragha ili kuendelea.",
       genderRequired: "Tafadhali chagua jinsia.",
       applicantTypeRequired: "Tafadhali chagua aina ya mwombaji.",
       applicantTypeOtherRequired: "Tafadhali taja shughuli yako.",
@@ -1638,6 +1644,8 @@ export const sw = {
   footer: {
     linksLabel: "Viungo vya chini",
     rights: "Haki zote zimehifadhiwa.",
+    privacy: "Sera ya Faragha",
+    terms: "Masharti na Vigezo",
   },
 } as const satisfies Record<string, unknown>;
 

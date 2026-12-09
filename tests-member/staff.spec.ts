@@ -23,15 +23,15 @@ test("a member and a visitor never see the staff area", async ({ page }) => {
   expect((await page.goto("/sw/staff/membership"))?.status()).toBe(404);
 });
 
-test("staff: thirteen sections in the agreed order, each a real page with a title; unknown address is a 404", async ({ page }) => {
+test("staff: fourteen sections in the agreed order, each a real page with a title; unknown address is a 404", async ({ page }) => {
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff");
   await expect(page).toHaveURL(/\/sw\/staff\/dashboard$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashibodi ya Usimamizi");
   await expect(page.locator("#member-sidebar")).not.toContainText("Mwanachama"); // staff are not labelled as members
   const names = await page.locator("#member-sidebar nav a").allTextContents(); // the drawer is closed on phone and tablet
-  expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Malipo na Risiti", "Wakulima na Vikundi", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Wafanyakazi na Ruhusa", "Mawakala", "Ripoti", "Kumbukumbu za Ukaguzi", "Mipangilio"]);
-  for (const slug of ["membership", "payments", "farmers", "requests", "documents", "listings", "providers", "staff", "agents", "reports", "audit", "settings"]) {
+  expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Malipo na Risiti", "Wakulima na Vikundi", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Wafanyakazi na Ruhusa", "Mawakala", "Ripoti", "Kumbukumbu za Ukaguzi", "Ufuatiliaji", "Mipangilio"]);
+  for (const slug of ["membership", "payments", "farmers", "requests", "documents", "listings", "providers", "staff", "agents", "reports", "audit", "monitoring", "settings"]) {
     await page.goto(`/sw/staff/${slug}`);
     await expect(page.getByRole("heading", { level: 1 }), slug).toBeVisible();
     expect(await noOverflow(page), slug).toBe(true);
