@@ -304,6 +304,7 @@ export const staffSw = {
     decisions: { approved: "Idhinisha", needs_correction: "Rudisha kwa marekebisho", rejected: "Kataa" },
     categoryLabel: "Aina ya uanachama",
     keepRequested: "Kama ilivyoombwa",
+    categoryHint: "Kifurushi hakiwekwi hapa. Mwanachama anapata kifurushi tu malipo yake ya kifurushi yatakapothibitishwa; kuidhinisha baada ya ada ya kujiunga kunatoa mwanachama aliyesajiliwa asiye na kifurushi.",
     noteLabel: "Maelezo (yanahitajika kwa kurudisha au kukataa)",
     reasonLabel: "Sababu (inahitajika)",
     emailSent: "Barua pepe ya idhini imetumwa.",

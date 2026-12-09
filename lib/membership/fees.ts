@@ -13,3 +13,6 @@ export function monthlyTotals(fees: Fee[], category: MembershipCategoryKey): { t
   return m === null || y === null ? null : { total: m * 12, extra: m * 12 - y };
 }
 export const tsh = (n: number) => `TSh ${n.toLocaleString("en-US")}`;
+
+/** Joining fee shown to people who have not signed in yet. The database fee table (migration 0023) is the authority; change both together. */
+export const JOINING_FEE_TZS = 10_000;

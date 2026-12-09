@@ -306,6 +306,7 @@ export const staffEn: Dictionary["staff"] = {
     decisions: { approved: "Approve", needs_correction: "Send back for correction", rejected: "Reject" },
     categoryLabel: "Membership category",
     keepRequested: "As requested",
+    categoryHint: "The package is not set here. A member gets a package only when their own package payment is verified, so approving after the joining fee gives a registered member with no package.",
     noteLabel: "Note (required to send back or reject)",
     reasonLabel: "Reason (required)",
     emailSent: "The approval email was sent.",
