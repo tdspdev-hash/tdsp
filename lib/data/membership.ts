@@ -14,9 +14,26 @@ export type MembershipState =
       /** From migration 0005. Empty until the migration is applied and TDSP approves mappings. */
       entitlements: Entitlement[];
       validUntil: string | null;
+      /** Package billing (migration 0023): inside the 3-day grace period after the end date, benefits still apply. */
+      billingCycle: "yearly" | "monthly" | null;
+      inGrace: boolean;
+      graceUntil: string | null;
     }
-  /** A membership exists but is not usable: suspended, ended or past its end date. No member features. */
-  | { kind: "inactive"; status: Exclude<MemberStatus, "none" | "active">; memberNumber: string | null; validUntil: string | null }
+  /**
+   * An approved member with no active package (migration 0023): the limited dashboard only. Never a package benefit.
+   * `lapsed` = had a package that ended after its 3-day grace.
+   */
+  | {
+      kind: "free";
+      memberNumber: string;
+      package: MembershipCategoryKey | null;
+      lapsed: boolean;
+      validUntil: string | null;
+      selectedCategory: MembershipCategoryKey | null;
+      selectedPlan: "yearly" | "monthly" | null;
+    }
+  /** A membership exists but is not usable: suspended or ended. No member features. */
+  | { kind: "inactive"; status: Exclude<MemberStatus, "none" | "active" | "free">; memberNumber: string | null; validUntil: string | null }
   | { kind: "none" }
   | { kind: "error" };
 
@@ -25,6 +42,10 @@ export function toMembershipState(raw: unknown): MembershipState {
   const a = parseMemberAccess(raw);
   if (!a) return { kind: "error" };
   if (a.status === "none") return { kind: "none" };
+  if (a.status === "free") {
+    return { kind: "free", memberNumber: a.memberNumber ?? "", package: a.package, lapsed: a.lapsed, validUntil: a.validUntil, selectedCategory: a.selectedCategory, selectedPlan: a.selectedPlan };
+  }
+  if (a.status === "expired") return { kind: "inactive", status: "expired", memberNumber: a.memberNumber, validUntil: a.validUntil };
   if (a.status !== "active") return { kind: "inactive", status: a.status, memberNumber: a.memberNumber, validUntil: a.validUntil };
   return {
     kind: "active",
@@ -34,6 +55,9 @@ export function toMembershipState(raw: unknown): MembershipState {
     appliedAt: a.appliedAt,
     entitlements: a.entitlements,
     validUntil: a.validUntil,
+    billingCycle: a.billingCycle,
+    inGrace: a.inGrace,
+    graceUntil: a.graceUntil,
   };
 }
 
@@ -80,6 +104,9 @@ export const getOwnMembership = cache(async (userId: string): Promise<Membership
     appliedAt: application?.created_at ?? null,
     entitlements: [],
     validUntil: null,
+    billingCycle: null,
+    inGrace: false,
+    graceUntil: null,
   };
 });
 

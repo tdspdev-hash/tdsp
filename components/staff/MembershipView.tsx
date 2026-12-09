@@ -100,7 +100,7 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
     <>
       <PaymentReview applicationId={a.id} dict={d.payment} />
       <label>{d.decision}<select value={decision} onChange={(e) => setDecision(e.target.value)}>{(["approved", "needs_correction", "rejected"] as const).map((k) => <option key={k} value={k}>{d.decisions[k]}</option>)}</select></label>
-      {decision === "approved" && <label>{d.categoryLabel}<select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">{d.keepRequested}{a.requestedCategory ? ` (${cat(a.requestedCategory)})` : ""}</option>{CATEGORIES.map((c) => <option key={c} value={c}>{cat(c)}</option>)}</select></label>}
+      {decision === "approved" && <label>{d.categoryLabel}<select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">{d.keepRequested}{a.requestedCategory ? ` (${cat(a.requestedCategory)})` : ""}</option>{CATEGORIES.map((c) => <option key={c} value={c}>{cat(c)}</option>)}</select><small data-testid="category-hint">{d.categoryHint}</small></label>}
       <label>{d.noteLabel}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
       {decision === "approved" && <label className={styles.check}><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /><span>{d.paymentCheck}</span></label>}
       <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled={busy} onClick={() => reviewApp(a)}>{busy ? d.applying : d.apply}</button>

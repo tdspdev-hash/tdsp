@@ -42,6 +42,7 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
       TDSP_DEMO_JOBS: "1",
+      NEXT_PUBLIC_COLLECT_APPLICANT_PRIVATE: "false", // public tests cover the join form without the extra details; the member suite covers them
       // Empty values override .env.local: public UI tests must never send a real email through TDSP's SMTP.
       MAIL_HOST: "",
       MAIL_USERNAME: "",

@@ -11,6 +11,10 @@ import { getDemoMembershipDocuments } from "@/lib/demo-data/membership";
 import { requireMember } from "@/lib/auth/member";
 import { buildJourney, getOwnReviewedAt } from "@/lib/data/membership-journey";
 import { getOwnProfile } from "@/lib/data/profile";
+import { getOwnBilling } from "@/lib/data/payment";
+import { PackageSection } from "@/components/account/PackageSection";
+import { shortDate } from "@/components/member/membership/format";
+import { tsh } from "@/lib/membership/fees";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
@@ -27,7 +31,7 @@ export default async function MembershipPage({ params }: Props) {
   if (!isLocale(lang)) notFound();
   const { user, membership } = await requireMember(lang);
   if (membership.kind !== "active") return null;
-  const [profile, reviewedAt] = await Promise.all([getOwnProfile(user.id), getOwnReviewedAt(user.id)]);
+  const [profile, reviewedAt, billing] = await Promise.all([getOwnProfile(user.id), getOwnReviewedAt(user.id), getOwnBilling()]);
   const d = getDictionary(lang).portal;
   const p = d.membershipPage;
   const steps = buildJourney(membership, reviewedAt);
@@ -60,7 +64,32 @@ export default async function MembershipPage({ params }: Props) {
         <DocumentsCard dict={d} letterHref={membership.kind === "active" ? `/${lang}/member/membership/letter` : undefined} demo={getDemoMembershipDocuments(membership.memberNumber ?? null)} />
       </div>
       <div className={styles.row}>
-        <PaymentsCard dict={d} />
+        <PaymentsCard dict={d}>
+          {billing.kind === "found" && (() => {
+            const f = getDictionary(lang).accountPage.member.free;
+            const mem = getDictionary(lang).accountPage.member;
+            const b = billing.billing;
+            const reviewing = b.payment?.status === "submitted" && b.payment.plan !== null;
+            const cycle = membership.billingCycle === "monthly" ? f.monthly : f.yearly;
+            return (
+              <>
+                {membership.category && membership.validUntil && (
+                  <p data-testid="active-line">{f.activeLine.replace("{package}", f.cats[membership.category]).replace("{cycle}", cycle).replace("{date}", shortDate(lang, membership.validUntil))}</p>
+                )}
+                {membership.inGrace && membership.validUntil && membership.graceUntil && (
+                  <p role="status" data-testid="grace-line"><strong>{f.graceLine.replace("{date}", shortDate(lang, membership.validUntil)).replace("{until}", shortDate(lang, membership.graceUntil))}</strong></p>
+                )}
+                <h3>{f.renewHint}</h3>
+                <PackageSection userId={user.id} fees={b.fees} selection={b.selection} payment={b.payment} reviewing={reviewing} lapsed={false} dict={{ free: f, payment: mem.payment, categories: d.categories }} />
+                {b.history.length > 0 && (
+                  <ul>
+                    {b.history.map((x, i) => <li key={i}>{tsh(x.amount)}: {x.joining > 0 ? mem.payment.forJoining : `${mem.payment.forPackage}${x.category ? ` ${f.cats[x.category]}` : ""}`}, {x.paidOn}, {mem.payment.status[x.status]}</li>)}
+                  </ul>
+                )}
+              </>
+            );
+          })()}
+        </PaymentsCard>
         <HistoryCard lang={lang} steps={steps} dict={d} />
       </div>
       <SupportStrip dict={d} />

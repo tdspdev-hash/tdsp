@@ -243,6 +243,7 @@ test("join: the account is created with the applicant's answers, nobody is told 
   const consoleText: string[] = [];
   page.on("console", (m) => consoleText.push(m.text()));
   await page.goto("/sw/join");
+  await page.waitForLoadState("networkidle"); // let the form hydrate, or the first typed value can be wiped
   const next = () => page.locator("form").getByRole("button", { name: "Endelea" }).click();
   await page.getByLabel(/^Jina Kamili/).fill("Neema Mushi");
   await page.getByLabel(/^Barua pepe/).fill("neema.join@example.com");
@@ -474,9 +475,11 @@ test("applicant account: the photograph goes to the private bucket in the caller
   await expect(card.getByText("Imehifadhiwa kwenye kumbukumbu zako.")).toBeVisible();
   const log = await apiLog(request);
   const store = log.filter((l) => l.table.startsWith("/storage/"));
-  expect(store).toHaveLength(1);
-  expect(store[0].method).toBe("POST");
+  // The photograph goes to the private staff bucket and, as the member's own profile picture, to their own avatar folder.
+  expect(store).toHaveLength(2);
+  expect(store.map((l) => l.method)).toEqual(["POST", "POST"]);
   expect(store[0].table).toMatch(/^\/storage\/v1\/object\/applicant-photos\/00000000-0000-4000-8000-000000000009\/[0-9a-f-]{36}\.png$/);
+  expect(store[1].table).toBe("/storage/v1/object/member-avatars/00000000-0000-4000-8000-000000000009/avatar.png");
   expect(log.some((l) => l.table.includes("/public/") || l.table.includes("sign"))).toBe(false);
   const rpc = log.filter((l) => l.table.includes("rpc/") && l.as === "newapp@example.com").map((l) => l.table.split("/").pop());
   expect(rpc).toEqual(expect.arrayContaining(["register_my_photo", "set_my_date_of_birth", "set_my_identification"]));

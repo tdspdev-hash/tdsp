@@ -22,7 +22,8 @@ test("receipt: upload, refuse early approval, verify, approve, email and documen
   await send.click();
   await expect(page.getByText(/Jaza namba ya muamala/)).toBeVisible();
   await page.locator('input[name="reference"]').fill(`SAMPLE-TEST-${k}`);
-  await page.locator('input[name="amount"]').fill("10000");
+  await expect(page.locator('input[name="amount"]')).toHaveCount(0); // the amount is never typed: the database works it out
+  await expect(page.getByTestId("amount-due")).toHaveText("TSh 10,000");
   await page.locator('input[name="paidOn"]').fill("2026-12-01");
   await page.locator('input[name="receipt"]').setInputFiles({ name: "bad.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
   await send.click();
@@ -53,11 +54,10 @@ test("receipt: upload, refuse early approval, verify, approve, email and documen
   const mail = mails.filter((m) => m.to === email).at(-1);
   expect(Buffer.from(mail!.attachments![0].content, "base64").toString("latin1")).toContain("TDSP/9900/2026");
 
+  // Approved with the joining fee only: a registered member with no package, on the limited dashboard.
   await signIn(page, email);
-  await page.goto("/sw/member/membership");
-  const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Pakua uthibitisho wa uanachama (PDF)" }).click();
-  expect((await download).suggestedFilename()).toBe("uthibitisho-wa-uanachama.pdf");
+  await expect(page).toHaveURL(/\/sw\/akaunti$/);
+  await expect(page.getByTestId("free-status")).toHaveText("Mwanachama Aliyesajiliwa: Hujachagua Kifurushi");
 });
 
 test("the approval document is not served to a visitor or an applicant", async ({ page }) => {

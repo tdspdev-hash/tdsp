@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { memberPath } from "@/components/member/sections";
+import { shortDate } from "@/components/member/membership/format";
 import { MemberDashboard } from "@/components/member/dashboard/MemberDashboard";
 import { requireMember } from "@/lib/auth/member";
 import { getApprovedMatrix } from "@/lib/data/membership";
@@ -24,5 +27,13 @@ export default async function DashboardPage({ params }: Props) {
   const matrix = membership.entitlements.length > 0 || membership.category ? await getApprovedMatrix() : null;
   const notifications = await getMyNotifications("all", 3);
   const profile = await getOwnProfile(user.id);
-  return <MemberDashboard lang={lang} membership={membership} matrix={matrix} notifications={notifications} dict={getDictionary(lang).portal} name={profile?.full_name ?? user.email ?? ""} />;
+  const grace = membership.inGrace && membership.validUntil ? getDictionary(lang).accountPage.member.free : null;
+  return (
+    <>
+      {grace && membership.validUntil && membership.graceUntil && (
+        <p role="status" data-testid="grace-banner"><strong>{grace.graceLine.replace("{date}", shortDate(lang, membership.validUntil)).replace("{until}", shortDate(lang, membership.graceUntil))}</strong> <Link href={memberPath(lang, "membership")}>{grace.renewLink}</Link></p>
+      )}
+      <MemberDashboard lang={lang} membership={membership} matrix={matrix} notifications={notifications} dict={getDictionary(lang).portal} name={profile?.full_name ?? user.email ?? ""} />
+    </>
+  );
 }

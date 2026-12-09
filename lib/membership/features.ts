@@ -8,7 +8,9 @@
  * - identification: same switch as the other private details; no identification document photo or scan is collected.
  * - paymentProof (D30, fees) stays off: not approved.
  */
-const COLLECT_PRIVATE = process.env.NEXT_PUBLIC_COLLECT_APPLICANT_PRIVATE === "true";
+// ON unless switched off with NEXT_PUBLIC_COLLECT_APPLICANT_PRIVATE=false (Ecky, 9 Dec 2026: TDSP staff need these details for
+// their work; migration 0003 is applied on DEV and PROD).
+const COLLECT_PRIVATE = process.env.NEXT_PUBLIC_COLLECT_APPLICANT_PRIVATE !== "false";
 
 export const MEMBERSHIP_FEATURES = {
   dateOfBirth: COLLECT_PRIVATE,

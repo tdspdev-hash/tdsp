@@ -16,3 +16,18 @@
 .receiptForm { display: grid; gap: var(--space-3); }
 .receiptForm label { display: grid; gap: 0.35rem; font-weight: 600; }
 .receiptForm input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.5rem; border: 1px solid #c9d3cc; border-radius: 8px; font: inherit; font-weight: 400; background: #fff; }
+
+/* Package choice (registered member): three cards, stacked on a phone. */
+.packages { display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .packages { grid-template-columns: repeat(3, 1fr); } }
+.package { border: 1px solid var(--color-border, #d9d9d9); border-radius: 12px; padding: 1rem; display: grid; gap: 0.5rem; align-content: start; }
+.package h3 { margin: 0; }
+.cycle { border: 0; padding: 0; margin: 0 0 0.75rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+.cycle legend { font-weight: 600; margin-bottom: 0.25rem; }
+.actions { display: grid; gap: 0.5rem; justify-items: start; }
+.history { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.history li { display: flex; gap: 0.5rem 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--color-border, #e6e6e6); padding-bottom: 0.5rem; }
+
+/* Secondary action next to the main one (Pay Later beside Pay Now). */
+.secondary { min-height: 44px; padding: 0.55rem 1.1rem; border: 2px solid var(--green-700, #0f6b32); border-radius: 999px; background: #fff; color: var(--green-800, #0b4f25); font-weight: 700; cursor: pointer; }
+.secondary:disabled { opacity: 0.6; cursor: not-allowed; }
