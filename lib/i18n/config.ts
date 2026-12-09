@@ -1,8 +1,8 @@
 export const locales = ["en", "sw"] as const;
 export type Locale = (typeof locales)[number];
 
-/** Kiswahili is the default language (decision D-10, 5 Dec 2026, restoring the platform rule; it had been English since 3 Dec); English is the second language. Explicit /en/ URLs and a saved choice are always honoured. */
-export const defaultLocale: Locale = "sw";
+/** English is the default language (Ecky, 8 Dec 2026; it replaces decision D-10); Kiswahili is the second. Explicit /sw/ and /en/ URLs and a saved choice are always honoured. */
+export const defaultLocale: Locale = "en";
 
 /** Cookie that remembers the visitor's language choice. */
 export const LOCALE_COOKIE = "tdsp-lang";

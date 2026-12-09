@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { clickNav } from "./helpers";
 
-test("root redirects to the Kiswahili home page (D-10)", async ({ page }) => {
+test("root redirects to the English home page", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/sw$/);
-  await expect(page.locator("html")).toHaveAttribute("lang", "sw");
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
@@ -22,9 +22,9 @@ test("navigation reaches the main public pages", async ({ page }) => {
 
 test("unknown language path is not found", async ({ page }) => {
   const response = await page.goto("/fr/about");
-  // /fr/about is redirected to /sw/fr/about, which does not exist.
+  // /fr/about is redirected to /en/fr/about, which does not exist.
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1, name: "Ukurasa haujapatikana" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
 });
 
 test("the removed Huduma address goes to the home page", async ({ page }) => {

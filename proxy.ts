@@ -10,7 +10,7 @@ import { refreshSession } from "@/lib/supabase/session";
 /**
  * 1. Language routing: every page lives under /sw or /en. A path without a
  *    locale is redirected to the visitor's remembered language (cookie), or to
- *    Kiswahili, the default.
+ *    English, the default.
  * 2. Remembers the language in a cookie when a locale page is opened as a real
  *    page load (a direct visit). It must NOT do this for background fetches:
  *    <Link> prefetches the other language's URL, which would silently flip the
