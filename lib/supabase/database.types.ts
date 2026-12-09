@@ -366,7 +366,7 @@ export type Database = {
       admin_reassign_client: { Args: { p_client: string; p_new_agent: string | null; p_reason: string }; Returns: undefined };
       // From migration 0002 (PREPARED, NOT APPLIED). Signed-in callers only; returns the Application ID.
       // Migration 0023 (DEV): the AMOUNT is never an argument; the database works it out from its fee table.
-      submit_membership_payment: { Args: { p_ref: string; p_plan?: string; p_category?: string; p_paid_on: string; p_path: string }; Returns: string };
+      submit_membership_payment: { Args: { p_ref: string; p_plan: string | null; p_category: string | null; p_paid_on: string; p_path: string }; Returns: string };
       select_my_package: { Args: { p_category: string; p_plan: string }; Returns: undefined };
       get_my_billing: { Args: Record<PropertyKey, never>; Returns: Json };
       staff_pending_payments: { Args: Record<PropertyKey, never>; Returns: Json };

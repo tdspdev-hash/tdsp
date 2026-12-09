@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/client";
 import type { MembershipCategoryKey } from "@/lib/membership/categories";
 
+/**
+ * The database function has NO default values, and the data service matches a function by the argument names it is given,
+ * so every argument must be sent: a missing p_plan / p_category (JSON drops `undefined`) makes the call fail with "function not
+ * found". Always send null explicitly. (Found 10 Dec 2026 on the live site: the joining-fee receipt could not be sent.)
+ */
 /** Payment receipt rules (migrations 0022 and 0023). The bucket enforces the same type and size limits. */
 export const RECEIPT_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
@@ -17,7 +22,7 @@ export async function submitReceipt(userId: string, input: { reference: string; 
   const path = `${userId}/${crypto.randomUUID()}.${RECEIPT_TYPES[input.file.type]}`;
   const upload = await supabase.storage.from("payment-receipts").upload(path, input.file, { contentType: input.file.type });
   if (upload.error) return "error";
-  const { error } = await supabase.rpc("submit_membership_payment", { p_ref: input.reference, p_plan: input.package?.plan, p_category: input.package?.category, p_paid_on: input.paidOn, p_path: path });
+  const { error } = await supabase.rpc("submit_membership_payment", { p_ref: input.reference, p_plan: input.package?.plan ?? null, p_category: input.package?.category ?? null, p_paid_on: input.paidOn, p_path: path });
   if (!error) return null;
   return (["reference_used", "payment_exists", "invalid_date", "no_open_application", "package_required"] as const).find((k) => error.message.includes(k)) ?? "error";
 }
