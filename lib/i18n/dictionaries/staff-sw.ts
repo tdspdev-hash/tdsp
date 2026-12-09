@@ -253,6 +253,7 @@ export const staffSw = {
       dob: "Tarehe ya kuzaliwa",
       idType: "Aina ya kitambulisho",
       idNumber: "Namba ya kitambulisho",
+      photoAlt: "Picha ya mwombaji",
       none: "Hakuna taarifa binafsi.",
       denied: "Huna ruhusa ya kuona taarifa binafsi.",
     },

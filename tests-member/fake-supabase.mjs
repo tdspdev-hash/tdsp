@@ -214,6 +214,8 @@ http
         if (USERS[b.email]) return send(422, { code: 422, error_code: "user_already_exists", msg: "User already registered" });
         USERS[b.email] = { id: `00000000-0000-4000-8000-0000000001${String(++lateSeq).padStart(2, "0")}`, name: b.data?.full_name ?? b.email };
         lateUsers.add(b.email);
+        // The sign-up trigger (handle_new_user, migration 0003) moves date of birth and ID from the metadata into the restricted table.
+        priv[USERS[b.email].id] = { dob: Boolean(b.data?.date_of_birth), id: Boolean(b.data?.id_number), photo: false };
         return send(200, { access_token: tokenFor(b.email), token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "r", user: userFor(b.email) });
       }
       // Agent server calls (service role only) and the Auth admin API they use.
@@ -333,7 +335,8 @@ http
         const verifier = who?.staff?.includes("applications");
         const deny = () => send(403, { code: "42501", message: "not_authorised" });
         const view = (p) => ({ id: p.id, transaction_ref: p.ref, amount_tzs: p.amount, paid_on: p.paidOn, status: p.status, reject_reason: p.reason, created_at: "2026-12-08T09:00:00Z" });
-        if (url.pathname.startsWith("/storage/v1/object/payment-receipts/") && req.method === "POST") return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
+        if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/sign/applicant-photos/")) return who?.staff?.includes("private") ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
+      if (url.pathname.startsWith("/storage/v1/object/payment-receipts/") && req.method === "POST") return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
         if (url.pathname.startsWith("/storage/v1/object/sign/payment-receipts/")) return verifier ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
         if (who && fn === "get_my_payment") return send(200, payments[who.id] ? view(payments[who.id]) : null);
         if (who && fn === "submit_membership_payment") {
@@ -359,7 +362,7 @@ http
           const app = STAFF_APPS.find((x) => x.id === a.p_id && x.email);
           const p = app && payments[app.owner];
           if (a.p_decision === "approved" && p && p.status !== "verified") return send(400, { code: "23514", message: "payment_not_verified" });
-          if (app && verifier && a.p_decision === "approved") Object.assign(USERS[app.email], { member: true, number: "TDSP/9900/2026", app: { status: "approved", note: null } });
+          if (app && verifier && a.p_decision === "approved") { Object.assign(USERS[app.email], { member: true, number: "TDSP/9900/2026", app: { status: "approved", note: null } }); if (created[app.owner]) created[app.owner].status = "approved"; }
         }
       }
       if (req.method === "POST" && url.pathname === "/storage/v1/object/sign/documents") return send(200, JSON.parse(body || "{}").paths.map((path) => ({ path, signedURL: `/object/sign/documents/${path}?token=synthetic`, error: null })));
@@ -475,7 +478,7 @@ http
         if (extraFn === "staff_list_service_requests") return can("services") ? send(200, STAFF_REQUESTS) : deny();
         if (extraFn === "staff_update_service_request") { if (!can("services")) return deny(); const r = STAFF_REQUESTS.find((x) => x.id === a.p_id); r.status = a.p_status; r.stage = a.p_stage; return send(200, null); }
         if (extraFn === "report_period_summary") return can("reports") ? send(200, { applications_received: 3, applications_approved: 1, requests_received_by_type: { training: 2 }, matches_made: 0 }) : deny();
-        if (extraFn === "admin_get_applicant_private") return can("private") ? send(200, [{ date_of_birth: "1990-01-02", id_type: "nida", id_number: "SYNTHETIC-123", photo_path: null }]) : deny();
+        if (extraFn === "admin_get_applicant_private") return can("private") ? send(200, [{ date_of_birth: "1990-01-02", id_type: "nida", id_number: "SYNTHETIC-123", photo_path: "synthetic-user/photo.jpg" }]) : deny();
         return can("reports") ? send(400, { code: "42501", message: "forbidden" }) : deny(); // permission changes need a super admin: refused here
       }
       if (url.pathname === "/rest/v1/rpc/submit_membership_application") {
@@ -487,6 +490,8 @@ http
         if (!(st && st.dob && st.id && st.photo)) return send(400, { code: "22023", message: "private_details_incomplete" });
         if (u.underAge) return send(400, { code: "22023", message: "under_minimum_age" }); // age is checked from the STORED date of birth
         created[u.id] = { status: "submitted", note: null };
+        // A person who signed up during a test also appears in the staff queue (with their own email for the approval mail).
+        if (lateUsers.has(email)) STAFF_APPS.push({ id: `app-late-${STAFF_APPS.length}`, owner: u.id, email, reference: "APP-2026-TEST0001", full_name: u.name, applicant_type: "farmer", requested_category: "kawaida", region: "Dar es Salaam", district: "Temeke", status: "submitted", created_at: "2026-12-09T09:00:00Z" });
         return send(200, "APP-2026-TEST0001");
       }
       if (url.pathname.startsWith("/rest/v1/rpc/") && u) {

@@ -255,6 +255,7 @@ export const staffEn: Dictionary["staff"] = {
       dob: "Date of birth",
       idType: "ID type",
       idNumber: "ID number",
+      photoAlt: "Applicant's photo",
       none: "No private details on file.",
       denied: "You do not have permission to see private details.",
     },
