@@ -67,7 +67,7 @@ export const privacy: Record<Locale, LegalDoc> = {
         items: [
           "your name, phone number, email address, gender, region, district, ward, village and occupation;",
           "your date of birth, and your identity document type and number, where registration requires them;",
-          "your profile photo and the photograph supplied for registration, where required;",
+          "your profile photo, the photograph supplied for registration and a scan or photo of your identification document, where required;",
           "your membership application, member number, package and membership dates;",
           "payment references, payment dates and the payment receipts you upload for the joining fee or a package;",
           "service requests and other messages you send through the platform;",
@@ -101,7 +101,7 @@ export const privacy: Record<Locale, LegalDoc> = {
       {
         title: "6. How documents and receipts are protected",
         paragraphs: [
-          "Identity photographs, profile photos and payment receipts are kept in private storage. They are not publicly accessible. Authorised staff open a receipt only through a short-lived link.",
+          "Identity photographs, identification documents, profile photos and payment receipts are kept in private storage. They are not publicly accessible. Authorised staff open a document or receipt only through a short-lived link, and each opening of an identification document is recorded.",
         ],
       },
       {
@@ -156,7 +156,7 @@ export const privacy: Record<Locale, LegalDoc> = {
         items: [
           "jina lako, namba ya simu, barua pepe, jinsia, mkoa, wilaya, kata, kijiji na kazi unayofanya;",
           "tarehe yako ya kuzaliwa, na aina na namba ya kitambulisho chako, pale usajili unapozihitaji;",
-          "picha ya wasifu wako na picha iliyotolewa kwa ajili ya usajili, pale inapohitajika;",
+          "picha ya wasifu wako, picha iliyotolewa kwa ajili ya usajili na skani au picha ya nakala ya kitambulisho chako, pale inapohitajika;",
           "ombi lako la uanachama, namba ya mwanachama, kifurushi na tarehe za uanachama;",
           "namba za kumbukumbu za malipo, tarehe za malipo na risiti za malipo unazopakia kwa ada ya kujiunga au kifurushi;",
           "maombi ya huduma na ujumbe mwingine unaotuma kupitia jukwaa;",
@@ -190,7 +190,7 @@ export const privacy: Record<Locale, LegalDoc> = {
       {
         title: "6. Jinsi nyaraka na risiti zinavyolindwa",
         paragraphs: [
-          "Picha za utambulisho, picha za wasifu na risiti za malipo zinahifadhiwa kwenye hifadhi ya siri. Hazifikiwi na umma. Watumishi walioidhinishwa hufungua risiti kupitia kiungo cha muda mfupi tu.",
+          "Picha za utambulisho, nakala za vitambulisho, picha za wasifu na risiti za malipo zinahifadhiwa kwenye hifadhi ya siri. Hazifikiwi na umma. Watumishi walioidhinishwa hufungua nakala au risiti kupitia kiungo cha muda mfupi tu, na kila ufunguaji wa nakala ya kitambulisho unarekodiwa.",
         ],
       },
       {

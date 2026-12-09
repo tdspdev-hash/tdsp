@@ -4,7 +4,7 @@ import { localizedSlug, type Locale } from "@/lib/i18n/config";
  * Version of the Privacy Policy and Terms that registration records. Raise it (and the date) whenever the meaning of
  * lib/legal/content.ts changes, so a registration can be matched to the text that applied.
  */
-export const LEGAL_VERSION = "2026-12-09";
+export const LEGAL_VERSION = "2026-12-10";
 
 export type LegalKind = "privacy" | "terms";
 

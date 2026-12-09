@@ -9,14 +9,16 @@ import type { RegisterValues } from "@/lib/validation/auth";
 import ui from "../../ui.module.css";
 import lg from "../../account/LoginContent.module.css";
 import styles from "./Join.module.css";
+import { IdDocumentUpload } from "./IdDocumentUpload";
 import { InactiveSection } from "./InactiveSection";
 import { JoinField } from "./JoinField";
 
-type Props = { dict: Pick<Dictionary, "join" | "form"> };
+type Props = { dict: Pick<Dictionary, "join" | "form">; /** false for an agent registering someone else: the member adds the document later from their own account. */ idDocumentUpload?: boolean };
 
 /** Step 2: location, age confirmation. Identification is inactive until TDSP decides (D23). */
-export function IdentityLocationStep({ dict: { join, form } }: Props) {
-  const { register, control, formState: { errors } } = useFormContext<RegisterValues>();
+export function IdentityLocationStep({ dict: { join, form }, idDocumentUpload = true }: Props) {
+  const { register, control, setValue, formState: { errors } } = useFormContext<RegisterValues>();
+  const idDocument = useWatch({ control, name: "idDocument" });
   const idType = useWatch({ control, name: "idType" });
   return (
     <div className={styles.stack}>
@@ -40,6 +42,11 @@ export function IdentityLocationStep({ dict: { join, form } }: Props) {
             <JoinField id="idNumber" label={idType && idType in join.details.idNumbers ? join.details.idNumbers[idType as keyof typeof join.details.idNumbers] : join.details.idLabel} icon={<IdCard size={22} aria-hidden="true" />} help={join.details.idHelp}>
               {(a) => <input {...a} inputMode="text" autoComplete="off" maxLength={30} placeholder={join.details.idNumberPlaceholder} {...register("idNumber")} />}
             </JoinField>
+            {idDocumentUpload && <div className={ui.field}>
+              <span className={ui.label} id="id-document-label">{join.details.idDocLabel} <span className={lg.star} aria-hidden="true">*</span></span>
+              <p className={ui.hint}>{join.details.idDocHelp}</p>
+              <IdDocumentUpload id="idDocument" file={idDocument ?? null} onChange={(f) => setValue("idDocument", f, { shouldValidate: true })} dict={{ details: join.details, errors: join.errors }} error={errors.idDocument?.message as string | undefined} />
+            </div>}
           </>
         ) : (
           <InactiveSection Icon={IdCard} label={join.inactive.identification} note={join.inactive.note} badge={join.inactive.badge} />

@@ -26,8 +26,21 @@ test("staff with permission see the applicant's photo with the date of birth and
   expect(await photo.getAttribute("src")).toContain("/object/sign/applicant-photos/");
 });
 
+test("staff with permission can open the applicant's identification document through a short-lived private link", async ({ page }) => {
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/membership?tab=members");
+  await page.locator("li, tr").filter({ visible: true }).getByRole("button", { name: "Simamia" }).first().click();
+  await page.getByRole("button", { name: "Onyesha taarifa binafsi" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Fungua nakala ya kitambulisho" }).filter({ visible: true }).click();
+  const link = page.getByTestId("id-document-link").filter({ visible: true });
+  await expect(link).toBeVisible();
+  expect(await link.getAttribute("href")).toContain("/object/sign/applicant-id-documents/");
+  expect(await link.getAttribute("rel")).toContain("noopener");
+});
+
 test("the join form and the account page ask for date of birth, ID and photograph by default", async ({ page }) => {
   await page.goto("/sw/join");
   await expect(page.locator("#dateOfBirth")).toBeVisible();
   await expect(page.locator("#photo")).toHaveCount(1);
+  await expect(page.locator("#idDocument")).toHaveCount(1);
 });

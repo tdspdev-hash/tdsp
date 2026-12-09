@@ -299,15 +299,17 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await expect(steps(page, "sw").locator("[aria-current='step']")).toContainText("Aina ya Uanachama");
   });
 
-  test("step 4: three category cards, selection is required, no fee is shown and fee/duration read 'to be confirmed'", async ({ page }) => {
+  test("step 4: three category cards, selection is required, each card shows its yearly and monthly fee", async ({ page }) => {
     await page.goto("/en/join");
     await toStep(page, "en", 4);
     await expect(page.locator("input[name='membershipCategory']")).toHaveCount(3);
     await expect(page.getByText("Kawaida Member").first()).toBeVisible();
     await expect(page.getByText("Hai Member").first()).toBeVisible();
     await expect(page.getByText("Premium Member").first()).toBeVisible();
-    await expect(page.locator("fieldset").getByText("To be confirmed by TDSP")).toHaveCount(6);
-    await expect(page.locator("form > div:not([hidden])").getByText(/TSh|TZS|20,000|50,000|100,000|10,000|monthly/i)).toHaveCount(0);
+    await expect(page.locator("fieldset").getByText("To be confirmed by TDSP")).toHaveCount(0);
+    await expect(page.locator("fieldset").getByText("TSh 20,000 per year, or TSh 2,000 per month")).toBeVisible();
+    await expect(page.locator("fieldset").getByText("TSh 50,000 per year, or TSh 5,000 per month")).toBeVisible();
+    await expect(page.locator("fieldset").getByText("TSh 100,000 per year, or TSh 10,000 per month")).toBeVisible();
     // Comparison layout: three cards in one row when the card is wide enough, stacked on phones.
     const tops = await page.locator("input[name='membershipCategory']").evaluateAll((els) => els.map((e) => Math.round(e.parentElement!.getBoundingClientRect().top)));
     if (page.viewportSize()!.width >= 1440) expect(new Set(tops).size).toBe(1); // wide enough for three readable columns
@@ -325,8 +327,8 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await toStep(page, "en", 5, "kawaida");
     await expect(page.getByText(/two separate payments/)).toBeVisible();
     await expect(page.locator("form > div:not([hidden])").getByText("Kawaida Member")).toBeVisible();
-    await expect(page.getByTestId("join-joining-fee")).toHaveText("TSh 10,000"); // the one confirmed amount; package prices appear only after approval
-    await expect(page.getByText(/TZS|bank|equity|airtel|account number|\b\d{9,}\b|20,000|50,000|100,000/i)).toHaveCount(0);
+    await expect(page.getByTestId("join-joining-fee")).toHaveText("TSh 10,000"); // the one confirmed amount; package prices are on step 4 and are not repeated here
+    await expect(page.locator("form > div:not([hidden])").getByText(/TZS|bank|equity|airtel|account number|\b\d{9,}\b|20,000|50,000|100,000/i)).toHaveCount(0);
     await expect(page.locator("form > div:not([hidden])").filter({ hasText: "How to pay" }).locator("input, button, select, textarea")).toHaveCount(0);
   });
 
@@ -337,11 +339,10 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await expect(form(page).getByRole("alert")).toHaveCount(0); // reaching the review must not pre-validate the consent
     const review = page.locator("section", { hasText: "Requested membership category" }).last();
     await expect(review).toContainText("Hai Member");
-    await expect(review).toContainText("To be confirmed by TDSP");
+    await expect(review).toContainText("TSh 50,000 per year, or TSh 5,000 per month");
     await expect(page.getByText("Amina Juma")).toBeVisible();
     await expect(page.getByText("+255 689 671 666")).toBeVisible();
     await expect(page.getByText(/does not make you a member/)).toBeVisible();
-    await expect(page.locator("form > div:not([hidden])").getByText(/TSh|TZS/)).toHaveCount(0);
     await review.getByRole("button", { name: "Edit" }).click();
     await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Membership Category");
     await expect(page.locator("input[value='hai']")).toBeChecked();

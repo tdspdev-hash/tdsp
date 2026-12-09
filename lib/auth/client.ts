@@ -17,11 +17,11 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 import type { Locale } from "@/lib/i18n/config";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import type { ProfileValues, RegisterValues } from "@/lib/validation/auth";
-import { uploadApplicantPhoto } from "./applicantDetails";
+import { uploadApplicantPhoto, uploadIdDocument } from "./applicantDetails";
 import { resetPasswordWithCodeAction, sendRecoveryCodeAction, sendSignupCodeAction, verifySignupCodeAction, type CodeActionResult } from "@/app/actions/email-codes";
 
 export type AuthResult =
-  | { status: "ok"; reference?: string; photo?: "uploaded" | "pending" | "failed"; needsCode?: boolean; /** false when the first code could not be sent (the person can ask again) */ codeSent?: boolean }
+  | { status: "ok"; reference?: string; photo?: "uploaded" | "pending" | "failed"; idDocument?: "uploaded" | "failed"; needsCode?: boolean; /** false when the first code could not be sent (the person can ask again) */ codeSent?: boolean }
   /** The emailed 6-digit code is wrong or expired (Supabase answers both the same way). */
   | { status: "invalid_code" }
   | { status: "not_configured" }
@@ -103,11 +103,13 @@ export async function registerMember(values: RegisterValues, lang: Locale): Prom
 }
 
 /** With a verified session: upload the photograph (when collected) and submit the application. */
-async function finishRegistration(photoFile: File | null | undefined): Promise<{ reference?: string; photo?: "uploaded" | "pending" | "failed" }> {
+async function finishRegistration(photoFile: File | null | undefined, idDocFile?: File | null): Promise<{ reference?: string; photo?: "uploaded" | "pending" | "failed"; idDocument?: "uploaded" | "failed" }> {
   let photo: "uploaded" | "pending" | "failed" | undefined = photoFile ? "pending" : undefined;
   if (photoFile) photo = (await uploadApplicantPhoto(photoFile)) === "ok" ? "uploaded" : "failed";
+  // A failed document upload does not stop the application; the member is told and can add it from the account page.
+  const idDocument = idDocFile ? ((await uploadIdDocument(idDocFile)) === "ok" ? ("uploaded" as const) : ("failed" as const)) : undefined;
   const submitted = await submitApplication();
-  return submitted.status === "submitted" ? { reference: submitted.reference, photo } : { photo };
+  return submitted.status === "submitted" ? { reference: submitted.reference, photo, idDocument } : { photo, idDocument };
 }
 
 /** Maps a server-action reply to the shapes the screens already know. */
@@ -122,12 +124,12 @@ function fromCode(r: CodeActionResult): AuthResult {
 }
 
 /** Checks the emailed code for the signed-in person. With finish (sign-up) it then uploads the photograph and submits the application. */
-export async function verifySignupCode(token: string, photoFile?: File | null, finish = true): Promise<AuthResult> {
+export async function verifySignupCode(token: string, photoFile?: File | null, finish = true, idDocFile?: File | null): Promise<AuthResult> {
   try {
     const r = fromCode(await verifySignupCodeAction(token));
     if (r.status !== "ok") return r;
     // Only the sign-up flow submits the application; confirming later from the account page just verifies the email.
-    return finish ? { status: "ok", ...(await finishRegistration(MEMBERSHIP_FEATURES.photograph ? photoFile : null)) } : { status: "ok" };
+    return finish ? { status: "ok", ...(await finishRegistration(MEMBERSHIP_FEATURES.photograph ? photoFile : null, MEMBERSHIP_FEATURES.identification ? idDocFile : null)) } : { status: "ok" };
   } catch {
     return { status: "error" };
   }
