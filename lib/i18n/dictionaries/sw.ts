@@ -1098,7 +1098,7 @@ export const sw = {
       },
       payment: {
         title: "Malipo na Risiti",
-        instructions: "Maelekezo rasmi ya malipo hayajawekwa kwenye mfumo bado; wasiliana na TDSP kabla ya kulipa. Kama umeshalipa, tuma risiti yako hapa. Kutuma risiti hakumaanishi malipo yamethibitishwa.",
+        instructions: "Lipa kiasi kilichoonyeshwa, kisha pakia risiti yako hapa. Msimamizi wa TDSP ataithibitisha. Hadi atakapothibitisha, malipo hayahesabiwi kuwa yamepokelewa.",
         statusLabel: "Hali ya risiti",
         status: { submitted: "Imetumwa, inasubiri uhakiki", verified: "Malipo yamethibitishwa", rejected: "Risiti imekataliwa" },
         reference: "Namba ya muamala",

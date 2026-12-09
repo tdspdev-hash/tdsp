@@ -1088,7 +1088,7 @@ export const en: Dictionary = {
       },
       payment: {
         title: "Payment and Receipt",
-        instructions: "Official payment instructions are not in the system yet; contact TDSP before paying. If you have already paid, send your receipt here. Sending a receipt does not mean the payment is confirmed.",
+        instructions: "Pay the amount shown, then upload your receipt here. A TDSP administrator will verify it. Until it is verified, the payment is not counted as received.",
         statusLabel: "Receipt status",
         status: { submitted: "Sent, waiting to be checked", verified: "Payment confirmed", rejected: "Receipt rejected" },
         reference: "Transaction reference",
