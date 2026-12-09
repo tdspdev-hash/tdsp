@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, LogIn, Lock, Mail, UserPlus } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
-import { signInMember, type AuthResult } from "@/lib/auth/client";
+import { isStaffAccount, signInMember, type AuthResult } from "@/lib/auth/client";
 import { createLoginSchema, type LoginValues } from "@/lib/validation/auth";
 import { Alert } from "../forms/Alert";
 import styles from "./LoginContent.module.css";
@@ -45,7 +45,8 @@ export function LoginForm({ lang, dict, variant = "member" }: Props) {
     const res = await signInMember(values.email, values.password);
     setResult(res);
     if (res.status === "ok") {
-      router.push(variant === "staff" ? `/${lang}/staff` : `/${lang}/akaunti`);
+      // Staff and administrators (verified email) go to their dashboard; everyone else to the account page.
+      router.push(variant === "staff" || (await isStaffAccount()) ? `/${lang}/staff` : `/${lang}/akaunti`);
       router.refresh();
     }
   };

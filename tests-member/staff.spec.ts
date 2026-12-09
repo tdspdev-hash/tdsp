@@ -7,7 +7,7 @@ async function signIn(page: Page, email: string) {
   await page.locator("#email").fill(email);
   await page.locator("#password").fill("synthetic-pass-1");
   await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
-  await page.waitForURL(/\/sw\/(member\/dashboard|akaunti)/);
+  await page.waitForURL(/\/sw\/(member\/dashboard|akaunti|staff)/);
 }
 const rowOf = (page: Page, text: string) => page.locator("li, tr").filter({ hasText: text }).filter({ visible: true }).first();
 // Each viewport project has its own rows (one fake server, state is shared): phone 1, tablet 2, desktop 3.
@@ -254,4 +254,18 @@ test("matching: staff pick an approved listing for a buyer's need and it is reco
   await page.reload();
   await expect(rowOf(page, product)).toContainText("Limeunganishwa");
   expect(await noOverflow(page)).toBe(true);
+});
+
+
+test("signing in on the ordinary login page sends staff to the staff area and members to their pages", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "one run is enough");
+  for (const [email, expected] of [["staff@example.com", /\/sw\/staff/], ["member@example.com", /\/sw\/(member\/dashboard|akaunti)/]] as const) {
+    await page.context().clearCookies();
+    await page.goto("/sw/login");
+    await page.locator("#email").fill(email);
+    await page.locator("#password").fill("synthetic-pass-1");
+    await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
+    await page.waitForURL(expected);
+    expect(page.url()).toMatch(expected);
+  }
 });
