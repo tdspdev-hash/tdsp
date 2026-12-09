@@ -378,6 +378,8 @@ http
         }
         if (who && fn === "submit_membership_payment") {
           const a = JSON.parse(body || "{}");
+          // Like the real data service: this function has no default values, so every argument must be present (null is fine).
+          if (["p_ref", "p_plan", "p_category", "p_paid_on", "p_path"].some((k) => !(k in a))) return send(404, { code: "PGRST202", message: "Could not find the function public.submit_membership_payment in the schema cache" });
           if (payList.some((p) => p.status !== "rejected" && p.ref === a.p_ref)) return send(409, { code: "23505", message: "reference_used" });
           if (mineOf(who.id).some((p) => p.status === "submitted")) return send(409, { code: "23505", message: "payment_exists" });
           let plan = null, category = null, joining = 0, amount;
