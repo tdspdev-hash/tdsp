@@ -14,7 +14,10 @@ export const siteConfig = {
   email: "tdsphq@gmail.com",
 
   /** Public address of the site (bought by Ecky, 8 Dec 2026). Link previews need full URLs; www is the main host. */
-  url: "https://www.tdspafrica.org",
+  // NEXT_PUBLIC_SITE_URL (set per environment in Vercel) lets the dev site build its own links; unset or invalid keeps the main host.
+  url: /^https:\/\/[^\s/]+$/.test(process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") ?? "")
+    ? process.env.NEXT_PUBLIC_SITE_URL!.trim().replace(/\/+$/, "")
+    : "https://www.tdspafrica.org",
 
   /**
    * Impact figures for the statistics strip. The mockups show 10,000+ / 350+ /
