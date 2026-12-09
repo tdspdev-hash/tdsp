@@ -97,8 +97,9 @@ export const DocumentsCard = ({ dict, demo, letterHref }: { dict: Dict; demo?: D
     {demo ? <DemoDocuments docs={demo} dict={dict.membershipPage.demoDocs} /> : letterHref ? <a href={letterHref} download>{dict.membershipPage.approvalLetter}</a> : <Empty>{dict.membershipPage.documentsEmpty}</Empty>}
   </Card>
 );
-export const PaymentsCard = ({ dict }: { dict: Dict }) => (
-  <Card id="mp-payments" title={dict.membershipPage.paymentsTitle} Icon={Wallet}><Empty>{dict.membershipPage.paymentsEmpty}</Empty></Card>
+/** Payments: the member's renewal and history (children, from the server) or the honest "not available" line. */
+export const PaymentsCard = ({ dict, children }: { dict: Dict; children?: React.ReactNode }) => (
+  <Card id="mp-payments" title={dict.membershipPage.paymentsTitle} Icon={Wallet}>{children ?? <Empty>{dict.membershipPage.paymentsEmpty}</Empty>}</Card>
 );
 
 /** Member-visible events: only the member's own stored milestones, newest first. No audit or staff data. */

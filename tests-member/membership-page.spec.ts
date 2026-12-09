@@ -77,8 +77,10 @@ test("documents, payments and history: honest states, no placeholder downloads o
   await page.goto("/sw/member/membership");
   // The one real document: the member's own approval confirmation, generated from their record.
   await expect(page.locator("#mp-documents a, #mp-documents button")).toHaveText(["Pakua uthibitisho wa uanachama (PDF)"]);
-  await expect(page.locator("#mp-payments")).toContainText("Taarifa za malipo bado hazipatikani");
-  await expect(page.locator("#mp-payments")).not.toContainText(/TSh|\d{3},\d{3}/);
+  // Payments: renewal offered with the database fee list (migration 0023); no benefit is promised and nothing is shown as paid.
+  await expect(page.locator("#mp-payments")).toContainText("Fanya upya au badilisha kifurushi");
+  await expect(page.locator("#mp-payments article")).toHaveCount(3);
+  await expect(page.locator("#mp-payments")).not.toContainText("Malipo yamethibitishwa");
   await expect(page.locator("#mp-history li")).toHaveCount(3);
   await expect(page.locator("main")).not.toContainText(/Cheti cha Uanachama|Member Guide|Mwongozo wa Mwanachama/);
 });

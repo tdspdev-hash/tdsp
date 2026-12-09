@@ -7,13 +7,14 @@ import { getAgentState } from "@/lib/data/agent";
 import { getOwnApplication } from "@/lib/data/application";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { getOwnMembership } from "@/lib/data/membership";
-import { getOwnPayment } from "@/lib/data/payment";
+import { getOwnBilling } from "@/lib/data/payment";
 import { getOwnEmailVerified, getOwnProfile } from "@/lib/data/profile";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { contactPath } from "@/lib/navigation";
 import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
+import { FreeDashboard } from "./FreeDashboard";
 import { PaymentCard } from "./PaymentCard";
 import { ProfileForm } from "./ProfileForm";
 import { SignOutButton } from "./SignOutButton";
@@ -35,11 +36,13 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
   const profile = await getOwnProfile(user.id);
   const emailVerified = await getOwnEmailVerified(user.id);
   // A suspended, ended or expired member is not an applicant: no application prompt and no applicant forms.
-  const showApplicant = membership.kind !== "inactive";
+  const showApplicant = membership.kind !== "inactive" && membership.kind !== "free";
   const application = membership.kind === "error" || !showApplicant ? null : await getOwnApplication(user.id);
   const a = m.application;
   const agent = await getAgentState();
-  const payment = application?.kind === "found" ? await getOwnPayment() : null;
+  const wantsBilling = membership.kind === "free" || application?.kind === "found";
+  const billing = wantsBilling ? await getOwnBilling() : null;
+  const joiningFor = m.payment.forJoining;
 
   return (
     <div className={`container ${styles.wrap}`}>
@@ -57,6 +60,9 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
 
       {emailVerified === false && user.email && <VerifyEmailCard lang={lang} email={user.email} dict={dict} />}
 
+      {membership.kind === "free" && billing?.kind === "found" ? (
+        <FreeDashboard lang={lang} userId={user.id} membership={membership} billing={billing.billing} dict={{ member: m, categories: dict.portal.categories }} />
+      ) : (
       <section className={styles.card} aria-labelledby="mb-membership">
         <h2 id="mb-membership">
           <IdCard size={26} aria-hidden="true" />
@@ -77,6 +83,7 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         )}
         <Link href={contactPath(lang)} className={styles.link}>{m.membership.contact}</Link>
       </section>
+      )}
 
       {application && (
         <section className={styles.card} aria-labelledby="mb-application">
@@ -108,16 +115,19 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         </section>
       )}
 
-      {application?.kind === "found" && payment && payment.kind !== "unavailable" && (
+      {application?.kind === "found" && billing && billing.kind !== "unavailable" && (
         <section className={styles.card} aria-labelledby="mb-payment">
           <h2 id="mb-payment">
             <Receipt size={26} aria-hidden="true" />
-            {m.payment.title}
+            {m.payment.joiningTitle}
           </h2>
-          {payment.kind === "error" ? (
+          {billing.kind === "error" ? (
             <Alert kind="error">{m.checkFailed}</Alert>
           ) : (
-            <PaymentCard userId={user.id} payment={payment.kind === "found" ? payment.payment : null} open={application.status === "submitted" || application.status === "needs_correction"} dict={m.payment} />
+            <>
+              <p>{m.payment.joiningIntro.replace("{amount}", `TSh ${billing.billing.joiningAmount.toLocaleString("en-US")}`)}</p>
+              <PaymentCard userId={user.id} payment={billing.billing.payment} open={(application.status === "submitted" || application.status === "needs_correction") && (!billing.billing.payment || billing.billing.payment.status === "rejected")} amountDue={billing.billing.joiningAmount} forLabel={joiningFor} dict={m.payment} />
+            </>
           )}
         </section>
       )}

@@ -48,7 +48,9 @@ export async function sendMail(msg: { to: string; subject: string; text: string;
       greetingTimeout: 10_000,
       socketTimeout: 15_000,
     });
-    const name = process.env.MAIL_FROM_NAME;
+    // A value like "${APP_NAME}" (copied from a template, never filled in) must not reach people as the sender name.
+    const configured = process.env.MAIL_FROM_NAME?.trim();
+    const name = configured && !configured.includes("${") ? configured : "TDSP";
     await transport.sendMail({
       from: name ? { name, address: fromAddress } : fromAddress,
       to: msg.to,

@@ -224,7 +224,8 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await expect(page.locator("#join-benefits")).toHaveText("Faida za Uanachama");
     await expect(page.locator("section[aria-labelledby='join-benefits'] h3")).toHaveText(["Mtandao wa Wakulima", "Taarifa na Mafunzo", "Maombi ya Huduma", "Huduma na Fursa"]);
     await expect(page.getByText("+255", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/TSh|TZS|10,000|Sheria na Masharti|Sera ya Faragha/)).toHaveCount(0);
+    await expect(page.getByText(/Sheria na Masharti|Sera ya Faragha/)).toHaveCount(0);
+    await expect(page.locator("form > div:not([hidden])").getByText(/TSh|TZS|10,000/)).toHaveCount(0); // amounts belong to the fees step only
   });
 
   test("date of birth, identification and photograph are inactive: shown as such, never asked for", async ({ page }) => {
@@ -306,7 +307,7 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await expect(page.getByText("Hai Member").first()).toBeVisible();
     await expect(page.getByText("Premium Member").first()).toBeVisible();
     await expect(page.locator("fieldset").getByText("To be confirmed by TDSP")).toHaveCount(6);
-    await expect(page.getByText(/TSh|TZS|20,000|50,000|100,000|10,000|monthly/i)).toHaveCount(0);
+    await expect(page.locator("form > div:not([hidden])").getByText(/TSh|TZS|20,000|50,000|100,000|10,000|monthly/i)).toHaveCount(0);
     // Comparison layout: three cards in one row when the card is wide enough, stacked on phones.
     const tops = await page.locator("input[name='membershipCategory']").evaluateAll((els) => els.map((e) => Math.round(e.parentElement!.getBoundingClientRect().top)));
     if (page.viewportSize()!.width >= 1440) expect(new Set(tops).size).toBe(1); // wide enough for three readable columns
@@ -319,13 +320,14 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Fees & Payment");
   });
 
-  test("step 5 is informational only: no amounts, no payment details, no inputs, no proof upload", async ({ page }) => {
+  test("step 5 is informational only: the joining fee only, no package prices, no account numbers, no inputs, no proof upload", async ({ page }) => {
     await page.goto("/en/join");
     await toStep(page, "en", 5, "kawaida");
-    await expect(page.getByText("This section is not switched on yet.")).toBeVisible();
+    await expect(page.getByText(/two separate payments/)).toBeVisible();
     await expect(page.locator("form > div:not([hidden])").getByText("Kawaida Member")).toBeVisible();
-    await expect(page.getByText(/TSh|TZS|bank|equity|airtel|account number|\b\d{9,}\b/i)).toHaveCount(0);
-    await expect(page.locator("form > div:not([hidden])").filter({ hasText: "Payment instructions" }).locator("input, button, select, textarea")).toHaveCount(0);
+    await expect(page.getByTestId("join-joining-fee")).toHaveText("TSh 10,000"); // the one confirmed amount; package prices appear only after approval
+    await expect(page.getByText(/TZS|bank|equity|airtel|account number|\b\d{9,}\b|20,000|50,000|100,000/i)).toHaveCount(0);
+    await expect(page.locator("form > div:not([hidden])").filter({ hasText: "How to pay" }).locator("input, button, select, textarea")).toHaveCount(0);
   });
 
   test("review shows the chosen category and statuses, edit links go back, values are kept", async ({ page }) => {
@@ -339,7 +341,7 @@ test.describe("registration screen (six steps, Page 15)", () => {
     await expect(page.getByText("Amina Juma")).toBeVisible();
     await expect(page.getByText("+255 689 671 666")).toBeVisible();
     await expect(page.getByText(/does not make you a member/)).toBeVisible();
-    await expect(page.getByText(/TSh|TZS/)).toHaveCount(0);
+    await expect(page.locator("form > div:not([hidden])").getByText(/TSh|TZS/)).toHaveCount(0);
     await review.getByRole("button", { name: "Edit" }).click();
     await expect(steps(page, "en").locator("[aria-current='step']")).toContainText("Membership Category");
     await expect(page.locator("input[value='hai']")).toBeChecked();

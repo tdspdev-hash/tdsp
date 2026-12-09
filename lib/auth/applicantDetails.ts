@@ -8,6 +8,7 @@
  */
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseEnv } from "@/lib/supabase/env";
+import { saveAvatar } from "@/lib/member/avatar";
 import { PHOTO_BUCKET, checkPhoto, photoExtension, sniffPhoto } from "@/lib/membership/photo";
 
 export type DetailsResult = "ok" | "invalid" | "locked" | "error";
@@ -25,7 +26,12 @@ export async function uploadApplicantPhoto(file: File): Promise<DetailsResult> {
     const up = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
     if (up.error) return "error";
     const link = await supabase.rpc("register_my_photo", { p_path: path });
-    return link.error ? (/details_locked/.test(link.error.message) ? "locked" : "error") : "ok";
+    if (link.error) return /details_locked/.test(link.error.message) ? "locked" : "error";
+    // The member also sees this photo as their own profile picture, unless they already chose one.
+    // The avatar bucket has a 2 MB limit; a larger photo simply stays staff-only.
+    const profile = await supabase.from("profiles").select("avatar_path").eq("id", data.user.id).maybeSingle();
+    if (!profile.error && profile.data && !profile.data.avatar_path) await saveAvatar(data.user.id, file, null);
+    return "ok";
   } catch {
     return "error";
   }
