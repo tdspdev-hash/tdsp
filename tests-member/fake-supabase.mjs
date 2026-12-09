@@ -25,6 +25,12 @@ const USERS = {
   "notifmany@example.com": { id: "00000000-0000-4000-8000-0000000000d4", name: "Arifa Nyingi", member: true, category: "kawaida" },
   "expired@example.com": { id: "00000000-0000-4000-8000-0000000000c4", name: "Muda Umeisha", member: true, category: "hai" },
   "suspended@example.com": { id: "00000000-0000-4000-8000-0000000000c5", name: "Amesimamishwa", member: true, category: "hai" },
+  // Registered members with no active package (migration 0023): the limited dashboard.
+  "free@example.com": { id: "00000000-0000-4000-8000-0000000000f1", name: "Mwanachama Wa Msingi", free: true },
+  // Package ended yesterday: inside the 3-day grace, benefits still on, renewal offered.
+  "grace@example.com": { id: "00000000-0000-4000-8000-0000000000f4", name: "Neema Siku Tatu", member: true, category: "hai" },
+  "lapsed@example.com": { id: "00000000-0000-4000-8000-0000000000f2", name: "Kifurushi Kimeisha", free: true, lapsedPkg: "hai", lapsedUntil: "2026-11-01" },
+  "selected@example.com": { id: "00000000-0000-4000-8000-0000000000f3", name: "Amechagua Kifurushi", free: true },
   "minor@example.com": { id: "00000000-0000-4000-8000-00000000000b", name: "Mdogo Wa Majaribio", underAge: true },
   "unverified@example.com": { id: "00000000-0000-4000-8000-0000000000b1", name: "Barua Haijathibitishwa" },
   "applicant@example.com": { id: "00000000-0000-4000-8000-000000000002", name: "Mwombaji Wa Majaribio" },
@@ -51,6 +57,7 @@ const ACCESS = {
   "tdspdev+hai@gmail.com": { status: "active", category: "hai", entitlements: [P, { key: "member.training.general", access: "limited", usage_limit: null, limit_period: null }, { key: "member.professional_advice", access: "unlimited" }, { key: "member.resources.basic", access: "unlimited" }] },
   "tdspdev+premium@gmail.com": { status: "active", category: "premium", entitlements: [P, { key: "member.training.general", access: "unlimited" }, { key: "member.professional_advice", access: "unlimited" }, { key: "member.premium_services", access: "unlimited" }, { key: "member.resources.basic", access: "unlimited" }, { key: "member.business_support", access: "unlimited" }] },
   "reqsubmit@example.com": { status: "active", category: "kawaida", entitlements: [P, { key: "member.training.general", access: "limited", usage_limit: null, limit_period: null }] },
+  "grace@example.com": { status: "active", category: "hai", package: "hai", billing_cycle: "monthly", valid_until: "2026-12-08", in_grace: true, grace_until: "2026-12-11", entitlements: [P] },
   "expired@example.com": { status: "expired", category: "hai", valid_until: "2026-01-01" },
   "suspended@example.com": { status: "suspended", category: "hai" },
 };
@@ -63,7 +70,14 @@ const MATRIX = [
 // Mutable state: applications created through the faked submit function. POST /reset clears it.
 const created = {};
 // Payment receipts (migration 0022): one applicant per viewport project.
-const payments = {};
+const payList = [];
+const selection = {};
+const FEE = { kawaida: { yearly: 20000, monthly: 2000 }, hai: { yearly: 50000, monthly: 5000 }, premium: { yearly: 100000, monthly: 10000 } };
+const JOIN = 10000;
+const seedSelection = () => { selection[USERS["selected@example.com"].id] = { category: "hai", plan: "monthly" }; };
+const userById = (id) => Object.values(USERS).find((x) => x.id === id);
+const isFree = (u) => Boolean(u.free) && !u.pkg;
+const isMem = (u) => Boolean(u.pkg) || isFree(u) || Boolean(u.member);
 // Applicant private details (stand-in for migration 0003): only flags, never values. POST /reset clears it.
 const priv = {};
 // Stand-in for migration 0006 (member_notifications). Synthetic rows only. NOT RLS: the stand-in just filters by the caller.
@@ -169,6 +183,7 @@ const SERVICE_KEY = "fake-service-role-key-for-local-tests";
 const verifiedAt = (email) => ((UNVERIFIED.has(email) || lateUsers.has(email)) && !verifiedIds.has(USERS[email]?.id) ? null : "2026-11-20T00:00:00Z");
 seedPriv();
 seedNotifs();
+seedSelection();
 seedAgents();
 
 http
@@ -185,7 +200,13 @@ http
       if (url.pathname === "/log") return send(200, log);
       if (url.pathname === "/reset") {
         for (const k of Object.keys(created)) delete created[k];
-        for (const k of Object.keys(payments)) delete payments[k];
+        payList.length = 0;
+        for (const k of Object.keys(selection)) delete selection[k];
+        seedSelection();
+        for (const e of ["receipt1@example.com", "receipt2@example.com", "receipt3@example.com"]) {
+          Object.assign(USERS[e], { member: false, free: false, pkg: null, number: undefined, category: undefined, app: { status: "submitted", note: null } });
+          for (const x of STAFF_APPS) if (x.email === e) x.status = "submitted";
+        }
         for (const k of Object.keys(priv)) delete priv[k];
         seedPriv();
         seedNotifs();
@@ -338,21 +359,58 @@ http
         if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/sign/applicant-photos/")) return who?.staff?.includes("private") ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
       if (url.pathname.startsWith("/storage/v1/object/payment-receipts/") && req.method === "POST") return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
         if (url.pathname.startsWith("/storage/v1/object/sign/payment-receipts/")) return verifier ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
-        if (who && fn === "get_my_payment") return send(200, payments[who.id] ? view(payments[who.id]) : null);
+        const pview = (p) => ({ id: p.id, transaction_ref: p.ref, amount_tzs: p.amount, joining_tzs: p.joining, plan: p.plan, category: p.category, paid_on: p.paidOn, status: p.status, reject_reason: p.reason, created_at: "2026-12-08T09:00:00Z" });
+        const mineOf = (id) => payList.filter((p) => p.userId === id);
+        if (who && fn === "get_my_billing") {
+          const mp = mineOf(who.id);
+          const state = who.pkg || who.member ? "active" : isFree(who) ? "free" : "none";
+          const joiningDue = state === "none" && Boolean(who.app || created[who.id]) && !mp.some((p) => p.joining > 0 && p.status !== "rejected");
+          const fees = [...Object.entries(FEE).flatMap(([category, v]) => Object.entries(v).map(([plan, amount_tzs]) => ({ category, plan, amount_tzs }))), { category: "all", plan: "joining", amount_tzs: JOIN }];
+          return send(200, { state, joining_due: joiningDue, joining_tzs: JOIN, fees, selection: selection[who.id] ?? null, payment: mp.length ? pview(mp[mp.length - 1]) : null, history: mp.slice().reverse().map(pview) });
+        }
+        if (who && fn === "select_my_package") {
+          const a = JSON.parse(body || "{}");
+          if (!isMem(who)) return send(403, { code: "42501", message: "not_a_member" });
+          if (mineOf(who.id).some((p) => p.status === "submitted")) return send(409, { code: "23505", message: "payment_exists" });
+          selection[who.id] = { category: a.p_category, plan: a.p_plan };
+          return send(204);
+        }
         if (who && fn === "submit_membership_payment") {
           const a = JSON.parse(body || "{}");
-          if (Object.values(payments).some((p) => p.status !== "rejected" && p.ref === a.p_ref)) return send(409, { code: "23505", message: "reference_used" });
-          payments[who.id] = { id: `pay-${who.id}`, ref: a.p_ref, amount: a.p_amount, paidOn: a.p_paid_on, path: a.p_path, status: "submitted", reason: null };
-          return send(200, payments[who.id].id);
+          if (payList.some((p) => p.status !== "rejected" && p.ref === a.p_ref)) return send(409, { code: "23505", message: "reference_used" });
+          if (mineOf(who.id).some((p) => p.status === "submitted")) return send(409, { code: "23505", message: "payment_exists" });
+          let plan = null, category = null, joining = 0, amount;
+          if (isMem(who)) {
+            plan = a.p_plan ?? selection[who.id]?.plan; category = a.p_category ?? selection[who.id]?.category;
+            if (!plan || !category) return send(400, { code: "22023", message: "package_required" });
+            amount = FEE[category][plan];
+          } else {
+            if (a.p_plan || a.p_category) return send(400, { code: "22023", message: "joining_fee_only" });
+            if (mineOf(who.id).some((p) => p.joining > 0 && p.status !== "rejected")) return send(409, { code: "23505", message: "payment_exists" });
+            joining = JOIN; amount = JOIN;
+          }
+          const p = { id: `pay-${payList.length + 1}`, userId: who.id, ref: a.p_ref, amount, joining, plan, category, paidOn: a.p_paid_on, path: a.p_path, status: "submitted", reason: null };
+          payList.push(p);
+          return send(200, p.id);
         }
-        if (["staff_application_payments", "staff_open_receipt", "review_membership_payment"].includes(fn)) {
+        if (["staff_application_payments", "staff_open_receipt", "review_membership_payment", "staff_pending_payments"].includes(fn)) {
           if (!verifier) return deny();
           const a = JSON.parse(body || "{}");
-          if (fn === "staff_application_payments") { const p = payments[STAFF_APPS.find((x) => x.id === a.p_application)?.owner]; return send(200, p ? [view(p)] : []); }
-          const p = Object.values(payments).find((x) => x.id === a.p_payment);
+          if (fn === "staff_pending_payments") {
+            return send(200, payList.filter((p) => p.status === "submitted").map((p) => ({ id: p.id, application_id: STAFF_APPS.find((x) => x.owner === p.userId)?.id ?? "app-none", full_name: userById(p.userId)?.name ?? null, member_number: userById(p.userId)?.number ?? null, transaction_ref: p.ref, amount_tzs: p.amount, paid_on: p.paidOn, plan: p.plan, category: p.category, joining_tzs: p.joining, created_at: "2026-12-08T09:00:00Z" })));
+          }
+          if (fn === "staff_application_payments") return send(200, mineOf(STAFF_APPS.find((x) => x.id === a.p_application)?.owner).map(pview));
+          const p = payList.find((x) => x.id === a.p_payment);
           if (!p) return send(400, { code: "22023", message: "not_found" });
           if (fn === "staff_open_receipt") return send(200, p.path);
-          p.status = a.p_decision; p.reason = a.p_reason ?? null; return send(200, null);
+          if (p.userId === who.id) return send(403, { code: "42501", message: "own_payment" });
+          p.status = a.p_decision; p.reason = a.p_reason ?? null;
+          if (a.p_decision === "verified" && p.plan) {
+            const payer = userById(p.userId);
+            Object.assign(payer, { pkg: { category: p.category, plan: p.plan, until: p.plan === "monthly" ? "2027-01-09" : "2027-12-09" }, free: false, member: true, category: p.category });
+            delete selection[p.userId];
+          }
+          return send(200, null);
         }
         const target = STAFF_APPS.find((x) => x.owner && x.email && (url.search.includes(`application_id=eq.${x.id}`) || url.search.includes(`id=eq.${x.id}&`) || url.search.endsWith(`id=eq.${x.id}`)));
         if (target && url.pathname === "/rest/v1/memberships") return send(200, target.status === "approved" ? [{ member_number: "TDSP/9900/2026", approved_at: "2026-12-08T09:00:00Z" }] : []);
@@ -360,9 +418,9 @@ http
         if (fn === "review_membership_application") {
           const a = JSON.parse(body || "{}");
           const app = STAFF_APPS.find((x) => x.id === a.p_id && x.email);
-          const p = app && payments[app.owner];
-          if (a.p_decision === "approved" && p && p.status !== "verified") return send(400, { code: "23514", message: "payment_not_verified" });
-          if (app && verifier && a.p_decision === "approved") { Object.assign(USERS[app.email], { member: true, number: "TDSP/9900/2026", app: { status: "approved", note: null } }); if (created[app.owner]) created[app.owner].status = "approved"; }
+          const mp = app ? mineOf(app.owner) : [];
+          if (a.p_decision === "approved" && mp.length && !mp.some((x) => x.status === "verified")) return send(400, { code: "23514", message: "payment_not_verified" });
+          if (app && verifier && a.p_decision === "approved") { Object.assign(USERS[app.email], { free: true, member: false, number: "TDSP/9900/2026", app: { status: "approved", note: null } }); if (created[app.owner]) created[app.owner].status = "approved"; }
         }
       }
       if (req.method === "POST" && url.pathname === "/storage/v1/object/sign/documents") return send(200, JSON.parse(body || "{}").paths.map((path) => ({ path, signedURL: `/object/sign/documents/${path}?token=synthetic`, error: null })));
@@ -499,7 +557,9 @@ http
         if (fn === "get_my_member_access") {
           if (u.broken) return send(500, { code: "XX000", message: "synthetic failure" });
           const base = { member_number: u.number ?? "TDSP/0001/2026", approved_at: u.approved ?? "2026-11-20T09:00:00Z", applied_at: u.category === null ? null : "2026-11-18T09:00:00Z" };
-          if (ACCESS[email]) return send(200, { ...base, ...ACCESS[email] });
+          if (u.pkg) return send(200, { ...base, status: "active", category: u.pkg.category, package: u.pkg.category, billing_cycle: u.pkg.plan, valid_until: u.pkg.until, in_grace: false, lapsed: false, entitlements: [P] });
+          if (isFree(u)) return send(200, { ...base, status: "free", category: null, package: u.lapsedPkg ?? null, billing_cycle: null, lapsed: Boolean(u.lapsedPkg), valid_until: u.lapsedUntil ?? null, selected_category: selection[u.id]?.category ?? null, selected_plan: selection[u.id]?.plan ?? null, in_grace: false, entitlements: [P] });
+          if (ACCESS[email]) return send(200, { ...base, status: "active", ...ACCESS[email] });
           if (u.member) return send(200, { ...base, status: "active", category: u.category ?? null, entitlements: [P] });
           return send(200, { status: "none" });
         }
@@ -571,7 +631,7 @@ http
         }
         if (fn.endsWith("notifications") || fn.includes("notification")) {
           if (u.notifMode === "missing") return send(404, { code: "PGRST202", message: "Could not find the function" });
-          if (!u.member) return send(400, { code: "42501", message: "not_a_member" });
+          if (!(u.member || u.pkg || isFree(u))) return send(400, { code: "42501", message: "not_a_member" });
           if (u.notifMode === "error") return send(500, { code: "XX000", message: "synthetic failure" });
           const mine = (notifs[u.id] ??= []);
           const args = body ? JSON.parse(body) : {};

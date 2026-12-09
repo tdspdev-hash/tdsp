@@ -243,6 +243,7 @@ test("join: the account is created with the applicant's answers, nobody is told 
   const consoleText: string[] = [];
   page.on("console", (m) => consoleText.push(m.text()));
   await page.goto("/sw/join");
+  await page.waitForLoadState("networkidle"); // let the form hydrate, or the first typed value can be wiped
   const next = () => page.locator("form").getByRole("button", { name: "Endelea" }).click();
   await page.getByLabel(/^Jina Kamili/).fill("Neema Mushi");
   await page.getByLabel(/^Barua pepe/).fill("neema.join@example.com");

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import styles from "./Staff.module.css";
 
 type Dict = Dictionary["staff"]["membership"]["payment"];
-type Row = { id: string; transaction_ref: string; amount_tzs: number; paid_on: string; status: "submitted" | "verified" | "rejected"; reject_reason: string | null };
+type Row = { id: string; transaction_ref: string; amount_tzs: number; paid_on: string; plan: "yearly" | "monthly" | null; category: "kawaida" | "hai" | "premium" | null; joining_tzs: number; status: "submitted" | "verified" | "rejected"; reject_reason: string | null };
 
 /** Receipts of one application. Opening a file is logged by the database; the link lasts 60 seconds. */
 export function PaymentReview({ applicationId, dict: d }: { applicationId: string; dict: Dict }) {
@@ -58,11 +58,14 @@ export function PaymentReview({ applicationId, dict: d }: { applicationId: strin
       {rows.map((p) => (
         <div key={p.id} className={styles.form}>
           <dl>
+            <dt>{d.kind}</dt><dd><strong>{p.plan ? `${d.kinds.package}: ${p.category ? d.cats[p.category] : ""}, ${d.cycles[p.plan]}` : d.kinds.joining}</strong></dd>
             <dt>{d.status}</dt><dd>{d.statuses[p.status]}</dd>
             <dt>{d.reference}</dt><dd>{p.transaction_ref}</dd>
             <dt>{d.amount}</dt><dd>{p.amount_tzs.toLocaleString("en-US")}</dd>
+            {p.joining_tzs > 0 && <><dt>{d.breakdown}</dt><dd>{p.joining_tzs.toLocaleString("en-US")}</dd></>}
             <dt>{d.paidOn}</dt><dd>{p.paid_on}</dd>
           </dl>
+          {p.joining_tzs > 0 && <p>{d.joiningNote}</p>}
           {p.reject_reason && <p>{p.reject_reason}</p>}
           <button type="button" className={styles.btn} onClick={() => open(p.id)}>{d.open}</button>
           {link?.id === p.id && <a href={link.url} target="_blank" rel="noopener noreferrer">{d.view}</a>}

@@ -22,7 +22,8 @@ export const ENTITLEMENT_KEYS = [
 ] as const;
 export type EntitlementKey = (typeof ENTITLEMENT_KEYS)[number];
 
-export type MemberStatus = "none" | "active" | "suspended" | "ended" | "expired";
+/** "free": an approved member with no active package (never bought one, or the package ended after its 3-day grace). */
+export type MemberStatus = "none" | "active" | "free" | "suspended" | "ended" | "expired";
 export type LimitPeriod = "day" | "week" | "month" | "year";
 
 export type Entitlement = {
@@ -40,10 +41,20 @@ export type MemberAccess = {
   validUntil: string | null;
   approvedAt: string | null;
   appliedAt: string | null;
+  /** Package and billing (migration 0023). `package` is the last bought package, also when it has ended. */
+  package: MembershipCategoryKey | null;
+  billingCycle: "yearly" | "monthly" | null;
+  selectedCategory: MembershipCategoryKey | null;
+  selectedPlan: "yearly" | "monthly" | null;
+  lapsed: boolean;
+  inGrace: boolean;
+  graceUntil: string | null;
   entitlements: Entitlement[];
 };
 
-const STATUSES: readonly string[] = ["none", "active", "suspended", "ended", "expired"];
+const STATUSES: readonly string[] = ["none", "active", "free", "suspended", "ended", "expired"];
+const cat = (v: unknown) => ((MEMBERSHIP_CATEGORY_KEYS as readonly string[]).includes(String(v)) ? (v as MembershipCategoryKey) : null);
+const plan = (v: unknown) => (v === "yearly" || v === "monthly" ? v : null);
 const PERIODS: readonly string[] = ["day", "week", "month", "year"];
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 
@@ -73,6 +84,13 @@ export function parseMemberAccess(raw: unknown): MemberAccess | null {
     validUntil: str(r.valid_until),
     approvedAt: str(r.approved_at),
     appliedAt: str(r.applied_at),
+    package: cat(r.package),
+    billingCycle: plan(r.billing_cycle),
+    selectedCategory: cat(r.selected_category),
+    selectedPlan: plan(r.selected_plan),
+    lapsed: r.lapsed === true,
+    inGrace: r.in_grace === true,
+    graceUntil: str(r.grace_until),
     entitlements: r.status === "active" ? entitlements : [], // a non-active membership holds nothing
   };
 }
