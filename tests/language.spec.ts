@@ -1,20 +1,20 @@
 import { expect, test } from "@playwright/test";
 import { clickNav } from "./helpers";
 
-test("Kiswahili is the default language for a new visitor (D-10)", async ({ page }) => {
+test("English is the default language for a new visitor", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/sw$/);
-  await expect(page.locator("html")).toHaveAttribute("lang", "sw");
-  await expect(page.getByRole("link", { name: "Kiswahili", exact: true }).first()).toHaveAttribute("aria-current", "true");
+  await expect(page).toHaveURL(/\/en$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("link", { name: "English", exact: true }).first()).toHaveAttribute("aria-current", "true");
 });
 
-test("an invalid saved language falls back to Kiswahili; explicit /en stays English", async ({ page, context, baseURL }) => {
+test("an invalid saved language falls back to English; explicit /sw stays Kiswahili", async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: "tdsp-lang", value: "fr", url: baseURL! }]);
   await page.goto("/about");
-  await expect(page).toHaveURL(/\/sw\/about$/);
-  await page.goto("/en/about");
   await expect(page).toHaveURL(/\/en\/about$/);
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.goto("/sw/about");
+  await expect(page).toHaveURL(/\/sw\/about$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "sw");
 });
 
 test("English is listed before Kiswahili in the switcher", async ({ page }) => {

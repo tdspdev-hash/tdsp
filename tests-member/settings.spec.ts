@@ -92,7 +92,7 @@ test("password: mismatch and short passwords are refused; a valid change succeed
   await page.getByRole("button", { name: "Onyesha nenosiri" }).or(page.getByRole("button", { name: /nenosiri/i })).first();
 });
 
-test("language: the English choice switches the whole portal and is remembered; Kiswahili stays the default", async ({ page }) => {
+test("language: the English choice switches the whole portal and is remembered", async ({ page }) => {
   await signIn(page, "tdspdev+hai@gmail.com");
   await page.goto("/sw/member/settings");
   await tab(page, "Lugha").click();
