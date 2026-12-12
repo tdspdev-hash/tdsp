@@ -63,3 +63,9 @@ body[data-member-drawer="open"] { overflow: hidden; }
   .sidebar[data-collapsed="true"] .nav a, .sidebar[data-collapsed="true"] .logout { justify-content: center; padding-inline: 0; }
 }
 .agentLink { display: block; margin: 0.5rem 0.75rem; padding: 0.7rem 0.75rem; border: 1px solid currentColor; border-radius: 10px; text-align: center; font-weight: 600; }
+
+/* The profile card as a link (opens the page where the photo is changed). */
+a.profileLink { color: inherit; text-decoration: none; }
+a.profileLink:hover { background: rgba(255, 255, 255, 0.16); }
+a.profileLink:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+a.profileLink[aria-current="page"] { background: rgba(255, 255, 255, 0.18); }
