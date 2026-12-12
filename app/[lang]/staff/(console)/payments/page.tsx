@@ -1,24 +1,36 @@
 import styles from "@/components/staff/Staff.module.css";
-import { AdminEmptyState, AdminNotice, AdminPageHeader } from "@/components/staff/ui";
+import { AdminPageHeader } from "@/components/staff/ui";
 import { PaymentQueue } from "@/components/staff/PaymentQueue";
+import { getPaymentMethods } from "@/lib/membership/payment-details";
 import { staffMetadata, staffPage } from "@/lib/staff/page";
 
 type Props = { params: Promise<{ lang: string }> };
 export const generateMetadata = ({ params }: Props) => staffMetadata(params, "payments");
 
-/** Structure only: no payment tables exist and TDSP has approved no fee, channel or workflow. Nothing here moves money. */
+/** The receipt queue is live. The payment details come from the site settings (never invented); money moves outside the system. */
 export default async function StaffPayments({ params }: Props) {
-  const { p, s, header } = await staffPage(params, "payments");
+  const { p, s, dict, header } = await staffPage(params, "payments");
   const d = p.payments;
-  const sections = [[d.records, d.noRecords], [d.queue, d.noQueue], [d.methods, d.noMethods], [d.receipts, d.noReceipts]] as const;
+  const labels = dict.accountPage.member.payment.payTo;
+  const methods = getPaymentMethods();
   return (
     <>
       <AdminPageHeader {...header} />
       <PaymentQueue dict={s.membership.payment} />
-      <AdminNotice title={p.waitingTitle} items={Object.values(d.waiting)} />
-      <div className={styles.grid}>
-        {sections.map(([title, text]) => <section key={title} className={styles.card} aria-label={title}><h2>{title}</h2><AdminEmptyState title={text} /></section>)}
-      </div>
+      <section className={styles.section} aria-label={d.methodsTitle} data-testid="staff-payment-methods">
+        <h2>{d.methodsTitle}</h2>
+        <p>{d.methodsNote}</p>
+        {methods.length === 0 ? (
+          <p role="status">{d.notConfigured}</p>
+        ) : (
+          methods.map((m) => (
+            <dl key={m.kind}>
+              {m.rows.map((r) => (<span key={r.key} style={{ display: "contents" }}><dt>{labels[r.key]}</dt><dd>{r.value}</dd></span>))}
+            </dl>
+          ))
+        )}
+        <p>{d.outsideNote}</p>
+      </section>
       <section className={styles.section}>
         <h2>{d.flowTitle}</h2>
         <ol className={styles.steps}>{Object.values(d.flow).map((step) => <li key={step}>{step}</li>)}</ol>
