@@ -740,7 +740,7 @@ export const sw = {
       },
       preparing: "Inatayarishwa",
       notifications: { title: "Arifa za Hivi Karibuni", viewAll: "Tazama zote", empty: "Huna arifa mpya kwa sasa." },
-      promo: { title: "Pamoja kwa kilimo bora", text: "Shirikiana, jifunze na ukuaji pamoja na TDSP", button: "Chunguza TDSP" },
+      promo: { title: "Pamoja kwa maendeleo bora", text: "Shirikiana, jifunze na ukuaji pamoja na TDSP", button: "Chunguza TDSP" },
       support: { title: "Msaada", text: "Wasiliana na TDSP kwa msaada." },
     },
     notifs: {

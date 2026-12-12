@@ -730,7 +730,7 @@ export const en: Dictionary = {
       },
       preparing: "Being prepared",
       notifications: { title: "Recent Notifications", viewAll: "View all", empty: "You have no new notifications." },
-      promo: { title: "Together for better farming", text: "Collaborate, learn and grow together with TDSP", button: "Explore TDSP" },
+      promo: { title: "Together for a better future", text: "Collaborate, learn and grow together with TDSP", button: "Explore TDSP" },
       support: { title: "Support", text: "Contact TDSP for help." },
     },
     notifs: {
