@@ -1044,7 +1044,7 @@ export const sw = {
         unavailable: "Kufuta akaunti bado hakujaidhinishwa, kwa hiyo hakuna kilichofutwa. Ili kuomba akaunti yako ifutwe, wasiliana na TDSP.", contact: "Wasiliana na TDSP",
       },
     },
-    settings: { language: "Badili lugha kwa kutumia kitufe cha Kiswahili | English juu ya ukurasa.", password: "Badilisha nenosiri" },
+    settings: { language: "Badili lugha kwa kutumia kitufe cha English | Kiswahili juu ya ukurasa.", password: "Badilisha nenosiri" },
   },
   accountPage: {
     member: {

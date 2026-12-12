@@ -6,7 +6,7 @@ export const CODE_MINUTES = 10;
 
 type Copy = { subject: string; preheader: string; hello: string; title: string; lead: string; codeLabel: string; expires: string; warnTitle: string; warnText: string; ignore: string; auto: string };
 
-/** Wording per language and purpose. Kiswahili is the default. TDSP is an organisation (shirika), never a company. */
+/** Wording per language and purpose. TDSP is an organisation (shirika), never a company. */
 const COPY: Record<Locale, Record<CodePurpose, Copy>> = {
   sw: {
     signup: {

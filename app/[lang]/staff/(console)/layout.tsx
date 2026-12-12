@@ -38,6 +38,7 @@ export default async function StaffLayout({ children, params }: Props) {
   const queue = await getWorkQueue();
   const waiting = queue.applications + queue.requests + queue.listings + queue.providers;
   // The staff list and the audit log are admin-only in the database, so others are not shown the links.
+  const roleText = roles.map((r) => s.panel.staff.roleNames[r as keyof typeof s.panel.staff.roleNames] ?? r).join(", ") || s.roleLabel;
   const items = STAFF_SECTIONS.filter((x) => isAdmin || (x.key !== "staff" && x.key !== "agents" && x.key !== "audit")).map(({ key, slug }) => ({ key, href: staffPath(lang, slug), label: s.nav[key] }));
 
   return (
@@ -59,7 +60,7 @@ export default async function StaffLayout({ children, params }: Props) {
             <AccountMenu
               label={d.accountMenu}
               name={name}
-              role={roles.map((r) => s.panel.staff.roleNames[r as keyof typeof s.panel.staff.roleNames] ?? r).join(", ") || s.roleLabel}
+              role={roleText}
               activeLabel={d.profilePage.accountActive}
               profileHref={staffPath(lang, "settings")}
               profileLabel={s.panel.settings.account}
@@ -74,7 +75,7 @@ export default async function StaffLayout({ children, params }: Props) {
         </div>
       </header>
       <div className={styles.frame}>
-        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={s.roleLabel} unread={0} logoutLabel={d.sidebar.logout} items={items} collapseLabel={s.panel.collapse} avatarUrl={avatarUrl} />
+        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={roleText} profileHref={staffPath(lang, "settings")} unread={0} logoutLabel={d.sidebar.logout} items={items} collapseLabel={s.panel.collapse} avatarUrl={avatarUrl} />
         <div className={styles.content}>
           <div className={`containerWide ${styles.shell}`}>
             <main id="main" className={styles.body}>{children}</main>

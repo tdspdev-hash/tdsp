@@ -1034,7 +1034,7 @@ export const en: Dictionary = {
         unavailable: "Deleting an account is not approved yet, so nothing has been deleted. To ask for your account to be deleted, contact TDSP.", contact: "Contact TDSP",
       },
     },
-    settings: { language: "Change language with the Kiswahili | English button at the top of the page.", password: "Change password" },
+    settings: { language: "Change language with the English | Kiswahili button at the top of the page.", password: "Change password" },
   },
   accountPage: {
     member: {
