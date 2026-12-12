@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { Welcome } from "@/components/member/dashboard/Welcome";
+import { ActionTiles, DashFrame, Panel, SummaryBar } from "@/components/staff/DashboardBlocks";
 import { Alert } from "@/components/forms/Alert";
 import { shortDate } from "@/components/member/membership/format";
 import { AdminDataTable } from "@/components/staff/DataTable";
 import styles from "@/components/staff/Staff.module.css";
-import { AdminEmptyState, AdminErrorState, AdminStatCard } from "@/components/staff/ui";
+import { AdminEmptyState, AdminErrorState } from "@/components/staff/ui";
+import { getOwnProfile } from "@/lib/data/profile";
 import { agentPath, personPath } from "@/lib/agent/config";
 import { requireAgent } from "@/lib/auth/agent";
 import { listMyPeople } from "@/lib/data/agent";
@@ -23,12 +25,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AgentDashboard({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const { agent } = await requireAgent(lang);
+  const { agent, user } = await requireAgent(lang);
   const dict = getDictionary(lang);
   const a = dict.agent;
   const d = a.dash;
-  const title = <div className={styles.head}><h1>{d.title}</h1><p>{d.text}</p></div>;
-  if (agent.status !== "active") return <>{title}<Alert kind="error">{a.state[agent.status as "suspended" | "ended"]}</Alert></>;
+  const name = (await getOwnProfile(user.id))?.full_name ?? user.email ?? "";
+  const welcome = <Welcome lang={lang} name={name} dict={dict.portal.dash} sub={d.text} pill={a.roleText} />;
+  if (agent.status !== "active") return <DashFrame title={d.title}>{welcome}<Alert kind="error">{a.state[agent.status as "suspended" | "ended"]}</Alert></DashFrame>;
 
   const people = await listMyPeople();
   const full = agent.people >= agent.limit;
@@ -45,25 +48,22 @@ export default async function AgentDashboard({ params }: Props) {
   });
 
   return (
-    <>
-      <div className={styles.headRow}>
-        {title}
-        <div className={styles.actions}>
-          {full
-            ? <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled><UserPlus size={18} aria-hidden="true" /> {d.register}</button>
-            : <Link href={agentPath(lang, "register")} className={`${styles.btn} ${styles.btnPrimary}`}><UserPlus size={18} aria-hidden="true" /> {d.register}</Link>}
-        </div>
-      </div>
+    <DashFrame title={d.title}>
+      {welcome}
+      <SummaryBar Icon={UsersRound} title={a.roleText} label={a.title} ariaLabel={a.title} facts={[
+        { Icon: UsersRound, value: agent.people, label: d.total },
+        { Icon: UserCheck, value: agent.limit, label: d.max },
+        { Icon: UserPlus, value: Math.max(0, agent.limit - agent.people), label: d.free },
+      ]} />
       {full && <Alert kind="error">{d.limit.replace("{max}", String(agent.limit))}</Alert>}
-      <div className={styles.stats}>
-        <AdminStatCard Icon={UsersRound} label={d.total} value={agent.people} />
-        <AdminStatCard Icon={UserCheck} label={d.max} value={agent.limit} />
-        <AdminStatCard Icon={UserPlus} label={d.free} value={Math.max(0, agent.limit - agent.people)} />
-      </div>
-      <h2>{d.people}</h2>
-      {people === null ? <AdminErrorState text={d.loadError} retry={d.retry} />
-        : rows.length === 0 ? <AdminEmptyState title={d.emptyTitle} text={d.emptyText} />
-        : <AdminDataTable columns={columns} rows={rows} labels={dict.staff.panel.table} filters={(Object.keys(a.status) as (keyof typeof a.status)[]).map((k) => ({ value: k, label: a.status[k] }))} />}
-    </>
+      {full
+        ? <div className={styles.actions}><button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled><UserPlus size={18} aria-hidden="true" /> {d.register}</button></div>
+        : <ActionTiles tiles={[{ href: agentPath(lang, "register"), Icon: UserPlus, title: d.register }]} />}
+      <Panel id="ad-people" title={d.people}>
+        {people === null ? <AdminErrorState text={d.loadError} retry={d.retry} />
+          : rows.length === 0 ? <AdminEmptyState title={d.emptyTitle} text={d.emptyText} />
+          : <AdminDataTable columns={columns} rows={rows} labels={dict.staff.panel.table} filters={(Object.keys(a.status) as (keyof typeof a.status)[]).map((k) => ({ value: k, label: a.status[k] }))} />}
+      </Panel>
+    </DashFrame>
   );
 }

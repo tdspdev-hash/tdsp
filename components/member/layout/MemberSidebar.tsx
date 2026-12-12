@@ -16,13 +16,13 @@ export const DRAWER_EVENT = "tdsp:member-drawer";
 const under = (p: string, href: string) => p === href || p.startsWith(`${href}/`);
 const ICONS = [...STAFF_SECTIONS, ...MEMBER_SECTIONS, { key: "register", Icon: UserPlus }];
 
-type Props = { lang: Locale; dict: Dictionary["portal"]; name: string; category: string | null; unread: number; locked?: readonly string[]; logoutLabel: string; avatarUrl?: string | null; children?: ReactNode; /** Replaces the member sections (the staff area passes its own list). */ items?: readonly { key: string; href: string; label: string }[]; /** The line under the name, when it is not a member's own category. */ roleText?: string; /** When given, desktop users can shrink the sidebar to icons (staff area). */ collapseLabel?: string };
+type Props = { lang: Locale; dict: Dictionary["portal"]; name: string; category: string | null; unread: number; locked?: readonly string[]; logoutLabel: string; avatarUrl?: string | null; children?: ReactNode; /** Replaces the member sections (the staff area passes its own list). */ items?: readonly { key: string; href: string; label: string }[]; /** The line under the name, when it is not a member's own category. */ roleText?: string; /** When given, desktop users can shrink the sidebar to icons (staff area). */ collapseLabel?: string; /** When given, the profile card at the top is a link here (where the person changes their photo). */ profileHref?: string };
 
 /**
  * THE member navigation: dark-green sidebar on desktop (>= 900px), the same markup as a drawer below that. One
  * component for every member page (rendered by app/[lang]/member/layout.tsx). Active items come from the route.
  */
-export function MemberSidebar({ lang, dict, name, category, unread, locked = [], logoutLabel, avatarUrl, children, items, collapseLabel, roleText }: Props) {
+export function MemberSidebar({ lang, dict, name, category, unread, locked = [], logoutLabel, avatarUrl, children, items, collapseLabel, roleText, profileHref }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const jobsBase = memberPath(lang, "jobs");
@@ -64,13 +64,20 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
             <ChevronDown size={20} aria-hidden="true" />
           </button>
         )}
-        <div className={styles.profile}>
-          <Avatar name={name} src={avatarUrl} className={styles.avatar} />
-          <div className={styles.who}>
-            <strong title={name}>{name}</strong>
-            {roleText ? <small>{roleText}</small> : category && <small>{s.profileLabel} · {category}</small>}
-          </div>
-        </div>
+        {(() => {
+          const card = (
+            <>
+              <Avatar name={name} src={avatarUrl} className={styles.avatar} />
+              <div className={styles.who}>
+                <strong title={name}>{name}</strong>
+                {roleText ? <small>{roleText}</small> : category && <small>{s.profileLabel} · {category}</small>}
+              </div>
+            </>
+          );
+          return profileHref
+            ? <Link href={profileHref} className={`${styles.profile} ${styles.profileLink}`} aria-current={pathname === profileHref ? "page" : undefined}>{card}</Link>
+            : <div className={styles.profile}>{card}</div>;
+        })()}
         <div className={styles.scroll}>
         <nav aria-label={dict.navLabel} className={styles.nav}>
           <ul>

@@ -20,7 +20,7 @@ export default async function StaffSettings({ params }: Props) {
     [d.contact, [[d.phones, siteConfig.phones.map((x) => x.display).join(", ")], [d.email, siteConfig.email]]],
     [d.mail, [[d.smtp, state(has("MAIL_HOST", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM_ADDRESS"))], [d.inbox, state(has("CONTACT_EMAIL_TO"), d.official)], [d.images, state(has("EMAIL_IMAGE_BASE_URL"))]]],
     [d.account, [[d.signedInAs, user.email ?? "-"], [d.roles, roles.map((r) => p.staff.roleNames[r as keyof typeof p.staff.roleNames] ?? r).join(", ") || d.none]]],
-    [d.languages, [["Kiswahili | English", d.languagesText]]],
+    [d.languages, [["English | Kiswahili", d.languagesText]]],
   ];
   return (
     <>

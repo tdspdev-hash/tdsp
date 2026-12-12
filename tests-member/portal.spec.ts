@@ -548,7 +548,7 @@ test("tiers: one dashboard for every category; each sees only its own approved s
     await expect(page).toHaveURL(/dashboard$/);
     // The same sections for everyone.
     await expect(page.locator("#db-welcome")).toContainText(/Habari za (asubuhi|mchana|jioni), Test /);
-    for (const h of ["Huduma Zangu", "Arifa za Hivi Karibuni", "Pamoja kwa kilimo bora"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+    for (const h of ["Huduma Zangu", "Arifa za Hivi Karibuni", "Pamoja kwa maendeleo bora"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
     await expect(page.getByRole("region", { name: "Muhtasari wa uanachama wako" })).toContainText(badge);
     await expect(page.getByRole("link", { name: /Ona Huduma Zangu/ })).not.toContainText("Inatayarishwa"); // the requests page now exists, so it no longer says "being prepared"
     await expect(page.getByRole("link", { name: /Ona Huduma Zangu/ })).toBeVisible();

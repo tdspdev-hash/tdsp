@@ -39,11 +39,12 @@ test("staff: fourteen sections in the agreed order, each a real page with a titl
   expect((await page.goto("/sw/staff/nonsense"))?.status()).toBe(404);
 });
 
-test("payments shows structure and what is missing, never amounts or receipts", async ({ page }) => {
+test("payments shows where members pay (or that nothing is set), the real steps, never amounts or receipts", async ({ page }) => {
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/payments");
-  await expect(page.getByText("Bado kinasubiri")).toBeVisible();
-  await expect(page.getByText(/Hakuna rekodi za malipo/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mahali wanapolipa wanachama" })).toBeVisible();
+  await expect(page.getByText(/Hakuna taarifa za malipo zilizowekwa/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Jinsi malipo yanavyokaguliwa" })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/TSh|TZS|\d{1,3},\d{3}/);
 });
 

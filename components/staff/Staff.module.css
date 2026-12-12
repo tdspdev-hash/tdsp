@@ -85,3 +85,15 @@ a.stat:hover { border-color: var(--color-brand); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Dashboard action tiles: five tiles in one row on wide screens (the member dashboard has four). */
+@media (min-width: 1200px) { ul.fiveTiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Stat cards on the dashboards: same corner radius and soft shadow as the member panels. */
+.statsTight { margin-bottom: 0; }
+/* Six cards: two per row on phones (compact), three per row on wide screens, so no row is left half empty. */
+@media (max-width: 639px) {
+  .statsTight { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .statsTight .stat { flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); }
+  .statsTight .statText strong { font-size: 1.4rem; }
+}
+@media (min-width: 1100px) { .statsTight { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

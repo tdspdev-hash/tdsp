@@ -36,7 +36,7 @@ export function AgentShell({ lang, name, avatarUrl, items, banner, children }: P
         </div>
       </header>
       <div className={styles.frame}>
-        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={a.roleText} unread={0} logoutLabel={d.sidebar.logout} items={items} avatarUrl={avatarUrl} />
+        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={a.roleText} profileHref={agentPath(lang, "profile")} unread={0} logoutLabel={d.sidebar.logout} items={items} avatarUrl={avatarUrl} />
         <div className={styles.content}>
           {banner}
           <div className={`containerWide ${styles.shell}`}>

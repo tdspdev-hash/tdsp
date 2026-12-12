@@ -740,7 +740,7 @@ export const sw = {
       },
       preparing: "Inatayarishwa",
       notifications: { title: "Arifa za Hivi Karibuni", viewAll: "Tazama zote", empty: "Huna arifa mpya kwa sasa." },
-      promo: { title: "Pamoja kwa kilimo bora", text: "Shirikiana, jifunze na ukuaji pamoja na TDSP", button: "Chunguza TDSP" },
+      promo: { title: "Pamoja kwa maendeleo bora", text: "Shirikiana, jifunze na ukuaji pamoja na TDSP", button: "Chunguza TDSP" },
       support: { title: "Msaada", text: "Wasiliana na TDSP kwa msaada." },
     },
     notifs: {
@@ -1044,7 +1044,7 @@ export const sw = {
         unavailable: "Kufuta akaunti bado hakujaidhinishwa, kwa hiyo hakuna kilichofutwa. Ili kuomba akaunti yako ifutwe, wasiliana na TDSP.", contact: "Wasiliana na TDSP",
       },
     },
-    settings: { language: "Badili lugha kwa kutumia kitufe cha Kiswahili | English juu ya ukurasa.", password: "Badilisha nenosiri" },
+    settings: { language: "Badili lugha kwa kutumia kitufe cha English | Kiswahili juu ya ukurasa.", password: "Badilisha nenosiri" },
   },
   accountPage: {
     member: {
