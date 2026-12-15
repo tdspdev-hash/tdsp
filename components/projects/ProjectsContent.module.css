@@ -29,9 +29,14 @@
 .cardLink:focus-visible { outline: none; }
 .cardLink:focus-visible::after { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .card:hover { box-shadow: 0 6px 18px rgb(11 61 34 / 16%); }
-.more { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-2); font-size: 0.85rem; font-weight: 800; color: var(--color-brand); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); background: #f3f8f4; border-top: 1px solid var(--color-line); }
+.more { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4); border-radius: 999px; background: var(--color-brand); color: #fff; font-size: 0.875rem; font-weight: 800; box-shadow: 0 2px 6px rgb(10 122 47 / 30%); transition: background 0.15s ease, box-shadow 0.15s ease; }
+.more svg { transition: transform 0.15s ease; }
+.card:hover .more, .card:focus-within .more { background: var(--color-brand-dark); box-shadow: 0 4px 12px rgb(10 122 47 / 38%); }
+.card:hover .more svg, .card:focus-within .more svg { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .more, .more svg { transition: none; } .card:hover .more svg, .card:focus-within .more svg { transform: none; } }
 .cardBody p { margin: 0; font-size: 0.92rem; line-height: 1.4; color: var(--color-muted); }
-.meta { display: flex; gap: var(--space-4); margin: 0; padding: var(--space-2) var(--space-3); background: #f3f8f4; border-top: 1px solid var(--color-line); font-size: 0.85rem; font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; font-size: 0.85rem; font-weight: 600; }
 .meta div { display: inline-flex; align-items: center; gap: var(--space-1); }
 .meta dd { margin: 0; }
 .meta svg { color: var(--color-brand); }
