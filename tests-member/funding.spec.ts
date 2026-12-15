@@ -339,3 +339,30 @@ test("staff: a project that is not completed cannot publish a statement", async 
   await expect(page.getByTestId("fund-use-not-completed").filter({ visible: true })).toBeVisible();
   await expect(page.getByTestId("fund-use-panel").filter({ visible: true }).getByRole("button", { name: "Chapisha taarifa" })).toHaveCount(0);
 });
+
+// ---- Dashboard funding block ----
+test("dashboard: staff with a funding permission see collected, waiting, still needed and project counts; others see no block", async ({ page, browser }, info) => {
+  await signIn(page, "staff@example.com"); // has the funding permission in the fake
+  await page.goto("/en/staff/dashboard");
+  const block = page.locator("#sd-funding, section").filter({ hasText: "Project funding" }).first();
+  await expect(block).toBeVisible();
+  await expect(block).toContainText("Collected (verified)");
+  await expect(block).toContainText("Waiting to be verified");
+  await expect(block).toContainText("Still needed");
+  await expect(block).toContainText("Projects asking for funds");
+  await expect(block).toContainText(/TSh [\d,]+/);
+  await expect(block.getByRole("link", { name: "Funding" }).first()).toHaveAttribute("href", /\/en\/staff\/funding$/);
+  await expect(block).not.toContainText("Mfadhili"); // no donor names on a dashboard
+  expect(await noOverflow(page)).toBe(true);
+  await page.goto("/sw/staff/dashboard");
+  await expect(page.locator("main")).toContainText("Uchangiaji wa miradi");
+
+  const other = await browser.newContext(info.project.use); // a staff member without any funding permission
+  const p2 = await other.newPage();
+  await signIn(p2, "staffapps@example.com");
+  await p2.goto("/en/staff/dashboard");
+  await expect(p2.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(p2.locator("main")).not.toContainText("Project funding");
+  await expect(p2.locator("main")).not.toContainText("Collected (verified)");
+  await other.close();
+});
