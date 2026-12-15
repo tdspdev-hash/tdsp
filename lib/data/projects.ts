@@ -23,6 +23,22 @@ export type Project = {
   image: string | null;
   /** True for demonstration records. The pages show a visible "sample" note when any is displayed. */
   isSample: boolean;
+  /** Verified-money progress, only for a published project that has a target set by staff. Null otherwise (nothing is shown). */
+  funding: ProjectFunding | null;
+};
+
+/** Public figures of one project (whole TSh). Calculated by the database from VERIFIED payments only; remaining is never negative. */
+export type ProjectFunding = {
+  target: number;
+  received: number;
+  remaining: number;
+  percent: number;
+  contributors: number;
+  /** open = still asking, funded = target reached. */
+  status: "open" | "funded";
+  /** active = the Give Us Funds button shows; paused or closed = progress stays, the button is hidden. */
+  state: "active" | "paused" | "closed";
+  deadline: string | null;
 };
 
 /**
@@ -45,7 +61,7 @@ function periodOf(r: Row): string | null {
   return a && b ? (a === b ? a : `${a}–${b}`) : (a ?? b);
 }
 
-function fromRow(r: Row, lang: Locale): Project {
+function fromRow(r: Row, lang: Locale, funding: ProjectFunding | null = null): Project {
   const sw = lang === "sw";
   return {
     slug: r.slug,
@@ -59,7 +75,28 @@ function fromRow(r: Row, lang: Locale): Project {
     location: r.location,
     image: r.cover_image_path,
     isSample: r.is_sample,
+    funding,
   };
+}
+
+/**
+ * Funding progress of every published project that has a target, from get_project_funding (migration 0027).
+ * It must never break a page: if the function does not exist yet (a database without 0027) or fails, no project shows funding.
+ */
+async function getFundingByProject(supabase: NonNullable<ReturnType<typeof createPublicClient>>): Promise<Map<string, ProjectFunding>> {
+  const out = new Map<string, ProjectFunding>();
+  const { data, error } = await supabase.rpc("get_project_funding");
+  if (error) {
+    if (error.code !== "PGRST202" && error.code !== "42883") console.error("get_project_funding failed:", error.message); // not-found codes: the migration is not applied here
+    return out;
+  }
+  for (const f of data ?? []) {
+    out.set(f.project_id, {
+      target: f.target_tzs, received: f.received_tzs, remaining: Math.max(f.remaining_tzs, 0), percent: Math.min(Math.max(f.percent, 0), 100),
+      contributors: f.contributions, status: f.funding_status, state: f.funding_state, deadline: f.funding_deadline,
+    });
+  }
+  return out;
 }
 
 /** Labelled sample content that ships with the code (used only when the database is unavailable). */
@@ -80,6 +117,7 @@ function samples(lang: Locale): Project[] {
       location: p.location,
       image: p.image,
       isSample: true,
+      funding: null,
     };
   });
 }
@@ -101,7 +139,8 @@ export async function getProjects(lang: Locale): Promise<{ projects: Project[]; 
     console.error("getProjects failed:", error.message);
     return { projects: [], source: "error" };
   }
-  return { projects: data.map((r) => fromRow(r, lang)), source: "database" };
+  const funding = await getFundingByProject(supabase);
+  return { projects: data.map((r) => fromRow(r, lang, funding.get(r.id) ?? null)), source: "database" };
 }
 
 export async function getProject(lang: Locale, slug: string): Promise<{ project?: Project; source: ProjectSource }> {

@@ -5,6 +5,7 @@ import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { contactMessageEmail, contactReceiptEmail } from "@/lib/mail/templates";
 import { sendMail } from "@/lib/mail/send";
+import { getProject } from "@/lib/data/projects";
 import { siteConfig } from "@/lib/site-config";
 import { createContactSchema } from "@/lib/validation/contact";
 
@@ -20,7 +21,7 @@ import { createContactSchema } from "@/lib/validation/contact";
  * between servers; a firm limit needs a database table, which is a separate decision).
  */
 export type ContactResult = { status: "ok" | "invalid" | "too_fast" | "rate_limited" | "not_configured" | "failed"; /** true when the confirmation to the sender was also accepted */ receipt?: boolean };
-type Input = { name: string; email: string; subject: string; message: string; website?: string; elapsedMs?: number };
+type Input = { name: string; email: string; subject: string; message: string; website?: string; elapsedMs?: number; /** Slug of the project the visitor wants to support (subject "fund"). Checked against published projects on the server. */ project?: string };
 
 const MIN_FILL_MS = 1500;
 const IP_PER_HOUR = Number(process.env.TDSP_CONTACT_IP_LIMIT) || 10; // tests raise it: every test request comes from one local address
@@ -48,7 +49,13 @@ export async function sendContactMessageAction(lang: string, input: Input): Prom
   if (limited(`email:${v.email.toLowerCase()}`, 3, 10 * 60_000) || (forwarded && limited(`ip:${forwarded}`, IP_PER_HOUR, 60 * 60_000))) return { status: "rate_limited" };
 
   const subject = dict.subjects[v.subject as keyof typeof dict.subjects] ?? v.subject;
-  const mail = contactMessageEmail(lang, { name: v.name, email: v.email, subject, message: v.message });
+  // The project's name and reference come from the database, so a visitor cannot put another name in the email. Unknown or unpublished slugs are ignored.
+  let project: string | undefined;
+  if (v.subject === "fund" && typeof input.project === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(input.project) && input.project.length <= 60) {
+    const found = (await getProject(lang, input.project)).project;
+    if (found) project = `${found.title} (${found.slug})`;
+  }
+  const mail = contactMessageEmail(lang, { name: v.name, email: v.email, subject, message: v.message, project });
   const to = process.env.CONTACT_EMAIL_TO?.trim() || siteConfig.email;
   const sent = await sendMail({ to, replyTo: v.email, ...mail });
   if (sent !== "sent") return { status: sent === "not_configured" ? "not_configured" : "failed" };

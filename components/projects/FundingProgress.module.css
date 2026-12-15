@@ -1,0 +1,29 @@
+.barWrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.bar { height: 0.85rem; border-radius: 999px; background: var(--color-brand-soft); border: 1px solid var(--color-line); overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--color-brand), var(--color-gold)); min-width: 0; }
+.percent { font-size: 0.9rem; color: var(--color-brand-dark); white-space: nowrap; }
+
+.card { display: grid; gap: 6px; margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-line); }
+.line { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--color-muted); overflow-wrap: anywhere; }
+
+.detail { display: grid; gap: var(--space-3); padding: var(--space-3); border-radius: 16px; background: #f3f8f4; border: 1px solid var(--color-line); }
+.h { display: flex; align-items: center; gap: var(--space-3); margin: 0; font-size: 1.25rem; font-weight: 800; }
+.h::before { content: ""; flex: none; width: 1.75rem; height: 3px; border-radius: 2px; background: var(--color-brand); }
+.figures { display: grid; grid-template-columns: 1fr; gap: var(--space-2); margin: 0; }
+.figures div { padding: var(--space-2) var(--space-3); border-radius: 12px; background: #fff; border: 1px solid var(--color-line); }
+.figures dt { font-size: 0.8rem; font-weight: 700; color: var(--color-muted); }
+.figures dd { margin: 2px 0 0; font-size: 1.15rem; font-weight: 800; color: var(--color-forest); overflow-wrap: anywhere; }
+.meta { margin: 0; font-weight: 600; }
+.notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: 10px; background: #fff7dc; border: 1px solid var(--color-gold); font-weight: 700; }
+.small { margin: 0; font-size: 0.85rem; color: var(--color-muted); line-height: 1.45; }
+.give { display: grid; gap: var(--space-2); justify-items: start; }
+.button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-4); border-radius: 999px; background: var(--color-brand); color: #fff; font-weight: 800; text-decoration: none; }
+.button:hover { background: var(--color-brand-dark); }
+.button:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+
+@media (min-width: 560px) {
+  .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .detail { padding: var(--space-4); }
+}

@@ -40,7 +40,9 @@ const USERS = {
   "pending@example.com": { id: "00000000-0000-4000-8000-000000000005", name: "Anasubiri Wa Majaribio", app: { status: "submitted", note: null } },
   "correction@example.com": { id: "00000000-0000-4000-8000-000000000006", name: "Marekebisho Wa Majaribio", app: { status: "needs_correction", note: "Tafadhali sahihisha kata yako." } },
   "rejected@example.com": { id: "00000000-0000-4000-8000-000000000007", name: "Amekataliwa Wa Majaribio", app: { status: "rejected", note: "Maelezo ya majaribio ya kukataliwa." } },
-  "staff@example.com": { id: "00000000-0000-4000-8000-0000000000a1", name: "Mfanyakazi Wa Majaribio", staff: ["applications", "members", "overview", "services", "documents", "reports", "private", "agents", "marketplace", "providers"], roles: ["admin"] },
+  "staff@example.com": { id: "00000000-0000-4000-8000-0000000000a1", name: "Mfanyakazi Wa Majaribio", staff: ["applications", "members", "overview", "services", "documents", "reports", "private", "agents", "marketplace", "providers", "funding"], roles: ["admin"] },
+  "fundrec@example.com": { id: "00000000-0000-4000-8000-0000000000a9", name: "Mfanyakazi Mrekodi", staff: ["funding"], roles: ["staff"] },
+  "fundver@example.com": { id: "00000000-0000-4000-8000-0000000000a8", name: "Mfanyakazi Mthibitishaji", staff: ["funding"], roles: ["staff"] },
   "staffnocat@example.com": { id: "00000000-0000-4000-8000-0000000000a3", name: "Mfanyakazi Bila Aina", staff: ["providers"], roles: ["staff"] },
   "staffapps@example.com": { id: "00000000-0000-4000-8000-0000000000a2", name: "Mfanyakazi Maombi Tu", staff: ["applications"], roles: ["staff"] },
   "agent1@example.com": { id: "00000000-0000-4000-8000-0000000a0001", name: "Wakala Mmoja" },
@@ -67,6 +69,31 @@ const MATRIX = [
   { category: "premium", entitlement_key: "member.training.general", access: "unlimited", usage_limit: null, limit_period: null },
   { category: "premium", entitlement_key: "member.premium_services", access: "unlimited", usage_limit: null, limit_period: null },
 ];
+// Project funding (0027): synthetic projects. "zz" ids never exist outside tests. Target values are test figures only.
+const FUND_BASE = { category: null, cover_image_path: null, created_at: "2026-12-01T00:00:00Z", end_date: null, is_sample: false, location: null, objectives_en: null, objectives_sw: null, period_label: null, project_number: 1, publication_status: "published", published_at: "2026-12-01T00:00:00Z", start_date: null, status: "ongoing", target_group_en: null, target_group_sw: null, updated_at: "2026-12-01T00:00:00Z", funding_deadline: null, funding_state: "active", funding_target_tzs: null };
+const fundSeed = () => [
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f001", slug: "zz-funded-project", title_sw: "Mradi wa Majaribio wa Ufadhili", title_en: "Synthetic Funding Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 1000000, funding_deadline: "2027-03-30" },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f002", slug: "zz-paused-project", title_sw: "Mradi wa Majaribio Uliosimamishwa", title_en: "Synthetic Paused Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 500000, funding_state: "paused" },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f003", slug: "zz-no-target-project", title_sw: "Mradi wa Majaribio Bila Lengo", title_en: "Synthetic No-Target Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description." },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f004", slug: "zz-reached-project", title_sw: "Mradi wa Majaribio Uliofikia Lengo", title_en: "Synthetic Reached Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 200000 },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f011", slug: "zz-write-1", title_sw: "Mradi wa Majaribio wa Kuandika 1", title_en: "Synthetic Write Project 1", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 1000000 },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f012", slug: "zz-write-2", title_sw: "Mradi wa Majaribio wa Kuandika 2", title_en: "Synthetic Write Project 2", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 1000000 },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f013", slug: "zz-write-3", title_sw: "Mradi wa Majaribio wa Kuandika 3", title_en: "Synthetic Write Project 3", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 1000000 },
+];
+let FUND_PROJECTS = fundSeed();
+const fundSeedPayments = () => [
+  { id: "pay-a", project_id: "00000000-0000-4000-8000-00000000f001", donor: "Mfadhili Wa Majaribio A", amount_tzs: 250000, payment_channel: "bank", payment_reference: "SYN-REF-1", received_on: "2026-12-10", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-10T10:00:00Z" },
+  { id: "pay-b", project_id: "00000000-0000-4000-8000-00000000f001", donor: "Mfadhili Wa Majaribio B", amount_tzs: 100000, payment_channel: "mobile_money", payment_reference: null, received_on: "2026-12-11", verification_status: "pending_verification", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-11T10:00:00Z" },
+  { id: "pay-c", project_id: "00000000-0000-4000-8000-00000000f004", donor: "Mfadhili Wa Majaribio C", amount_tzs: 300000, payment_channel: "bank", payment_reference: null, received_on: "2026-12-12", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-12T10:00:00Z" },
+];
+let fundPayments = fundSeedPayments();
+let fundMissing = false; // true: pretend the database has no 0027 yet (the public pages must stay quiet)
+function fundingRow(x) {
+  if (!x.funding_target_tzs || x.publication_status !== "published") return null;
+  const ok = fundPayments.filter((y) => y.project_id === x.id && y.verification_status === "verified");
+  const got = ok.reduce((t, y) => t + y.amount_tzs, 0);
+  return { project_id: x.id, target_tzs: x.funding_target_tzs, received_tzs: got, remaining_tzs: Math.max(x.funding_target_tzs - got, 0), percent: Math.min(Math.floor((got * 100) / x.funding_target_tzs), 100), contributions: ok.length, funding_status: got >= x.funding_target_tzs ? "funded" : "open", funding_state: x.funding_state, funding_deadline: x.funding_deadline, last_verified_at: ok.length ? "2026-12-12T10:00:00Z" : null };
+}
 // Mutable state: applications created through the faked submit function. POST /reset clears it.
 const created = {};
 // Payment receipts (migration 0022): one applicant per viewport project.
@@ -198,6 +225,7 @@ http
       if (req.method === "OPTIONS") return send(204);
       const url = new URL(req.url, "http://x");
       if (url.pathname === "/log") return send(200, log);
+      if (url.pathname === "/fund-missing") { fundMissing = url.searchParams.get("on") === "1"; return send(200, { fundMissing }); } // test switch: pretend 0027 is not applied
       if (url.pathname === "/reset") {
         for (const k of Object.keys(created)) delete created[k];
         payList.length = 0;
@@ -207,6 +235,7 @@ http
           Object.assign(USERS[e], { member: false, free: false, pkg: null, number: undefined, category: undefined, app: { status: "submitted", note: null } });
           for (const x of STAFF_APPS) if (x.email === e) x.status = "submitted";
         }
+        FUND_PROJECTS = fundSeed(); fundPayments = fundSeedPayments(); fundMissing = false;
         for (const k of Object.keys(priv)) delete priv[k];
         seedPriv();
         seedNotifs();
@@ -469,6 +498,36 @@ http
       const u = USERS[email];
       // Published content and the member marketplace (0013-0015): one synthetic record each, never shown outside tests.
       const publicFn = url.pathname.startsWith("/rest/v1/rpc/") ? url.pathname.split("/").pop() : "";
+      // Project funding (0027) stand-in. Synthetic projects only; NO row level security here (proved by supabase/verification/0027_*.sql on DEV).
+      if (url.pathname === "/rest/v1/projects" && req.method === "GET") return send(200, FUND_PROJECTS.map((x) => ({ ...x })));
+      if (publicFn === "get_project_funding") {
+        if (fundMissing) return send(404, { code: "PGRST202", message: "Could not find the function public.get_project_funding" });
+        return send(200, FUND_PROJECTS.filter((x) => x.funding_target_tzs).map((x) => fundingRow(x)));
+      }
+      if (url.pathname === "/rest/v1/project_contribution_payments" && req.method === "GET") {
+        if (!u?.staff?.includes("funding")) return send(200, []); // row security: no permission, no rows
+        return send(200, fundPayments.map((x) => ({ ...x, project_contributions: { project_id: x.project_id, donor_display_name: x.donor } })));
+      }
+      if (["staff_project_funding_overview", "staff_set_project_funding", "staff_record_project_contribution", "staff_decide_project_payment"].includes(publicFn)) {
+        const a = JSON.parse(body || "{}");
+        if (!u?.staff?.includes("funding")) return send(403, { code: "42501", message: "forbidden" });
+        if (publicFn === "staff_project_funding_overview") return send(200, FUND_PROJECTS.map((x) => { const f = fundingRow(x); const pend = fundPayments.filter((y) => y.project_id === x.id && y.verification_status === "pending_verification"); return { project_id: x.id, slug: x.slug, title_sw: x.title_sw, title_en: x.title_en, publication_status: x.publication_status, target_tzs: x.funding_target_tzs, funding_deadline: x.funding_deadline, funding_state: x.funding_state, verified_tzs: f?.received_tzs ?? 0, pending_tzs: pend.reduce((t, y) => t + y.amount_tzs, 0), remaining_tzs: f?.remaining_tzs ?? null, percent: f?.percent ?? null, verified_count: f?.contributions ?? 0, pending_count: pend.length }; }));
+        if (publicFn === "staff_set_project_funding") { const x = FUND_PROJECTS.find((y) => y.id === a.p_project); if (!x) return send(400, { code: "P0002", message: "not_found" }); x.funding_target_tzs = a.p_target; x.funding_deadline = a.p_deadline; x.funding_state = a.p_state; return send(200, null); }
+        if (publicFn === "staff_record_project_contribution") {
+          const x = FUND_PROJECTS.find((y) => y.id === a.p_project);
+          if (!x || x.publication_status !== "published") return send(400, { code: "22023", message: "project_not_published" });
+          if (!(a.p_amount > 0)) return send(400, { code: "22023", message: "bad_amount" });
+          const id = `pay-${fundPayments.length + 1}`; fundPayments.unshift({ id, project_id: x.id, donor: a.p_donor_name, amount_tzs: a.p_amount, payment_channel: a.p_channel, payment_reference: a.p_reference, received_on: a.p_received_on, verification_status: "pending_verification", recorded_by: u.id, verification_note: null, created_at: new Date().toISOString() });
+          return send(200, id);
+        }
+        const pay = fundPayments.find((y) => y.id === a.p_payment);
+        if (!pay) return send(400, { code: "P0002", message: "not_found" });
+        if (["verified", "rejected"].includes(a.p_decision) && pay.recorded_by === u.id) return send(403, { code: "42501", message: "own_record" });
+        if (a.p_decision !== "verified" && !String(a.p_note ?? "").trim()) return send(400, { code: "22023", message: "note_required" });
+        const ok = a.p_decision === "reversed" ? pay.verification_status === "verified" : pay.verification_status === "pending_verification";
+        if (!ok) return send(400, { code: "55006", message: "already_decided" });
+        pay.verification_status = a.p_decision; pay.verification_note = a.p_note ?? null; return send(200, null);
+      }
       if (publicFn === "get_published_documents" && !u?.staff) return send(200, [{ id: "00000000-0000-4000-8000-0000000d0001", document_number: 1, document_code: "SYN-1", title_sw: "Waraka wa Majaribio", title_en: "Synthetic Test Paper", description_sw: "Maelezo ya majaribio.", description_en: "Test description.", category_key: null, version_label: "1", file_format: "pdf", size_bytes: 20000, effective_date: null, storage_path: "syn/1.pdf" }]);
       if (publicFn === "get_published_providers") return send(200, [{ id: "00000000-0000-4000-8000-0000000b0001", name: "Mtoa Huduma wa Majaribio", category_key: "syn", description_sw: "Maelezo ya majaribio.", description_en: "Test description.", region_id: null, district_id: null, contact_phone: null, contact_email: null, verification_status: "unverified" }]);
       if (["staff_list_market_listings", "staff_review_market_listing", "staff_list_providers", "staff_upsert_provider", "staff_set_provider_status"].includes(publicFn)) {
