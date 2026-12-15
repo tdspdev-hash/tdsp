@@ -102,6 +102,9 @@ const fundUseSeed = () => [
   { id: "use-2", project_id: "00000000-0000-4000-8000-00000000f006", description_sw: "Mafunzo kwa wakulima", description_en: "Farmer training", amount_tzs: 100000, sort_order: 2, created_by: "00000000-0000-4000-8000-0000000000a9" },
 ];
 let fundUses = fundUseSeed();
+let docsMissing = false; // true: pretend migration 0032 is not applied
+let staffDocs = [];
+let ledgerMissing = false; // true: pretend migration 0030 is not applied (the Payments page falls back to the waiting queue)
 let fundMissing = false; // true: pretend the database has no 0027 yet (the public pages must stay quiet)
 function fundingRow(x) {
   if (!x.funding_target_tzs || x.publication_status !== "published") return null;
@@ -241,6 +244,8 @@ http
       if (req.method === "OPTIONS") return send(204);
       const url = new URL(req.url, "http://x");
       if (url.pathname === "/log") return send(200, log);
+      if (url.pathname === "/docs-missing") { docsMissing = url.searchParams.get("on") === "1"; return send(200, { docsMissing }); }
+      if (url.pathname === "/ledger-missing") { ledgerMissing = url.searchParams.get("on") === "1"; return send(200, { ledgerMissing }); }
       if (url.pathname === "/fund-missing") { fundMissing = url.searchParams.get("on") === "1"; return send(200, { fundMissing }); } // test switch: pretend 0027 is not applied
       if (url.pathname === "/reset") {
         for (const k of Object.keys(created)) delete created[k];
@@ -251,7 +256,7 @@ http
           Object.assign(USERS[e], { member: false, free: false, pkg: null, number: undefined, category: undefined, app: { status: "submitted", note: null } });
           for (const x of STAFF_APPS) if (x.email === e) x.status = "submitted";
         }
-        FUND_PROJECTS = fundSeed(); fundPayments = fundSeedPayments(); fundUses = fundUseSeed(); fundMissing = false;
+        ledgerMissing = false; docsMissing = false; staffDocs = []; FUND_PROJECTS = fundSeed(); fundPayments = fundSeedPayments(); fundUses = fundUseSeed(); fundMissing = false;
         for (const k of Object.keys(priv)) delete priv[k];
         seedPriv();
         seedNotifs();
@@ -403,6 +408,7 @@ http
         const view = (p) => ({ id: p.id, transaction_ref: p.ref, amount_tzs: p.amount, paid_on: p.paidOn, status: p.status, reject_reason: p.reason, created_at: "2026-12-08T09:00:00Z" });
         if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/sign/applicant-id-documents/")) return who?.staff?.includes("private") ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
         if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/sign/applicant-photos/")) return who?.staff?.includes("private") ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
+      if (url.pathname.startsWith("/storage/v1/object/documents/") && req.method === "POST") return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
       if (url.pathname.startsWith("/storage/v1/object/payment-receipts/") && req.method === "POST") return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
         if (url.pathname.startsWith("/storage/v1/object/sign/payment-receipts/")) return verifier ? send(200, { signedURL: url.pathname.replace("/storage/v1", "") + "?token=synthetic" }) : deny();
         const pview = (p) => ({ id: p.id, transaction_ref: p.ref, amount_tzs: p.amount, joining_tzs: p.joining, plan: p.plan, category: p.category, paid_on: p.paidOn, status: p.status, reject_reason: p.reason, created_at: "2026-12-08T09:00:00Z" });
@@ -441,9 +447,13 @@ http
           payList.push(p);
           return send(200, p.id);
         }
-        if (["staff_application_payments", "staff_open_receipt", "review_membership_payment", "staff_pending_payments"].includes(fn)) {
+        if (["staff_application_payments", "staff_open_receipt", "review_membership_payment", "staff_pending_payments", "staff_list_membership_payments"].includes(fn)) {
           if (!verifier) return deny();
           const a = JSON.parse(body || "{}");
+          if (fn === "staff_list_membership_payments") { // stand-in for the DRAFT migration 0030
+            if (ledgerMissing) return send(404, { code: "PGRST202", message: "Could not find the function public.staff_list_membership_payments" });
+            return send(200, payList.map((p) => ({ id: p.id, application_id: STAFF_APPS.find((x) => x.owner === p.userId)?.id ?? null, full_name: userById(p.userId)?.name ?? null, member_number: userById(p.userId)?.number ?? null, transaction_ref: p.ref, amount_tzs: p.amount, joining_tzs: p.joining, plan: p.plan, category: p.category, paid_on: p.paidOn, status: p.status, reject_reason: p.reason ?? null, verified_by_name: p.status === "submitted" ? null : "Mfanyakazi Wa Majaribio", verified_at: p.status === "submitted" ? null : "2026-12-09T09:00:00Z", created_at: "2026-12-08T09:00:00Z" })));
+          }
           if (fn === "staff_pending_payments") {
             return send(200, payList.filter((p) => p.status === "submitted").map((p) => ({ id: p.id, application_id: STAFF_APPS.find((x) => x.owner === p.userId)?.id ?? "app-none", full_name: userById(p.userId)?.name ?? null, member_number: userById(p.userId)?.number ?? null, transaction_ref: p.ref, amount_tzs: p.amount, paid_on: p.paidOn, plan: p.plan, category: p.category, joining_tzs: p.joining, created_at: "2026-12-08T09:00:00Z" })));
           }
@@ -650,17 +660,40 @@ http
         return send(200, Object.values(USERS).filter((x) => url.searchParams.get("id").includes(x.id)).map((x) => ({ id: x.id, full_name: x.name })));
       }
       const extraFn = url.pathname.startsWith("/rest/v1/rpc/") ? url.pathname.split("/").pop() : "";
-      if (u?.staff && ["staff_work_queue", "staff_application_detail", "staff_list_service_requests", "staff_update_service_request", "get_published_documents", "report_period_summary", "admin_get_applicant_private", "admin_get_applicant_id_document", "admin_grant_permission", "admin_revoke_permission"].includes(extraFn)) {
+      if (u?.staff && ["staff_work_queue", "staff_application_detail", "staff_farmer_group_summary", "staff_list_documents", "staff_upsert_document", "staff_add_document_version", "staff_set_document_status", "staff_list_service_requests", "staff_update_service_request", "get_published_documents", "report_period_summary", "admin_get_applicant_private", "admin_get_applicant_id_document", "admin_grant_permission", "admin_revoke_permission"].includes(extraFn)) {
         const a = JSON.parse(body || "{}");
         const can = (k) => u.staff.includes(k);
         const deny = () => send(403, { code: "42501", message: "forbidden" });
         if (extraFn === "staff_work_queue") return send(200, { ...(can("applications") ? { applications_waiting: { count: 2 } } : {}), ...(can("services") ? { requests_open: { count: 1 } } : {}), ...(can("marketplace") ? { listings_waiting: { count: 0 } } : {}), ...(can("providers") ? { providers_unverified: { count: 0 } } : {}) });
+        if (extraFn === "staff_farmer_group_summary") { // stand-in for the DRAFT migration 0031 (synthetic rows)
+          if (!can("overview")) return deny();
+          if (ledgerMissing) return send(404, { code: "PGRST202", message: "Could not find the function public.staff_farmer_group_summary" });
+          return send(200, [
+            { region: "Dodoma", district: "Chamwino", farmers_active: 7, farmers_inactive: 1, farmers_sample: 8, groups_active: 2, groups_inactive: 0, groups_sample: 2 },
+            { region: "Dodoma", district: "Kongwa", farmers_active: 5, farmers_inactive: 0, farmers_sample: 5, groups_active: 1, groups_inactive: 0, groups_sample: 1 },
+            { region: "Arusha", district: "Meru", farmers_active: 6, farmers_inactive: 0, farmers_sample: 6, groups_active: 1, groups_inactive: 1, groups_sample: 2 },
+          ]);
+        }
         if (extraFn === "staff_application_detail") { // stand-in for the DRAFT migration 0029
           if (!can("applications")) return deny();
           const x = STAFF_APPS.find((r) => r.id === a.p_id);
           return send(200, x ? [{ id: x.id, reference: x.reference, user_id: x.owner ?? "00000000-0000-4000-8000-00000000ab01", full_name: x.full_name, applicant_type: x.applicant_type, applicant_type_other: null, requested_category: x.requested_category, region: x.region, district: x.district, ward: "Kata ya Majaribio", village: null, occupation: "Mkulima", status: x.status, review_note: null, reviewed_at: x.reviewed_at ?? null, created_at: x.created_at }] : []);
         }
-        if (extraFn === "get_published_documents") return send(200, []);
+        if (extraFn === "staff_upsert_document") { // stand-ins for the document functions (and the DRAFT 0032 list)
+          if (!can("documents")) return deny();
+          if (staffDocs.some((x) => x.document_code === a.p_code)) return send(409, { code: "23505", message: "duplicate" });
+          const id = `00000000-0000-4000-8000-00000000d${String(staffDocs.length + 1).padStart(3, "0")}`;
+          staffDocs.push({ id, document_code: a.p_code, title_sw: a.p_title_sw, title_en: a.p_title_en, description_sw: a.p_desc_sw, description_en: a.p_desc_en, category_key: a.p_category, status: "draft", version_label: null, file_format: null, size_bytes: 0, storage_path: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString(), created_by_name: "Mfanyakazi Wa Majaribio" });
+          return send(200, id);
+        }
+        if (extraFn === "staff_add_document_version") { if (!can("documents")) return deny(); const x = staffDocs.find((d) => d.id === a.p_document); if (!x) return send(400, { code: "P0002", message: "not_found" }); Object.assign(x, { version_label: a.p_version_label, file_format: a.p_file_format, size_bytes: a.p_size, storage_path: `${a.p_document}/${a.p_version_id}.${a.p_file_format}` }); return send(200, null); }
+        if (extraFn === "staff_set_document_status") { if (!can("documents")) return deny(); if (!["draft", "published", "archived"].includes(a.p_status)) return send(400, { code: "22023", message: "invalid_status" }); const x = staffDocs.find((d) => d.id === a.p_id); if (!x) return send(400, { code: "P0002", message: "not_found" }); x.status = a.p_status; return send(200, null); }
+        if (extraFn === "staff_list_documents") {
+          if (!can("documents")) return deny();
+          if (docsMissing) return send(404, { code: "PGRST202", message: "Could not find the function public.staff_list_documents" });
+          return send(200, staffDocs);
+        }
+        if (extraFn === "get_published_documents") return send(200, staffDocs.filter((x) => x.status === "published" && x.version_label));
         if (extraFn === "staff_list_service_requests") return can("services") ? send(200, STAFF_REQUESTS) : deny();
         if (extraFn === "staff_update_service_request") { if (!can("services")) return deny(); const r = STAFF_REQUESTS.find((x) => x.id === a.p_id); r.status = a.p_status; r.stage = a.p_stage; return send(200, null); }
         if (extraFn === "report_period_summary") return can("reports") ? send(200, { applications_received: 3, applications_approved: 1, requests_received_by_type: { training: 2 }, matches_made: 0 }) : deny();

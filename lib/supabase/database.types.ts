@@ -322,6 +322,12 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      document_categories: {
+        Row: { key: string; name_sw: string; name_en: string; sort: number; active: boolean };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       provider_categories: {
         Row: { key: string; name_sw: string; name_en: string; sort: number; active: boolean };
         Insert: never;

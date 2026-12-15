@@ -30,7 +30,7 @@ test("staff: fourteen sections in the agreed order, each a real page with a titl
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Habari za (asubuhi|mchana|jioni), Mfanyakazi Wa Majaribio$/); // the dashboard greets the signed-in person by name
   await expect(page.locator("#member-sidebar")).not.toContainText("Mwanachama"); // staff are not labelled as members
   const names = await page.locator("#member-sidebar nav a").allTextContents(); // the drawer is closed on phone and tablet
-  expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Malipo na Risiti", "Wakulima na Vikundi", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Uchangiaji", "Wafanyakazi na Ruhusa", "Mawakala", "Ripoti", "Kumbukumbu za Ukaguzi", "Mipangilio"]);
+  expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Wakulima na Vikundi", "Mawakala", "Malipo na Risiti", "Uchangiaji", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Wafanyakazi na Ruhusa", "Ripoti", "Kumbukumbu za Ukaguzi", "Mipangilio"]);
   for (const slug of ["membership", "payments", "farmers", "requests", "documents", "listings", "providers", "funding", "staff", "agents", "reports", "audit", "settings"]) {
     await page.goto(`/sw/staff/${slug}`);
     await expect(page.getByRole("heading", { level: 1 }), slug).toBeVisible();
@@ -40,13 +40,15 @@ test("staff: fourteen sections in the agreed order, each a real page with a titl
   expect((await page.goto("/sw/staff/monitoring"))?.status()).toBe(404); // the Monitoring page was removed (not needed)
 });
 
-test("payments shows where members pay (or that nothing is set), the real steps, never amounts or receipts", async ({ page }) => {
+test("payments shows the totals from the database, where members pay (or that nothing is set) and the real steps", async ({ page }) => {
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/payments");
   await expect(page.getByRole("heading", { name: "Mahali wanapolipa wanachama" })).toBeVisible();
   await expect(page.getByText(/Hakuna taarifa za malipo zilizowekwa/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Jinsi malipo yanavyokaguliwa" })).toBeVisible();
-  await expect(page.locator("main")).not.toContainText(/TSh|TZS|\d{1,3},\d{3}/);
+  await expect(page.getByRole("heading", { name: "Malipo ya uanachama" })).toBeVisible();
+  await expect(page.getByText("Yanayosubiri kukaguliwa").first()).toBeVisible(); // totals are summed from what the database returned
+  expect(await noOverflow(page)).toBe(true);
 });
 
 test("service requests: a status change is reported only after the database accepts it", async ({ page }, info) => {
@@ -303,4 +305,84 @@ test("review page: the applicant, their documents, the receipts and the decision
   expect(await noOverflow(page)).toBe(true);
   await page.goto("/en/staff/membership/not-a-real-id");
   await expect(page.locator("main").getByRole("alert")).toContainText("not found");
+});
+
+test("payments ledger: filter by status, open a payment in a modal, and fall back to the waiting queue without migration 0030", async ({ page, request }, info) => {
+  await signIn(page, "staff@example.com");
+  await page.goto("/en/staff/payments");
+  await expect(page.getByRole("heading", { name: "Membership payments" })).toBeVisible();
+  await expect(page.getByText("Verified (received)")).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
+  if (info.project.name !== "desktop") return; // the switch below is shared by all viewports, so only one project flips it
+  await request.get("http://127.0.0.1:54999/ledger-missing?on=1");
+  try {
+    await page.goto("/en/staff/payments");
+    await expect(page.getByText(/database update \(0030\)/)).toBeVisible();
+    await expect(page.getByText("Verified (received)")).toHaveCount(0); // no invented history
+  } finally { await request.get("http://127.0.0.1:54999/ledger-missing?on=0"); }
+});
+
+test("farmers and groups: totals, counts by region, districts in a modal, and sample data is labelled", async ({ page }) => {
+  await signIn(page, "staff@example.com");
+  await page.goto("/en/staff/farmers");
+  await expect(page.getByRole("heading", { name: "Farmers and groups by region" })).toBeVisible();
+  await expect(page.getByTestId("sample-note")).toContainText("sample data");
+  const dodoma = page.locator("li, tr").filter({ hasText: "Dodoma" }).filter({ visible: true }).first();
+  await expect(dodoma).toContainText("12"); // 7 + 5 active farmers in its two districts
+  await dodoma.getByRole("button", { name: "Open" }).click();
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText("Chamwino");
+  await expect(modal).toContainText("Kongwa");
+  await modal.getByRole("button", { name: "Close" }).first().click();
+  expect(await noOverflow(page)).toBe(true);
+  await page.goto("/sw/staff/farmers");
+  await expect(page.getByRole("heading", { name: "Wakulima na vikundi kwa mkoa" })).toBeVisible();
+});
+
+test("documents: upload in a modal, the draft appears in the list, then publish after confirming", async ({ page }, info) => {
+  const code = `TDSP-TEST-DOC-00${n(info)}`;
+  const title = `Waraka wa majaribio ${n(info)}`;
+  await signIn(page, "staff@example.com");
+  await page.goto("/en/staff/documents");
+  await page.locator("main").getByRole("button", { name: "Upload a new public document" }).click(); // the upload form opens in a modal
+  const modal = page.getByRole("dialog");
+  const form = modal.getByRole("form", { name: "Upload a new public document" });
+  await form.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(form.getByText(/Enter both titles/)).toBeVisible();
+  await form.getByLabel("Title (Kiswahili)").fill(title);
+  await form.getByLabel("Title (English)").fill(`Test document ${n(info)}`);
+  await form.getByLabel("Document ID").fill(code);
+  await form.getByLabel(/^File/).setInputFiles({ name: "sera.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 synthetic") });
+  await form.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(form.getByText("The document was saved as a draft.")).toBeVisible();
+  await modal.getByRole("button", { name: "Close" }).first().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(rowOf(page, `Test document ${n(info)}`)).toContainText("Draft"); // drafts are listed, not lost
+  await rowOf(page, `Test document ${n(info)}`).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Yes, continue" }).click();
+  await expect(page.getByRole("dialog").getByText("The document is now public.")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).first().click();
+  await expect(rowOf(page, `Test document ${n(info)}`)).toContainText("Published");
+  expect(await noOverflow(page)).toBe(true);
+});
+
+test("sidebar: links sit in collapsible groups; the group of the open page stays open; a group with no allowed item is not shown", async ({ page }, info) => {
+  await signIn(page, "staff@example.com");
+  await page.goto("/en/staff/payments");
+  if (info.project.name !== "desktop") await page.getByRole("button", { name: "Open menu" }).first().click();
+  const nav = page.locator("#member-sidebar nav");
+  for (const g of ["People & Membership", "Financial Management", "Operations", "Administration"]) await expect(nav.getByRole("button", { name: g })).toBeVisible();
+  const finance = nav.getByRole("button", { name: "Financial Management" });
+  await expect(finance).toHaveAttribute("aria-expanded", "true");
+  await expect(nav.getByRole("link", { name: "Payments & Receipts" })).toHaveAttribute("aria-current", "page"); // the open page is marked
+  await finance.click();
+  await expect(finance).toHaveAttribute("aria-expanded", "false");
+  await expect(nav.getByRole("link", { name: "Funding" })).toBeHidden();
+  await nav.getByRole("button", { name: "Operations" }).click();
+  await nav.getByRole("button", { name: "Operations" }).click(); // closes then opens again
+  await expect(nav.getByRole("link", { name: "Documents" })).toBeVisible();
+  await nav.getByRole("link", { name: "Documents" }).click();
+  await expect(page).toHaveURL(/\/en\/staff\/documents$/);
+  expect(await noOverflow(page)).toBe(true);
 });

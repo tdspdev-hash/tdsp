@@ -226,3 +226,70 @@ export const listFundUseData = cache(async (): Promise<StaffList<FundUseData>> =
     }],
   };
 });
+
+/** A membership payment (joining fee or package) as the Payments page shows it. */
+export type StaffPayment = { id: string; applicationId: string | null; name: string; memberNumber: string | null; reference: string; amount: number; joining: number; plan: "yearly" | "monthly" | null; category: string | null; paidOn: string; status: "submitted" | "verified" | "rejected"; rejectReason: string | null; verifiedBy: string | null; verifiedAt: string | null; createdAt: string };
+const toPayment = (x: Row): StaffPayment[] => typeof x.id === "string" && (x.status === "submitted" || x.status === "verified" || x.status === "rejected")
+  ? [{ id: x.id, applicationId: s(x.application_id), name: s(x.full_name) ?? "", memberNumber: s(x.member_number), reference: s(x.transaction_ref) ?? "", amount: Number(x.amount_tzs) || 0, joining: Number(x.joining_tzs) || 0, plan: x.plan === "yearly" || x.plan === "monthly" ? x.plan : null, category: s(x.category), paidOn: s(x.paid_on) ?? "", status: x.status, rejectReason: s(x.reject_reason), verifiedBy: s(x.verified_by_name), verifiedAt: s(x.verified_at), createdAt: s(x.created_at) ?? "" }]
+  : [];
+/**
+ * Every membership payment with its status (migration 0030, DRAFT). Until that function is installed, only the receipts still
+ * waiting (staff_pending_payments, which exists) are listed and `history` is false so the page can say history is not available yet.
+ */
+export const listMembershipPayments = cache(async (): Promise<{ kind: "allowed"; rows: StaffPayment[]; history: boolean } | { kind: "forbidden" } | { kind: "error" }> => {
+  const supabase = await createClient();
+  const all = await supabase.rpc("staff_list_membership_payments" as never, { p_limit: 500 } as never);
+  if (!all.error) return { kind: "allowed", history: true, rows: ((all.data as Row[] | null) ?? []).flatMap(toPayment) };
+  if (all.error.code === "42501") return { kind: "forbidden" };
+  if (!["PGRST202", "42883"].includes(all.error.code ?? "")) return { kind: "error" };
+  const waiting = await supabase.rpc("staff_pending_payments");
+  if (waiting.error) return waiting.error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
+  return { kind: "allowed", history: false, rows: ((waiting.data as Row[] | null) ?? []).flatMap((x) => toPayment({ ...x, status: "submitted" })) };
+});
+
+/** Counts of farmers and groups for one region and district (migration 0031, DRAFT). Counts only: the tables hold no names or contacts. */
+export type FarmerGroupRow = { region: string | null; district: string | null; farmersActive: number; farmersInactive: number; farmersSample: number; groupsActive: number; groupsInactive: number; groupsSample: number };
+export const getFarmerGroupSummary = cache(async (): Promise<{ kind: "ok"; rows: FarmerGroupRow[] } | { kind: "forbidden" } | { kind: "missing" } | { kind: "error" }> => {
+  const { data, error } = await (await createClient()).rpc("staff_farmer_group_summary" as never);
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : ["PGRST202", "42883"].includes(error.code ?? "") ? { kind: "missing" } : { kind: "error" };
+  const n = (v: unknown) => (typeof v === "number" ? v : Number(v) || 0);
+  return { kind: "ok", rows: ((data as Row[] | null) ?? []).map((x) => ({ region: s(x.region), district: s(x.district), farmersActive: n(x.farmers_active), farmersInactive: n(x.farmers_inactive), farmersSample: n(x.farmers_sample), groupsActive: n(x.groups_active), groupsInactive: n(x.groups_inactive), groupsSample: n(x.groups_sample) })) };
+});
+
+/** A document of any status for the staff list (migration 0032, DRAFT). */
+export type StaffDocumentRow = StaffDocument & { status: "draft" | "published" | "archived"; descSw: string; descEn: string; createdBy: string | null; updatedAt: string };
+/** All documents, drafts and unpublished too. Until 0032 is installed only published ones can be read, and `drafts` is false so the page says so. */
+export const listAllDocuments = cache(async (): Promise<{ kind: "allowed"; rows: StaffDocumentRow[]; drafts: boolean } | { kind: "forbidden" } | { kind: "error" }> => {
+  const supabase = await createClient();
+  const all = await supabase.rpc("staff_list_documents" as never);
+  if (!all.error) {
+    return { kind: "allowed", drafts: true, rows: ((all.data as Row[] | null) ?? []).flatMap((x): StaffDocumentRow[] => typeof x.id === "string" && (x.status === "draft" || x.status === "published" || x.status === "archived")
+      ? [{ id: x.id, code: s(x.document_code), titleSw: s(x.title_sw) ?? "", titleEn: s(x.title_en) ?? "", category: s(x.category_key), version: s(x.version_label) ?? "", format: s(x.file_format) ?? "", size: Number(x.size_bytes) || 0, path: s(x.storage_path) ?? "", status: x.status, descSw: s(x.description_sw) ?? "", descEn: s(x.description_en) ?? "", createdBy: s(x.created_by_name), updatedAt: s(x.updated_at) ?? "" }] : []) };
+  }
+  if (all.error.code === "42501") return { kind: "forbidden" };
+  if (!["PGRST202", "42883"].includes(all.error.code ?? "")) return { kind: "error" };
+  const published = await listDocuments();
+  if (published.kind !== "allowed") return published.kind === "forbidden" ? { kind: "forbidden" } : { kind: "error" };
+  return { kind: "allowed", drafts: false, rows: published.rows.map((r) => ({ ...r, status: "published" as const, descSw: "", descEn: "", createdBy: null, updatedAt: "" })) };
+});
+export type DocumentCategory = { key: string; nameSw: string; nameEn: string };
+export const listDocumentCategories = cache(async (): Promise<DocumentCategory[]> => {
+  const { data } = await (await createClient()).from("document_categories").select("key, name_sw, name_en").eq("active", true).order("sort");
+  return ((data as Row[] | null) ?? []).map((r) => ({ key: String(r.key), nameSw: s(r.name_sw) ?? "", nameEn: s(r.name_en) ?? "" }));
+});
+
+/**
+ * Menu probes. There is no "my permissions" function, so a module the work queue does not reveal is tested with the cheapest call
+ * that checks its permission first. These only decide whether a link is shown; the database still enforces every permission.
+ * Reports: report_period_summary needs reports.export. Documents: staff_set_document_status checks documents.manage BEFORE it
+ * validates anything, so an impossible status is refused with 42501 (no permission) or 22023 (permission held, nothing changed or logged).
+ */
+export const canViewReports = cache(async (): Promise<boolean> => {
+  const today = new Date().toISOString().slice(0, 10);
+  const { error } = await (await createClient()).rpc("report_period_summary", { p_from: today, p_to: today });
+  return !error;
+});
+export const canManageDocuments = cache(async (): Promise<boolean> => {
+  const { error } = await (await createClient()).rpc("staff_set_document_status", { p_id: "00000000-0000-0000-0000-000000000000", p_status: "probe" });
+  return !!error && error.code !== "42501";
+});

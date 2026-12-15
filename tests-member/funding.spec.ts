@@ -193,7 +193,7 @@ test("staff: one person records a payment, it stays 'waiting', cannot be verifie
   await expect(p2.getByRole("button", { name: "Thibitisha", exact: true }).filter({ visible: true })).toBeEnabled();
   await p2.getByRole("button", { name: "Thibitisha", exact: true }).filter({ visible: true }).click();
   await p2.getByRole("button", { name: "Ndiyo, endelea" }).click();
-  await expect(p2.getByText("Imehifadhiwa.").filter({ visible: true })).toBeVisible();
+  await expect(p2.getByText("Imehifadhiwa.", { exact: true }).filter({ visible: true })).toBeVisible();
   await other.close();
 
   await page.goto(`/en/projects-and-proposals/zz-write-${k(info)}`);
@@ -219,7 +219,7 @@ test("staff: rejecting needs a reason; a staff page has no horizontal overflow",
   await expect(p2.getByText("Andika sababu kwanza.").filter({ visible: true })).toBeVisible();
   await p2.getByLabel("Sababu (inahitajika kukataa au kubatilisha)").filter({ visible: true }).fill("Haipo kwenye taarifa ya benki");
   await p2.getByRole("button", { name: "Kataa" }).filter({ visible: true }).click();
-  await expect(p2.getByText("Imehifadhiwa.").filter({ visible: true })).toBeVisible();
+  await expect(p2.getByText("Imehifadhiwa.", { exact: true }).filter({ visible: true })).toBeVisible();
   await other.close();
 });
 
