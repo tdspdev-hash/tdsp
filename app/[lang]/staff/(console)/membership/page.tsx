@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageBanner } from "@/components/staff/DashboardBlocks";
 import { MembershipView } from "@/components/staff/MembershipView";
 import styles from "@/components/staff/Staff.module.css";
 import { requireStaff } from "@/lib/auth/staff";
@@ -29,7 +30,7 @@ export default async function StaffMembership({ params, searchParams }: Props) {
 
   return (
     <>
-      <div className={styles.head}><h1>{d.title}</h1><p>{d.intro}</p></div>
+      <PageBanner title={d.title} text={d.intro} />
       <nav className={styles.tabs} aria-label={d.tabsLabel}>
         <Link href={base} aria-current={tab === "applications" ? "page" : undefined}>{d.tabs.applications}</Link>
         <Link href={`${base}?tab=members`} aria-current={tab === "members" ? "page" : undefined}>{d.tabs.members}</Link>
