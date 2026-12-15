@@ -659,7 +659,7 @@ export const en: Dictionary = {
     entrepreneurship: entrepreneurshipEn,
     navLabel: "Member menu",
     jobsMenu: { parent: "Jobs and Opportunities", search: "Find Jobs", saved: "Saved Jobs", applications: "My Applications" },
-    sidebar: { profileLabel: "Member", locked: "Locked: not yet approved for your category", collapse: "Expand or collapse the Jobs menu", open: "Open menu", close: "Close menu", logout: "Sign out" },
+    sidebar: { profileLabel: "Member", locked: "Locked: not yet approved for your category", collapse: "Expand or collapse the Jobs menu", menu: "Collapse or expand the menu", open: "Open menu", close: "Close menu", logout: "Sign out" },
     accountMenu: "Account menu",
     backToSite: "Back to website",
     tabs: { dashboard: "Dashboard", profile: "Profile", membership: "Membership", settings: "Settings" },
