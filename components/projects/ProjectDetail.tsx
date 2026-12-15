@@ -62,7 +62,7 @@ export function ProjectDetail({ lang, project }: { lang: Locale; project: Projec
             {project.location && <div><dt><MapPin size={18} aria-hidden="true" />{d.detail.facts.location}</dt><dd>{project.location}</dd></div>}
           </dl>
 
-          {project.funding && <FundingProgress lang={lang} slug={project.slug} funding={project.funding} d={d.funding} variant="detail" />}
+          {project.funding && <FundingProgress lang={lang} slug={project.slug} title={project.title} completed={project.status === "completed"} funding={project.funding} d={d.funding} variant="detail" />}
 
           <section aria-labelledby="pd-about" className={styles.section}>
             <h2 id="pd-about" className={styles.h}>{d.detail.aboutTitle}</h2>

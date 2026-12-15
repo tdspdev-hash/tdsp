@@ -3,11 +3,12 @@
 import { headers } from "next/headers";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { contactMessageEmail, contactReceiptEmail } from "@/lib/mail/templates";
+import { contactMessageEmail, contactReceiptEmail, fundingThanksEmail } from "@/lib/mail/templates";
 import { sendMail } from "@/lib/mail/send";
 import { getProject } from "@/lib/data/projects";
 import { siteConfig } from "@/lib/site-config";
 import { createContactSchema } from "@/lib/validation/contact";
+import { createFundingInterestSchema } from "@/lib/validation/funding-interest";
 
 /**
  * The Contact form's delivery: the message is emailed to TDSP through TDSP's own SMTP, with the visitor's address as
@@ -60,5 +61,36 @@ export async function sendContactMessageAction(lang: string, input: Input): Prom
   const sent = await sendMail({ to, replyTo: v.email, ...mail });
   if (sent !== "sent") return { status: sent === "not_configured" ? "not_configured" : "failed" };
   const receipt = await sendMail({ to: v.email, ...contactReceiptEmail(lang, { subject }) }); // best effort: the message itself already arrived
+  return { status: "ok", receipt: receipt === "sent" };
+}
+
+/**
+ * "Give Us Funds": a supporter leaves a name, email and mobile number for one published project. TDSP is emailed through the
+ * same mail path, limits and trap field as the Contact form; nothing is stored and nothing is paid. The project's name comes
+ * from the database, never from the visitor.
+ */
+export async function sendFundingInterestAction(lang: string, input: { project: string; name: string; email: string; phone: string; note?: string; website?: string; elapsedMs?: number }): Promise<ContactResult> {
+  if (!isLocale(lang)) return { status: "invalid" };
+  const d = getDictionary(lang);
+  const modal = d.projectsPage.funding.modal;
+  const parsed = createFundingInterestSchema(modal.errors).safeParse(input);
+  if (!parsed.success) return { status: "invalid" };
+  if (input.website) return { status: "ok" };
+  if (typeof input.elapsedMs !== "number" || input.elapsedMs < MIN_FILL_MS) return { status: "too_fast" };
+  if (typeof input.project !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(input.project) || input.project.length > 60) return { status: "invalid" };
+  const found = (await getProject(lang, input.project)).project;
+  if (!found?.funding || found.funding.state !== "active" || found.funding.status !== "open") return { status: "invalid" }; // only a project that is asking right now
+
+  const v = parsed.data;
+  const forwarded = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (limited(`email:${v.email.toLowerCase()}`, 3, 10 * 60_000) || (forwarded && limited(`ip:${forwarded}`, IP_PER_HOUR, 60 * 60_000))) return { status: "rate_limited" };
+
+  const subject = d.contactPage.form.subjects.fund;
+  const phone = `+255${v.phone.replace(/^0/, "")}`;
+  const mail = contactMessageEmail(lang, { name: v.name, email: v.email, subject, message: v.note || modal.defaultMessage, phone, project: `${found.title} (${found.slug})` });
+  const to = process.env.CONTACT_EMAIL_TO?.trim() || siteConfig.email;
+  const sent = await sendMail({ to, replyTo: v.email, ...mail });
+  if (sent !== "sent") return { status: sent === "not_configured" ? "not_configured" : "failed" };
+  const receipt = await sendMail({ to: v.email, ...fundingThanksEmail(lang, { project: found.title }) }); // best effort: TDSP already has the details
   return { status: "ok", receipt: receipt === "sent" };
 }

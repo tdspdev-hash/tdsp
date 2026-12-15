@@ -40,8 +40,7 @@ for (const lang of ["en", "sw"] as const) {
     await expect(box.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
     await expect(box).toContainText(lang === "en" ? "30 March 2027" : "30 Machi 2027");
     await expect(box).toContainText(lang === "en" ? "1 verified contribution" : "Mchango 1 uliothibitishwa");
-    const give = box.getByRole("link", { name: lang === "en" ? "Give Us Funds" : "Changia Mradi" });
-    await expect(give).toHaveAttribute("href", `${L[lang].contact}?project=zz-funded-project`);
+    await expect(box.getByRole("button", { name: lang === "en" ? "Give Us Funds" : "Changia Mradi" })).toBeVisible(); // a button that opens a window, not a link away
     expect(await noOverflow(page)).toBe(true);
   });
 }
@@ -49,21 +48,96 @@ for (const lang of ["en", "sw"] as const) {
 test("paused: progress stays, the Give Us Funds button is hidden; reached: thanked, button hidden; no target: no section", async ({ page }) => {
   await page.goto("/en/projects-and-proposals/zz-paused-project");
   await expect(page.getByTestId("funding-detail")).toContainText("paused");
-  await expect(page.getByRole("link", { name: "Give Us Funds" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Give Us Funds" })).toHaveCount(0);
   await page.goto("/en/projects-and-proposals/zz-reached-project");
   await expect(page.getByTestId("funding-detail")).toContainText("target has been reached");
   await expect(page.getByTestId("funding-detail").getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
-  await expect(page.getByRole("link", { name: "Give Us Funds" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Give Us Funds" })).toHaveCount(0);
   await page.goto("/en/projects-and-proposals/zz-no-target-project");
   await expect(page.getByTestId("funding-detail")).toHaveCount(0);
 });
 
-test("Give Us Funds opens the existing contact form with the project shown and the subject chosen", async ({ page }) => {
-  await page.goto("/en/projects-and-proposals/zz-funded-project");
-  await page.getByRole("link", { name: "Give Us Funds" }).click();
-  await expect(page).toHaveURL(/\/en\/contact\?project=zz-funded-project$/);
+const FAKE = "http://127.0.0.1:54999";
+type Mail = { to: string; replyTo?: string; subject: string; text: string; html?: string };
+
+test("a completed project keeps its figures, says it is completed, and stops asking", async ({ page }) => {
+  await page.goto("/en/projects-and-proposals/zz-completed-project");
+  const box = page.getByTestId("funding-detail");
+  await expect(box).toContainText("TSh 300,000"); // collected, verified only
+  await expect(box).toContainText("This project is completed");
+  await expect(page.getByTestId("give-funds-open")).toHaveCount(0);
+});
+
+test("Give Us Funds opens a window (no page change), validates, emails TDSP, and thanks the supporter by email", async ({ page, request }, info) => {
+  const email = `mfadhili.${info.project.name}@example.com`;
+  const before = ((await (await request.get(`${FAKE}/mails`)).json()) as Mail[]).length;
+  await page.goto("/en/projects-and-proposals/zz-funded-project", { waitUntil: "networkidle" });
+  await page.getByTestId("give-funds-open").click();
+  const dlg = page.getByTestId("give-funds-dialog");
+  await expect(dlg).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/projects-and-proposals\/zz-funded-project$/); // still on the project page
+  await expect(dlg).toContainText("Synthetic Funding Project");
+  const box = await dlg.boundingBox();
+  const vp = page.viewportSize()!;
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(vp.width + 1); // fits the screen at every width
+
+  await dlg.getByRole("button", { name: "Send my details" }).click(); // empty: refused before anything is sent
+  await expect(dlg.getByText("Please enter your name.")).toBeVisible();
+  await expect(dlg.getByText("Please enter your mobile number.")).toBeVisible();
+  await dlg.getByLabel(/Your name/).fill("Asha <b>Mussa</b>");
+  await dlg.getByLabel(/^Email/).fill(email);
+  await dlg.getByLabel(/Mobile number/).fill("12345");
+  await dlg.getByRole("button", { name: "Send my details" }).click();
+  await expect(dlg.getByText("Enter nine digits after +255.")).toBeVisible();
+  await dlg.getByLabel(/Mobile number/).fill("0712345678");
+  await page.waitForTimeout(1800); // a window used within 1.5 seconds of opening is refused as a program
+  await dlg.getByRole("button", { name: "Send my details" }).click();
+  await expect(dlg.getByText("Thank you. We have your details.")).toBeVisible();
+
+  const mine = ((await (await request.get(`${FAKE}/mails`)).json()) as Mail[]).slice(before).filter((m) => m.replyTo === email || m.to === email);
+  const toTdsp = mine.find((m) => m.replyTo === email)!;
+  expect(toTdsp.text).toContain("Synthetic Funding Project (zz-funded-project)");
+  expect(toTdsp.text).toContain("+255712345678"); // normalised: leading 0 dropped, prefix added
+  expect(toTdsp.text).toContain(email);
+  expect(toTdsp.html ?? "").not.toContain("<b>Mussa</b>"); // typed text is shown as text, never as markup
+  const thanks = mine.find((m) => m.to === email)!;
+  expect(thanks.subject).toBe("Thank you for submitting your details - TDSP");
+  expect(thanks.text).toContain("Thank you for submitting");
+  expect(thanks.text).toContain("Nothing has been paid");
+  expect(thanks.text).not.toContain("Mussa"); // fixed wording: nothing the visitor typed goes back out
+});
+
+test("Give Us Funds window in Kiswahili: thank-you email is in Kiswahili", async ({ page, request }, info) => {
+  const email = `mfadhili.sw.${info.project.name}@example.com`;
+  const before = ((await (await request.get(`${FAKE}/mails`)).json()) as Mail[]).length;
+  await page.goto("/sw/miradi-na-andiko/zz-funded-project", { waitUntil: "networkidle" });
+  await page.getByTestId("give-funds-open").click();
+  const dlg = page.getByTestId("give-funds-dialog");
+  await dlg.getByLabel(/Jina lako/).fill("Juma Test");
+  await dlg.getByLabel(/^Barua pepe/).fill(email);
+  await dlg.getByLabel(/Namba ya simu/).fill("712345679");
+  await page.waitForTimeout(1800);
+  await dlg.getByRole("button", { name: "Tuma taarifa zangu" }).click();
+  await expect(dlg.getByText("Asante. Tumepokea taarifa zako.")).toBeVisible();
+  const thanks = ((await (await request.get(`${FAKE}/mails`)).json()) as Mail[]).slice(before).find((m) => m.to === email)!;
+  expect(thanks.subject).toBe("Asante kwa kutuma taarifa zako - TDSP");
+});
+
+test("the window closes with Escape and the Close button", async ({ page }) => {
+  await page.goto("/en/projects-and-proposals/zz-funded-project", { waitUntil: "networkidle" });
+  await page.getByTestId("give-funds-open").click();
+  await expect(page.getByTestId("give-funds-dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("give-funds-dialog")).toBeHidden();
+  await page.getByTestId("give-funds-open").click();
+  await page.getByTestId("give-funds-dialog").getByRole("button", { name: "Close" }).first().click();
+  await expect(page.getByTestId("give-funds-dialog")).toBeHidden();
+});
+
+test("the contact page still accepts ?project= for a published project", async ({ page }) => {
+  await page.goto("/en/contact?project=zz-funded-project");
   await expect(page.getByTestId("contact-project")).toContainText("Synthetic Funding Project");
-  await expect(page.locator("select").first()).toHaveValue("fund");
 });
 
 test("an unknown, unpublished or malformed project in the link is ignored", async ({ page }) => {
