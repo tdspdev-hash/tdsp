@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Inbox, Info, type LucideIcon } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { RetryButton } from "@/components/member/notifications/RetryButton";
+import { PageBanner } from "./DashboardBlocks";
 import styles from "./Staff.module.css";
 
 /** Shared admin page pieces: header with breadcrumb and actions, stat card, empty, notice and error states. */
@@ -9,10 +10,7 @@ export function AdminPageHeader({ crumbLabel, home, title, text, actions }: { cr
   return (
     <>
       <div className={styles.crumb}><Breadcrumb label={crumbLabel} items={[home, { label: title }]} /></div>
-      <div className={styles.headRow}>
-        <div className={styles.head}><h1>{title}</h1><p>{text}</p></div>
-        {actions && <div className={styles.actions}>{actions}</div>}
-      </div>
+      <PageBanner title={title} text={text} actions={actions} />
     </>
   );
 }
