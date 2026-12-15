@@ -81,17 +81,17 @@ export function codeEmail(lang: Locale, purpose: CodePurpose, code: string): { s
 }
 
 const CONTACT_COPY = {
-  sw: { subject: "Ujumbe mpya kutoka tovuti ya TDSP", preheader: "Ujumbe mpya umetumwa kupitia fomu ya Mawasiliano.", hello: "Habari,", title: "Ujumbe Mpya wa Mawasiliano", lead: "Umepokea ujumbe kupitia fomu ya Mawasiliano ya tovuti ya TDSP. Ukijibu barua pepe hii, jibu litamfikia mtumaji moja kwa moja.", name: "Jina", email: "Barua pepe", subjectLabel: "Mada", message: "Ujumbe", caution: "Maelezo haya yaliandikwa na mgeni wa tovuti. Yachukulie kwa tahadhari na usibofye viungo usivyovitarajia.", auto: "Huu ni ujumbe wa kiotomatiki kutoka kwenye tovuti ya TDSP." },
-  en: { subject: "New message from the TDSP website", preheader: "A new message was sent through the Contact form.", hello: "Hello,", title: "New Contact Message", lead: "You received a message through the Contact form on the TDSP website. If you reply to this email, your reply goes straight to the sender.", name: "Name", email: "Email", subjectLabel: "Subject", message: "Message", caution: "These details were written by a website visitor. Treat them with care and do not click links you do not expect.", auto: "This is an automated message from the TDSP website." },
+  sw: { project: "Mradi", subject: "Ujumbe mpya kutoka tovuti ya TDSP", preheader: "Ujumbe mpya umetumwa kupitia fomu ya Mawasiliano.", hello: "Habari,", title: "Ujumbe Mpya wa Mawasiliano", lead: "Umepokea ujumbe kupitia fomu ya Mawasiliano ya tovuti ya TDSP. Ukijibu barua pepe hii, jibu litamfikia mtumaji moja kwa moja.", name: "Jina", email: "Barua pepe", subjectLabel: "Mada", message: "Ujumbe", caution: "Maelezo haya yaliandikwa na mgeni wa tovuti. Yachukulie kwa tahadhari na usibofye viungo usivyovitarajia.", auto: "Huu ni ujumbe wa kiotomatiki kutoka kwenye tovuti ya TDSP." },
+  en: { project: "Project", subject: "New message from the TDSP website", preheader: "A new message was sent through the Contact form.", hello: "Hello,", title: "New Contact Message", lead: "You received a message through the Contact form on the TDSP website. If you reply to this email, your reply goes straight to the sender.", name: "Name", email: "Email", subjectLabel: "Subject", message: "Message", caution: "These details were written by a website visitor. Treat them with care and do not click links you do not expect.", auto: "This is an automated message from the TDSP website." },
 } as const;
 
 /** The Contact-form message, as TDSP staff receive it. Everything the visitor typed is shown as plain, escaped text. */
-export function contactMessageEmail(lang: Locale, m: { name: string; email: string; subject: string; message: string }): { subject: string; text: string; html: string } {
+export function contactMessageEmail(lang: Locale, m: { name: string; email: string; subject: string; message: string; /** Title and reference of a project, looked up on the server (never taken from the visitor). */ project?: string }): { subject: string; text: string; html: string } {
   const c = CONTACT_COPY[lang];
-  const text = `${c.title}\n\n${c.name}: ${m.name}\n${c.email}: ${m.email}\n${c.subjectLabel}: ${m.subject}\n\n${m.message}\n\n${c.caution}\n\nTDSP`;
+  const text = `${c.title}\n\n${c.name}: ${m.name}\n${c.email}: ${m.email}\n${c.subjectLabel}: ${m.subject}${m.project ? `\n${c.project}: ${m.project}` : ""}\n\n${m.message}\n\n${c.caution}\n\nTDSP`;
   const body = [
     emailTitle({ hello: c.hello, title: c.title, lead: c.lead }),
-    emailDetails([{ label: c.name, value: m.name }, { label: c.email, value: m.email, mailto: m.email }, { label: c.subjectLabel, value: m.subject }]),
+    emailDetails([{ label: c.name, value: m.name }, { label: c.email, value: m.email, mailto: m.email }, { label: c.subjectLabel, value: m.subject }, ...(m.project ? [{ label: c.project, value: m.project }] : [])]),
     emailMessageBox({ label: c.message, text: m.message }),
     emailNote(c.caution),
     emailNote(c.auto),

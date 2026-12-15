@@ -207,6 +207,10 @@ export type Database = {
           description_en: string;
           description_sw: string;
           end_date: string | null;
+          /** Release 1 project funding (0027). Set only through staff_set_project_funding(); no client write grant. */
+          funding_deadline: string | null;
+          funding_state: "active" | "paused" | "closed";
+          funding_target_tzs: number | null;
           id: string;
           is_sample: boolean;
           location: string | null;
@@ -275,6 +279,25 @@ export type Database = {
           title_sw?: string;
         };
         Relationships: [];
+      };
+      // Project funding (migration 0027): readable only by staff holding funding.manage or funding.verify; every write goes through a function.
+      project_contributions: {
+        Row: { id: string; project_id: string; donor_id: string | null; donor_display_name: string; show_publicly: boolean; status: "recorded" | "cancelled"; created_by: string; created_at: string; updated_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [{ foreignKeyName: "project_contributions_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] }];
+      };
+      project_contribution_payments: {
+        Row: { id: string; contribution_id: string; amount_tzs: number; payment_channel: "bank" | "mobile_money" | "in_person" | "other"; payment_reference: string | null; received_on: string; evidence_path: string | null; verification_status: "pending_verification" | "verified" | "rejected" | "reversed"; recorded_by: string; verified_by: string | null; verified_at: string | null; verification_note: string | null; created_at: string; updated_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [{ foreignKeyName: "project_contribution_payments_contribution_id_fkey"; columns: ["contribution_id"]; isOneToOne: false; referencedRelation: "project_contributions"; referencedColumns: ["id"] }];
+      };
+      project_contribution_payment_history: {
+        Row: { id: number; payment_id: string; from_status: string | null; to_status: string; changed_by: string | null; note: string | null; created_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [{ foreignKeyName: "project_contribution_payment_history_payment_id_fkey"; columns: ["payment_id"]; isOneToOne: false; referencedRelation: "project_contribution_payments"; referencedColumns: ["id"] }];
       };
       // Reference lists (migration 0011): public, read-only for clients, empty until TDSP supplies the approved data.
       ref_regions: {
@@ -437,6 +460,12 @@ export type Database = {
       staff_upsert_document: { Args: { p_id: string | null; p_title_sw: string; p_title_en: string; p_desc_sw: string; p_desc_en: string; p_category: string | null; p_code?: string }; Returns: string };
       staff_add_document_version: { Args: { p_document: string; p_version_id: string; p_version_label: string; p_file_format: string; p_size: number }; Returns: string };
       staff_set_document_status: { Args: { p_id: string; p_status: string }; Returns: undefined };
+      // Project funding (0027).
+      staff_set_project_funding: { Args: { p_project: string; p_target: number | null; p_deadline: string | null; p_state: string }; Returns: undefined };
+      staff_record_project_contribution: { Args: { p_project: string; p_donor_name: string; p_show_publicly: boolean; p_amount: number; p_channel: string; p_reference: string | null; p_received_on: string }; Returns: string };
+      staff_decide_project_payment: { Args: { p_payment: string; p_decision: string; p_note: string | null }; Returns: undefined };
+      staff_project_funding_overview: { Args: Record<string, never>; Returns: { project_id: string; slug: string; title_sw: string; title_en: string; publication_status: string; target_tzs: number | null; funding_deadline: string | null; funding_state: string; verified_tzs: number; pending_tzs: number; remaining_tzs: number | null; percent: number | null; verified_count: number; pending_count: number }[] };
+      get_project_funding: { Args: { p_project?: string }; Returns: { project_id: string; target_tzs: number; received_tzs: number; remaining_tzs: number; percent: number; contributions: number; funding_status: "open" | "funded"; funding_state: "active" | "paused" | "closed"; funding_deadline: string | null; last_verified_at: string | null }[] };
       report_period_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
       admin_get_applicant_private: { Args: { p_user_id: string }; Returns: { date_of_birth: string | null; id_type: string | null; id_number: string | null; photo_path: string | null }[] };
       admin_grant_permission: { Args: { p_user: string; p_permission: string; p_reason: string }; Returns: undefined };

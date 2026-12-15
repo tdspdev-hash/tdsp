@@ -171,3 +171,25 @@ export const getMonitoringSummary = cache(async (): Promise<{ kind: "ok"; data: 
     adminActions7d: n("admin_actions_7d"), recentActions: acts.map((a) => ({ at: String(a.at ?? ""), action: String(a.action ?? ""), entity: String(a.entity ?? "") })),
   } };
 });
+
+/** Project funding (migration 0027): one row per project, verified and pending money kept apart. The database checks funding.manage or funding.verify. */
+export type FundingProject = { id: string; slug: string; titleSw: string; titleEn: string; publication: string; target: number | null; deadline: string | null; state: "active" | "paused" | "closed"; verified: number; pending: number; remaining: number | null; percent: number | null; verifiedCount: number; pendingCount: number };
+export const listFundingProjects = cache(async (): Promise<StaffList<FundingProject>> => {
+  const { data, error } = await (await createClient()).rpc("staff_project_funding_overview");
+  if (error) return failed<FundingProject>(error.code);
+  return { kind: "allowed", rows: (data ?? []).map((x) => ({ id: x.project_id, slug: x.slug, titleSw: x.title_sw, titleEn: x.title_en, publication: x.publication_status, target: x.target_tzs, deadline: x.funding_deadline, state: x.funding_state as FundingProject["state"], verified: x.verified_tzs, pending: x.pending_tzs, remaining: x.remaining_tzs, percent: x.percent, verifiedCount: x.verified_count, pendingCount: x.pending_count })) };
+});
+
+/** Recorded payments, newest first. The donor name is staff-only data; row security lets only funding permission holders read these tables. */
+export type FundingPayment = { id: string; projectId: string; donor: string; amount: number; channel: string; reference: string | null; receivedOn: string; status: "pending_verification" | "verified" | "rejected" | "reversed"; recordedBy: string; note: string | null };
+export const listFundingPayments = cache(async (): Promise<StaffList<FundingPayment>> => {
+  const { data, error } = await (await createClient()).from("project_contribution_payments")
+    .select("id, amount_tzs, payment_channel, payment_reference, received_on, verification_status, recorded_by, verification_note, project_contributions(project_id, donor_display_name)")
+    .order("created_at", { ascending: false }).limit(200);
+  if (error) return failed<FundingPayment>(error.code);
+  const rows = (data ?? []).flatMap((x): FundingPayment[] => {
+    const c = Array.isArray(x.project_contributions) ? x.project_contributions[0] : x.project_contributions;
+    return c ? [{ id: x.id, projectId: c.project_id, donor: c.donor_display_name, amount: x.amount_tzs, channel: x.payment_channel, reference: x.payment_reference, receivedOn: x.received_on, status: x.verification_status, recordedBy: x.recorded_by, note: x.verification_note }] : [];
+  });
+  return { kind: "allowed", rows };
+});

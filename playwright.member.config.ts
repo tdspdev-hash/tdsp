@@ -24,6 +24,13 @@ export default defineConfig({
       timeout: 300_000,
       reuseExistingServer: false,
       env: {
+        // Tests must not depend on the real payment details in .env.local: start with none set (empty values win over .env.local).
+        NEXT_PUBLIC_PAY_BANK_NAME: "",
+        NEXT_PUBLIC_PAY_ACCOUNT_NAME: "",
+        NEXT_PUBLIC_PAY_ACCOUNT_NUMBER: "",
+        NEXT_PUBLIC_PAY_MOBILE_NETWORK: "",
+        NEXT_PUBLIC_PAY_MOBILE_NUMBER: "",
+        NEXT_PUBLIC_PAY_MOBILE_NAME: "",
         TDSP_DEMO_DATA: "0", // .env.local turns the master demo switch on for the dev server; tests choose features explicitly
         NEXT_DIST_DIR: ".next-member",
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54999",
@@ -48,6 +55,13 @@ export default defineConfig({
       timeout: 120_000,
       reuseExistingServer: false,
       env: {
+        // Tests must not depend on the real payment details in .env.local: start with none set (empty values win over .env.local).
+        NEXT_PUBLIC_PAY_BANK_NAME: "",
+        NEXT_PUBLIC_PAY_ACCOUNT_NAME: "",
+        NEXT_PUBLIC_PAY_ACCOUNT_NUMBER: "",
+        NEXT_PUBLIC_PAY_MOBILE_NETWORK: "",
+        NEXT_PUBLIC_PAY_MOBILE_NUMBER: "",
+        NEXT_PUBLIC_PAY_MOBILE_NAME: "",
         TDSP_DEMO_DATA: "0", // .env.local turns the master demo switch on for the dev server; tests choose features explicitly
         NEXT_DIST_DIR: ".next-member",
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54999",

@@ -7,6 +7,7 @@ import { localizedSlug } from "@/lib/i18n/config";
 import { contactPath } from "@/lib/navigation";
 import { PageHero } from "../PageHero";
 import { ClosingBanner } from "../membership/ClosingBanner";
+import { FundingProgress } from "./FundingProgress";
 import styles from "./ProjectsContent.module.css";
 
 type Service = keyof ReturnType<typeof getDictionary>["projectsPage"]["services"];
@@ -88,6 +89,7 @@ export async function ProjectsContent({ lang }: { lang: Locale }) {
                       </Link>
                     </h3>
                     <p>{p.summary}</p>
+                    {p.funding && <FundingProgress lang={lang} slug={p.slug} funding={p.funding} d={d.funding} variant="card" />}
                     <span className={styles.more} aria-hidden="true">{d.detail.view}<ArrowRight size={16} /></span>
                   </div>
                   <dl className={styles.meta}>

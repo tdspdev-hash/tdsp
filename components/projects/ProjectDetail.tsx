@@ -6,13 +6,14 @@ import { contactPath } from "@/lib/navigation";
 import type { Project } from "@/lib/data/projects";
 import { PageHero } from "../PageHero";
 import { ClosingBanner } from "../membership/ClosingBanner";
+import { FundingProgress } from "./FundingProgress";
 import styles from "./ProjectDetail.module.css";
 
 /**
  * Detail page of one project, shared by /sw/miradi-na-andiko/[id] and
- * /en/projects-and-proposals/[id]. Information only: no donations, targets or
- * funding figures (those need an approved change request). While the project
- * list is sample data, every page shows a visible "sample" note.
+ * /en/projects-and-proposals/[id]. Funding progress shows only when staff have set a
+ * target (TDSP-CR-2026-001, verified money only). While the project list is sample
+ * data, every page shows a visible "sample" note.
  */
 export function ProjectDetail({ lang, project }: { lang: Locale; project: Project }) {
   const dict = getDictionary(lang);
@@ -60,6 +61,8 @@ export function ProjectDetail({ lang, project }: { lang: Locale; project: Projec
             {project.period && <div><dt><Calendar size={18} aria-hidden="true" />{d.detail.facts.period}</dt><dd>{project.period}</dd></div>}
             {project.location && <div><dt><MapPin size={18} aria-hidden="true" />{d.detail.facts.location}</dt><dd>{project.location}</dd></div>}
           </dl>
+
+          {project.funding && <FundingProgress lang={lang} slug={project.slug} funding={project.funding} d={d.funding} variant="detail" />}
 
           <section aria-labelledby="pd-about" className={styles.section}>
             <h2 id="pd-about" className={styles.h}>{d.detail.aboutTitle}</h2>

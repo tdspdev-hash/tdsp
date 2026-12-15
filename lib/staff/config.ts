@@ -1,4 +1,4 @@
-import { Activity, BarChart3, ClipboardList, FileText, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, ClipboardList, FileText, HandCoins, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -14,6 +14,7 @@ export const STAFF_SECTIONS = [
   { key: "documents", slug: "documents", Icon: FileText, ready: true, permission: "documents.manage" },
   { key: "listings", slug: "listings", Icon: Store, ready: true, permission: "marketplace.manage" },
   { key: "providers", slug: "providers", Icon: Handshake, ready: true, permission: "providers.manage" },
+  { key: "funding", slug: "funding", Icon: HandCoins, ready: true, permission: "funding.manage, funding.verify" },
   { key: "staff", slug: "staff", Icon: ShieldCheck, ready: true, permission: null },
   { key: "agents", slug: "agents", Icon: UsersRound, ready: true, permission: "agents.manage" },
   { key: "reports", slug: "reports", Icon: BarChart3, ready: true, permission: "reports.export" },
@@ -38,5 +39,5 @@ export type Category = (typeof CATEGORIES)[number];
 export const PERMISSION_KEYS = [
   "admission.record", "agents.manage", "applicant_private.view", "members.view", "members.manage", "membership.category.assign", "membership.status.manage",
   "services.manage", "documents.manage", "marketplace.manage", "providers.manage", "businesses.review", "reference.manage", "dashboard.view",
-  "reports.export", "training.manage", "entitlements.configure", "entitlements.approve",
+  "reports.export", "training.manage", "entitlements.configure", "entitlements.approve", "funding.manage", "funding.verify",
 ] as const;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 
-export const SUBJECT_KEYS = ["general", "partnership", "feedback", "support", "other"] as const;
+export const SUBJECT_KEYS = ["general", "partnership", "feedback", "support", "fund", "other"] as const;
 export const MESSAGE_MAX = 500;
 
 /** Contact form schema with messages in the active language. */
