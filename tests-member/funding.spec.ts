@@ -344,7 +344,7 @@ test("staff: a project that is not completed cannot publish a statement", async 
 test("dashboard: staff with a funding permission see collected, waiting, still needed and project counts; others see no block", async ({ page, browser }, info) => {
   await signIn(page, "staff@example.com"); // has the funding permission in the fake
   await page.goto("/en/staff/dashboard");
-  const block = page.locator("#sd-funding, section").filter({ hasText: "Project funding" }).first();
+  const block = page.locator('section[aria-labelledby="sd-funding"]');
   await expect(block).toBeVisible();
   await expect(block).toContainText("Collected (verified)");
   await expect(block).toContainText("Waiting to be verified");

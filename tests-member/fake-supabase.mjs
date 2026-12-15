@@ -177,6 +177,7 @@ function seedBiz(email, uid) {
 const STAFF_APPS = [1, 2, 3].flatMap((p) => [
   { id: `app-${p}1`, reference: `APP-2026-T${p}01`, full_name: `Mwombaji ${p} Idhini`, applicant_type: "individual", requested_category: "kawaida", region: "Dodoma", district: "Chamwino", status: "submitted", created_at: `2026-12-0${p}T09:00:00Z`, reviewed_at: null, owner: null },
   { id: `app-${p}2`, reference: `APP-2026-T${p}02`, full_name: `Mwombaji ${p} Kataa`, applicant_type: "individual", requested_category: "kawaida", region: "Dodoma", district: "Chamwino", status: "submitted", created_at: `2026-12-0${p}T10:00:00Z`, reviewed_at: null, owner: null },
+  { id: `app-${p}3`, reference: `APP-2026-T${p}03`, full_name: `Mwombaji ${p} Pitia`, applicant_type: "individual", requested_category: "kawaida", region: "Dodoma", district: "Chamwino", status: "submitted", created_at: `2026-12-0${p}T11:00:00Z`, reviewed_at: null, owner: null },
 ]);
 for (const p of [1, 2, 3]) {
   const id = `00000000-0000-4000-8000-0000000fee0${p}`;
@@ -649,11 +650,16 @@ http
         return send(200, Object.values(USERS).filter((x) => url.searchParams.get("id").includes(x.id)).map((x) => ({ id: x.id, full_name: x.name })));
       }
       const extraFn = url.pathname.startsWith("/rest/v1/rpc/") ? url.pathname.split("/").pop() : "";
-      if (u?.staff && ["staff_work_queue", "staff_list_service_requests", "staff_update_service_request", "get_published_documents", "report_period_summary", "admin_get_applicant_private", "admin_get_applicant_id_document", "admin_grant_permission", "admin_revoke_permission"].includes(extraFn)) {
+      if (u?.staff && ["staff_work_queue", "staff_application_detail", "staff_list_service_requests", "staff_update_service_request", "get_published_documents", "report_period_summary", "admin_get_applicant_private", "admin_get_applicant_id_document", "admin_grant_permission", "admin_revoke_permission"].includes(extraFn)) {
         const a = JSON.parse(body || "{}");
         const can = (k) => u.staff.includes(k);
         const deny = () => send(403, { code: "42501", message: "forbidden" });
-        if (extraFn === "staff_work_queue") return send(200, can("applications") ? { applications_waiting: { count: 2 } } : {});
+        if (extraFn === "staff_work_queue") return send(200, { ...(can("applications") ? { applications_waiting: { count: 2 } } : {}), ...(can("services") ? { requests_open: { count: 1 } } : {}), ...(can("marketplace") ? { listings_waiting: { count: 0 } } : {}), ...(can("providers") ? { providers_unverified: { count: 0 } } : {}) });
+        if (extraFn === "staff_application_detail") { // stand-in for the DRAFT migration 0029
+          if (!can("applications")) return deny();
+          const x = STAFF_APPS.find((r) => r.id === a.p_id);
+          return send(200, x ? [{ id: x.id, reference: x.reference, user_id: x.owner ?? "00000000-0000-4000-8000-00000000ab01", full_name: x.full_name, applicant_type: x.applicant_type, applicant_type_other: null, requested_category: x.requested_category, region: x.region, district: x.district, ward: "Kata ya Majaribio", village: null, occupation: "Mkulima", status: x.status, review_note: null, reviewed_at: x.reviewed_at ?? null, created_at: x.created_at }] : []);
+        }
         if (extraFn === "get_published_documents") return send(200, []);
         if (extraFn === "staff_list_service_requests") return can("services") ? send(200, STAFF_REQUESTS) : deny();
         if (extraFn === "staff_update_service_request") { if (!can("services")) return deny(); const r = STAFF_REQUESTS.find((x) => x.id === a.p_id); r.status = a.p_status; r.stage = a.p_stage; return send(200, null); }

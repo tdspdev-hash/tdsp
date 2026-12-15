@@ -11,7 +11,7 @@ import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
 import { requireStaff } from "@/lib/auth/staff";
 import { getOwnAvatar } from "@/lib/data/avatar";
 import { getOwnProfile } from "@/lib/data/profile";
-import { getWorkQueue } from "@/lib/data/staff";
+import { getWorkQueue, listFundingProjects } from "@/lib/data/staff";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { STAFF_SECTIONS, staffPath } from "@/lib/staff/config";
@@ -28,7 +28,7 @@ type Props = { children: React.ReactNode; params: Promise<{ lang: string }> };
 export default async function StaffLayout({ children, params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const { user, isAdmin, roles } = await requireStaff(lang);
+  const { user, isAdmin, roles, access } = await requireStaff(lang);
   const dict = getDictionary(lang);
   const d = dict.portal;
   const s = dict.staff;
@@ -39,7 +39,11 @@ export default async function StaffLayout({ children, params }: Props) {
   const waiting = queue.applications + queue.requests + queue.listings + queue.providers;
   // The staff list and the audit log are admin-only in the database, so others are not shown the links.
   const roleText = roles.map((r) => s.panel.staff.roleNames[r as keyof typeof s.panel.staff.roleNames] ?? r).join(", ") || s.roleLabel;
-  const items = STAFF_SECTIONS.filter((x) => isAdmin || (x.key !== "staff" && x.key !== "agents" && x.key !== "audit")).map(({ key, slug }) => ({ key, href: staffPath(lang, slug), label: s.nav[key] }));
+  // Show a module only to someone who can use it. The database still refuses everything else; this only keeps the menu honest.
+  // staff_work_queue includes a queue only for a permission the person holds, so it tells us about service requests, market listings and providers.
+  const funding = await listFundingProjects();
+  const allowed: Record<string, boolean> = { membership: access.applications || access.members, requests: queue.has.requests, listings: queue.has.listings, providers: queue.has.providers, funding: funding.kind === "allowed", staff: isAdmin, agents: isAdmin, audit: isAdmin };
+  const items = STAFF_SECTIONS.filter((x) => allowed[x.key] ?? true).map(({ key, slug, group }) => ({ key, href: staffPath(lang, slug), label: s.nav[key], group: s.panel.dash.navGroups[group] }));
 
   return (
     <div className={styles.page}>

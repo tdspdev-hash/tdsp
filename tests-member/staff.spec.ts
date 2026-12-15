@@ -27,7 +27,7 @@ test("staff: fourteen sections in the agreed order, each a real page with a titl
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff");
   await expect(page).toHaveURL(/\/sw\/staff\/dashboard$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashibodi ya Usimamizi");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Habari za (asubuhi|mchana|jioni), Mfanyakazi Wa Majaribio$/); // the dashboard greets the signed-in person by name
   await expect(page.locator("#member-sidebar")).not.toContainText("Mwanachama"); // staff are not labelled as members
   const names = await page.locator("#member-sidebar nav a").allTextContents(); // the drawer is closed on phone and tablet
   expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Malipo na Risiti", "Wakulima na Vikundi", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Uchangiaji", "Wafanyakazi na Ruhusa", "Mawakala", "Ripoti", "Kumbukumbu za Ukaguzi", "Mipangilio"]);
@@ -100,7 +100,7 @@ test("approving needs the payment check; the member number comes from the databa
   const k = n(info);
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/membership");
-  await rowOf(page, `APP-2026-T${k}01`).getByRole("button", { name: "Pitia" }).click();
+  await rowOf(page, `APP-2026-T${k}01`).getByRole("link", { name: "Pitia" }).click();
   const panel = page.getByRole("group", { name: "Pitia" });
   await panel.getByRole("button", { name: "Hifadhi" }).click();
   await expect(panel.getByRole("status")).toContainText("Thibitisha kwanza kuwa malipo yamekaguliwa.");
@@ -115,7 +115,7 @@ test("sending back or rejecting needs a note; the person cannot decide on their 
   const k = n(info);
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/membership");
-  await rowOf(page, `APP-2026-T${k}02`).getByRole("button", { name: "Pitia" }).click();
+  await rowOf(page, `APP-2026-T${k}02`).getByRole("link", { name: "Pitia" }).click();
   const panel = page.getByRole("group", { name: "Pitia" });
   await panel.getByLabel("Uamuzi").selectOption("rejected");
   await panel.getByRole("button", { name: "Hifadhi" }).click();
@@ -123,11 +123,11 @@ test("sending back or rejecting needs a note; the person cannot decide on their 
   await panel.getByLabel(/Maelezo/).fill("Taarifa hazijakamilika.");
   await panel.getByRole("button", { name: "Hifadhi" }).click();
   await expect(panel.getByRole("status")).toContainText("Imehifadhiwa.");
-  await page.reload();
+  await page.goto("/sw/staff/membership");
   await expect(rowOf(page, `APP-2026-T${k}02`)).toContainText("Limekataliwa");
-  await expect(rowOf(page, `APP-2026-T${k}02`).getByRole("button", { name: "Pitia" })).toHaveCount(0); // decided: no second decision
+  await expect(rowOf(page, `APP-2026-T${k}02`).getByRole("link", { name: "Pitia" })).toHaveCount(0); // decided: no second decision
 
-  await rowOf(page, "APP-2026-T009").getByRole("button", { name: "Pitia" }).click();
+  await rowOf(page, "APP-2026-T009").getByRole("link", { name: "Pitia" }).click();
   const own = page.getByRole("group", { name: "Pitia" });
   await own.getByLabel("Uamuzi").selectOption("needs_correction");
   await own.getByLabel(/Maelezo/).fill("Jaribio.");
@@ -185,7 +185,7 @@ test("one staff sign-in link: no create-account path, signs in to the staff area
   await page.locator("#password").fill("synthetic-pass-1");
   await page.locator("form").getByRole("button", { name: /Ingia/ }).click();
   await page.waitForURL(/\/sw\/staff\/dashboard$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashibodi ya Usimamizi");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Habari za (asubuhi|mchana|jioni), Mfanyakazi Wa Majaribio$/); // the dashboard greets the signed-in person by name
 });
 
 test("signing in through the staff link without staff power still shows nothing", async ({ page }) => {
@@ -285,4 +285,22 @@ test("signing in on the ordinary login page sends staff to the staff area and me
     await page.waitForURL(expected);
     expect(page.url()).toMatch(expected);
   }
+});
+
+test("review page: the applicant, their documents, the receipts and the decision are on one page", async ({ page }, info) => {
+  const k = n(info);
+  await signIn(page, "staff@example.com");
+  await page.goto("/en/staff/membership");
+  await rowOf(page, `APP-2026-T${k}03`).getByRole("link", { name: "Review" }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/staff/membership/app-${k}3$`));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Mwombaji ${k} Pitia`);
+  for (const h of ["Applicant", "Documents", "Payment receipts", "Decision"]) await expect(page.getByRole("heading", { name: h, level: 2 })).toBeVisible();
+  await expect(page.locator("main")).toContainText("Mkulima"); // detail from staff_application_detail
+  await page.getByRole("button", { name: "Show private details" }).click();
+  await expect(page.getByAltText("Applicant's photo")).toBeVisible();
+  await page.getByRole("button", { name: "Open identification document" }).click();
+  await expect(page.locator("figure").first()).toBeVisible(); // the ID document is shown on the page, not only behind a link
+  expect(await noOverflow(page)).toBe(true);
+  await page.goto("/en/staff/membership/not-a-real-id");
+  await expect(page.locator("main").getByRole("alert")).toContainText("not found");
 });

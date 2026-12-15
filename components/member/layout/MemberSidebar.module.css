@@ -69,3 +69,14 @@ a.profileLink { color: inherit; text-decoration: none; }
 a.profileLink:hover { background: rgba(255, 255, 255, 0.16); }
 a.profileLink:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
 a.profileLink[aria-current="page"] { background: rgba(255, 255, 255, 0.18); }
+
+/* Staff area: grouped navigation. Small uppercase group headings, a gold bar on the active page; collapsed, a heading becomes a thin divider. */
+.groupLabel { margin-top: var(--space-3); padding: 0 var(--space-3); }
+.groupLabel:first-child { margin-top: 0; }
+.groupLabel span { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); }
+.sidebar[data-grouped="true"] .nav a.active { background: rgba(255, 255, 255, 0.14); box-shadow: inset 3px 0 0 var(--color-gold); }
+@media (min-width: 900px) {
+  .sidebar[data-collapsed="true"] .groupLabel { margin-top: var(--space-2); padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+  .sidebar[data-collapsed="true"] .groupLabel:first-child { border-top: 0; margin-top: 0; }
+  .sidebar[data-collapsed="true"] .groupLabel span { display: none; }
+}

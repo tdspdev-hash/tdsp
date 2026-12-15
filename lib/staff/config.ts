@@ -6,21 +6,21 @@ import type { Locale } from "@/lib/i18n/config";
  * `permission` is documentation only: the database functions enforce every permission, never this list.
  */
 export const STAFF_SECTIONS = [
-  { key: "dashboard", slug: "dashboard", Icon: LayoutDashboard, ready: true, permission: "dashboard.view" },
-  { key: "membership", slug: "membership", Icon: IdCard, ready: true, permission: "admission.record, members.view" },
-  { key: "payments", slug: "payments", Icon: Wallet, ready: true, permission: null },
-  { key: "farmers", slug: "farmers", Icon: Sprout, ready: true, permission: null },
-  { key: "requests", slug: "requests", Icon: ClipboardList, ready: true, permission: "services.manage" },
-  { key: "documents", slug: "documents", Icon: FileText, ready: true, permission: "documents.manage" },
-  { key: "listings", slug: "listings", Icon: Store, ready: true, permission: "marketplace.manage" },
-  { key: "providers", slug: "providers", Icon: Handshake, ready: true, permission: "providers.manage" },
-  { key: "funding", slug: "funding", Icon: HandCoins, ready: true, permission: "funding.manage, funding.verify" },
-  { key: "staff", slug: "staff", Icon: ShieldCheck, ready: true, permission: null },
-  { key: "agents", slug: "agents", Icon: UsersRound, ready: true, permission: "agents.manage" },
-  { key: "reports", slug: "reports", Icon: BarChart3, ready: true, permission: "reports.export" },
-  { key: "audit", slug: "audit", Icon: ScrollText, ready: true, permission: null },
-  { key: "settings", slug: "settings", Icon: Settings, ready: true, permission: null },
-] as const satisfies readonly { key: string; slug: string; Icon: LucideIcon; ready: boolean; permission: string | null }[];
+  { key: "dashboard", slug: "dashboard", Icon: LayoutDashboard, ready: true, permission: "dashboard.view", group: "operations" },
+  { key: "membership", slug: "membership", Icon: IdCard, ready: true, permission: "admission.record, members.view", group: "operations" },
+  { key: "payments", slug: "payments", Icon: Wallet, ready: true, permission: null, group: "operations" },
+  { key: "farmers", slug: "farmers", Icon: Sprout, ready: true, permission: null, group: "operations" },
+  { key: "requests", slug: "requests", Icon: ClipboardList, ready: true, permission: "services.manage", group: "operations" },
+  { key: "documents", slug: "documents", Icon: FileText, ready: true, permission: "documents.manage", group: "content" },
+  { key: "listings", slug: "listings", Icon: Store, ready: true, permission: "marketplace.manage", group: "content" },
+  { key: "providers", slug: "providers", Icon: Handshake, ready: true, permission: "providers.manage", group: "content" },
+  { key: "funding", slug: "funding", Icon: HandCoins, ready: true, permission: "funding.manage, funding.verify", group: "content" },
+  { key: "staff", slug: "staff", Icon: ShieldCheck, ready: true, permission: null, group: "admin" },
+  { key: "agents", slug: "agents", Icon: UsersRound, ready: true, permission: "agents.manage", group: "admin" },
+  { key: "reports", slug: "reports", Icon: BarChart3, ready: true, permission: "reports.export", group: "admin" },
+  { key: "audit", slug: "audit", Icon: ScrollText, ready: true, permission: null, group: "admin" },
+  { key: "settings", slug: "settings", Icon: Settings, ready: true, permission: null, group: "admin" },
+] as const satisfies readonly { key: string; slug: string; Icon: LucideIcon; ready: boolean; permission: string | null; group: "operations" | "content" | "admin" }[];
 
 export type StaffSectionKey = (typeof STAFF_SECTIONS)[number]["key"];
 export const staffPath = (lang: Locale, slug: string) => `/${lang}/staff/${slug}`;

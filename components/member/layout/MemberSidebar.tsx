@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Lock, LogOut, UserPlus, X } from "lucide-react";
 import { STAFF_SECTIONS } from "@/lib/staff/config";
 import { signOutMember } from "@/lib/auth/client";
@@ -16,7 +16,7 @@ export const DRAWER_EVENT = "tdsp:member-drawer";
 const under = (p: string, href: string) => p === href || p.startsWith(`${href}/`);
 const ICONS = [...STAFF_SECTIONS, ...MEMBER_SECTIONS, { key: "register", Icon: UserPlus }];
 
-type Props = { lang: Locale; dict: Dictionary["portal"]; name: string; category: string | null; unread: number; locked?: readonly string[]; logoutLabel: string; avatarUrl?: string | null; children?: ReactNode; /** Replaces the member sections (the staff area passes its own list). */ items?: readonly { key: string; href: string; label: string }[]; /** The line under the name, when it is not a member's own category. */ roleText?: string; /** When given, desktop users can shrink the sidebar to icons (staff area). */ collapseLabel?: string; /** When given, the profile card at the top is a link here (where the person changes their photo). */ profileHref?: string };
+type Props = { lang: Locale; dict: Dictionary["portal"]; name: string; category: string | null; unread: number; locked?: readonly string[]; logoutLabel: string; avatarUrl?: string | null; children?: ReactNode; /** Replaces the member sections (the staff area passes its own list). */ items?: readonly { key: string; href: string; label: string; /** Heading shown above the first item of each run with the same group (staff area). */ group?: string }[]; /** The line under the name, when it is not a member's own category. */ roleText?: string; /** When given, desktop users can shrink the sidebar to icons (staff area). */ collapseLabel?: string; /** When given, the profile card at the top is a link here (where the person changes their photo). */ profileHref?: string };
 
 /**
  * THE member navigation: dark-green sidebar on desktop (>= 900px), the same markup as a drawer below that. One
@@ -57,7 +57,7 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
   return (
     <>
       <div className={styles.overlay} data-open={drawer} onClick={() => setDrawer(false)} aria-hidden="true" />
-      <aside id="member-sidebar" className={styles.sidebar} data-open={drawer} data-collapsed={collapsed} onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
+      <aside id="member-sidebar" className={styles.sidebar} data-open={drawer} data-collapsed={collapsed} data-grouped={items?.some((x) => x.group) ? "true" : undefined} onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
         <button ref={closeRef} type="button" className={styles.close} aria-label={s.close} onClick={() => setDrawer(false)}><X size={22} aria-hidden="true" /></button>
         {collapseLabel && (
           <button type="button" className={styles.collapse} aria-label={collapseLabel} aria-pressed={collapsed} onClick={() => setCollapsed((v) => !v)}>
@@ -81,10 +81,11 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
         <div className={styles.scroll}>
         <nav aria-label={dict.navLabel} className={styles.nav}>
           <ul>
-            {items ? items.map(({ key, href, label }) => {
+            {items ? items.map(({ key, href, label, group }, i) => {
               const Icon = ICONS.find((x) => x.key === key)!.Icon; // icons are resolved here: components cannot cross from the server layout
               const active = under(pathname, href);
-              return <li key={key}><Link href={href} title={label} className={active ? styles.active : undefined} aria-current={active && pathname === href ? "page" : undefined}><Icon size={22} aria-hidden="true" /><span>{label}</span></Link></li>;
+              const heading = group && group !== items[i - 1]?.group ? <li role="presentation" className={styles.groupLabel}><span>{group}</span></li> : null;
+              return <Fragment key={key}>{heading}<li><Link href={href} title={label} className={active ? styles.active : undefined} aria-current={active && pathname === href ? "page" : undefined}><Icon size={22} aria-hidden="true" /><span>{label}</span></Link></li></Fragment>;
             }) : MEMBER_SECTIONS.filter((s) => s.key !== "profile").map(({ key, slug, Icon }) => { // My Profile lives in the header account menu
               const href = memberPath(lang, slug);
               if (key === "jobs") {

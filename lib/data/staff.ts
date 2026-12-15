@@ -20,6 +20,16 @@ export const listApplications = cache(async (status: string | null): Promise<Sta
   return { kind: "allowed", rows };
 });
 
+/** One application for the Review page (migration 0029, DRAFT): includes the applicant's user id so their documents can be opened. "missing" = the database function is not installed yet. */
+export type ApplicationDetail = { id: string; userId: string; reference: string; fullName: string; applicantType: string; applicantTypeOther: string | null; requestedCategory: string | null; region: string | null; district: string | null; ward: string | null; village: string | null; occupation: string | null; status: string; reviewNote: string | null; reviewedAt: string | null; createdAt: string };
+export const getApplicationDetail = cache(async (id: string): Promise<{ kind: "ok"; value: ApplicationDetail } | { kind: "forbidden" } | { kind: "missing" } | { kind: "notfound" } | { kind: "error" }> => {
+  const { data, error } = await (await createClient()).rpc("staff_application_detail" as never, { p_id: id } as never);
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : ["PGRST202", "42883"].includes(error.code ?? "") ? { kind: "missing" } : { kind: "error" };
+  const x = (Array.isArray(data) ? data[0] : null) as Row | null;
+  if (!x || typeof x.id !== "string") return { kind: "notfound" };
+  return { kind: "ok", value: { id: x.id, userId: s(x.user_id) ?? "", reference: s(x.reference) ?? "", fullName: s(x.full_name) ?? "", applicantType: s(x.applicant_type) ?? "", applicantTypeOther: s(x.applicant_type_other), requestedCategory: s(x.requested_category), region: s(x.region), district: s(x.district), ward: s(x.ward), village: s(x.village), occupation: s(x.occupation), status: s(x.status) ?? "", reviewNote: s(x.review_note), reviewedAt: s(x.reviewed_at), createdAt: s(x.created_at) ?? "" } };
+});
+
 export const listMembers = cache(async (): Promise<StaffList<StaffMember>> => {
   const { data, error } = await (await createClient()).rpc("admin_list_members", { p_limit: 100, p_offset: 0 });
   if (error) return error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
@@ -48,12 +58,13 @@ export const getMyRoles = cache(async (userId: string): Promise<string[]> => {
 });
 export const isAdminRole = (roles: string[]) => roles.includes("admin") || roles.includes("super_admin");
 
-export type WorkQueue = { applications: number; requests: number; listings: number; providers: number };
+/** `has` says which queues the database returned: it only includes a queue for a permission the person holds, so this is also the cheapest way to know which modules a person may use. */
+export type WorkQueue = { applications: number; requests: number; listings: number; providers: number; has: { applications: boolean; requests: boolean; listings: boolean; providers: boolean } };
 export const getWorkQueue = cache(async (): Promise<WorkQueue> => {
   const { data, error } = await (await createClient()).rpc("staff_work_queue");
   const q = rec(error ? null : data);
   const n = (v: unknown) => (typeof v === "number" ? v : typeof rec(v).count === "number" ? (rec(v).count as number) : 0);
-  return { applications: n(q.applications_waiting), requests: n(q.requests_open), listings: n(q.listings_waiting), providers: n(q.providers_unverified) };
+  return { applications: n(q.applications_waiting), requests: n(q.requests_open), listings: n(q.listings_waiting), providers: n(q.providers_unverified), has: { applications: "applications_waiting" in q, requests: "requests_open" in q, listings: "listings_waiting" in q, providers: "providers_unverified" in q } };
 });
 
 export type StaffRequest = { id: string; reference: string; type: string; subject: string; status: string; stage: string | null; requester: string | null; createdAt: string };

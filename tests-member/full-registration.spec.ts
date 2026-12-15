@@ -91,8 +91,9 @@ test("two stages: joining fee, approval, free dashboard, package (pay later, the
   // 4. Staff verify the joining fee and approve the registration.
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/membership");
-  await page.locator("li, tr").filter({ hasText: "APP-2026-TEST0001" }).filter({ visible: true }).first().getByRole("button", { name: "Pitia" }).click();
-  const panel = page.getByRole("group", { name: "Pitia", exact: true }).filter({ visible: true });
+  await page.locator("li, tr").filter({ hasText: "APP-2026-TEST0001" }).filter({ visible: true }).first().getByRole("link", { name: "Pitia" }).click(); // Review is its own page now: applicant, documents, receipts and the decision
+  await page.waitForURL(/\/staff\/membership\/app-|\/staff\/membership\/[0-9a-f-]+$/);
+  const panel = page.locator("main");
   await expect(panel.getByText("Ada ya kujiunga (mara moja)").first()).toBeVisible();
   await expect(panel.getByText(/Kuthibitisha ada ya kujiunga hakuthibitishi kifurushi chochote/)).toBeVisible();
   await panel.getByRole("button", { name: "Thibitisha malipo" }).click();
