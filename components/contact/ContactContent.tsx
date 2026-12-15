@@ -17,7 +17,7 @@ const BENEFITS = [
 ] as const;
 
 /** Shared body of /sw/mawasiliano and /en/contact. */
-export function ContactContent({ lang }: { lang: Locale }) {
+export function ContactContent({ lang, project }: { lang: Locale; project?: { slug: string; title: string } }) {
   const dict = getDictionary(lang);
   const d = dict.contactPage;
   // Only TDSP's documented details: phones and email from siteConfig (copied from TDSP's own
@@ -113,7 +113,7 @@ export function ContactContent({ lang }: { lang: Locale }) {
             <Mail size={26} aria-hidden="true" />
             {d.form.title}
           </h2>
-          <MessageForm lang={lang} dict={d.form} subjectLabelFor={d.form.subjects} />
+          <MessageForm lang={lang} dict={d.form} subjectLabelFor={d.form.subjects} project={project} />
         </section>
       </div>
 

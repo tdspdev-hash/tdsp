@@ -39,7 +39,7 @@ function Field({ id, label, error, required, children }: { id: string; label: st
  * a limit) the form says nothing was sent and offers a pre-filled mailto link, so the visitor can write from their own
  * email. It never claims success it does not have.
  */
-export function MessageForm({ lang, dict, subjectLabelFor }: { lang: Locale; dict: Dictionary["contactPage"]["form"]; subjectLabelFor: Record<string, string> }) {
+export function MessageForm({ lang, dict, subjectLabelFor, project }: { lang: Locale; dict: Dictionary["contactPage"]["form"]; subjectLabelFor: Record<string, string>; /** A published project the visitor came from ("Give Us Funds"). Shown read-only; the server looks the name up again before it is emailed. */ project?: { slug: string; title: string } }) {
   const schema = useMemo(() => createContactSchema(dict.errors), [dict.errors]);
   const [mailto, setMailto] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "notSent" | "rate" | "fast">("idle");
@@ -53,7 +53,7 @@ export function MessageForm({ lang, dict, subjectLabelFor }: { lang: Locale; dic
     formState: { errors },
   } = useForm<ContactValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", subject: "", message: "", website: "" },
+    defaultValues: { name: "", email: "", subject: project ? "fund" : "", message: "", website: "" },
   });
   const length = (useWatch({ control, name: "message" }) ?? "").length;
   useEffect(() => {
@@ -68,14 +68,15 @@ export function MessageForm({ lang, dict, subjectLabelFor }: { lang: Locale; dic
 
   const onSubmit = async (v: ContactValues & { website?: string }) => {
     const subject = `${subjectLabelFor[v.subject] ?? v.subject}`;
-    const body = `${v.message}\n\n${v.name}\n${v.email}`;
+    const about = project && v.subject === "fund" ? `${dict.project}: ${project.title} (${project.slug})\n\n` : "";
+    const body = `${about}${v.message}\n\n${v.name}\n${v.email}`;
     setMailto(`mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
     setState("sending");
     const began = nowMs();
     let status: Awaited<ReturnType<typeof sendContactMessageAction>>["status"] = "failed";
     let confirmed = false;
     try {
-      ({ status, receipt: confirmed = false } = await sendContactMessageAction(lang, { name: v.name, email: v.email, subject: v.subject, message: v.message, website: v.website, elapsedMs: openedAt === null ? 0 : nowMs() - openedAt }));
+      ({ status, receipt: confirmed = false } = await sendContactMessageAction(lang, { name: v.name, email: v.email, subject: v.subject, message: v.message, website: v.website, elapsedMs: openedAt === null ? 0 : nowMs() - openedAt, project: v.subject === "fund" ? project?.slug : undefined }));
     } catch {
       status = "failed";
     }
@@ -111,6 +112,12 @@ export function MessageForm({ lang, dict, subjectLabelFor }: { lang: Locale; dic
           <input id="mw-email" type="email" inputMode="email" autoComplete="email" placeholder={dict.emailPlaceholder} className={`${styles.input} ${errors.email ? ui.inputInvalid : ""}`} aria-invalid={errors.email ? "true" : undefined} aria-describedby={errors.email ? "mw-email-error" : undefined} {...register("email")} />
         </Field>
       </div>
+      {project && (
+        <p className={styles.projectLine} data-testid="contact-project">
+          <strong>{dict.project}:</strong> {project.title} <span>({project.slug})</span>
+          <small>{dict.projectNote}</small>
+        </p>
+      )}
       <Field required={dict.required} id="mw-subject" label={dict.subject} error={errors.subject?.message}>
         <select id="mw-subject" className={`${styles.input} ${styles.select} ${errors.subject ? ui.inputInvalid : ""}`} aria-invalid={errors.subject ? "true" : undefined} aria-describedby={errors.subject ? "mw-subject-error" : undefined} {...register("subject")}>
           <option value="">{dict.subjectPlaceholder}</option>
