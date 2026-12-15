@@ -152,6 +152,7 @@ export const listBuyerRequirements = cache(async (): Promise<StaffList<StaffNeed
   return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), buyerId: String(r.buyer_id), buyer: people.get(String(r.buyer_id))?.name || "-", phone: people.get(String(r.buyer_id))?.phone ?? "", product: s(r.product) ?? "", quantity: s(r.quantity_note), neededBy: s(r.needed_by), status: s(r.status) ?? "", createdAt: s(r.created_at) ?? "" })) };
 });
 
+
 export type MonitoringSummary = {
   checkedAt: string; pendingRegistrations: number; joiningReceiptsWaiting: number; packagePaymentsWaiting: number; rejectedPayments7d: number;
   membersTotal: number; membersWithPackage: number; membersInGrace: number; membersBasicAccess: number; adminActions7d: number;

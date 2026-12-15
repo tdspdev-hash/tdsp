@@ -23,20 +23,21 @@ test("a member and a visitor never see the staff area", async ({ page }) => {
   expect((await page.goto("/sw/staff/membership"))?.status()).toBe(404);
 });
 
-test("staff: fifteen sections in the agreed order, each a real page with a title; unknown address is a 404", async ({ page }) => {
+test("staff: fourteen sections in the agreed order, each a real page with a title; unknown address is a 404", async ({ page }) => {
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff");
   await expect(page).toHaveURL(/\/sw\/staff\/dashboard$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashibodi ya Usimamizi");
   await expect(page.locator("#member-sidebar")).not.toContainText("Mwanachama"); // staff are not labelled as members
   const names = await page.locator("#member-sidebar nav a").allTextContents(); // the drawer is closed on phone and tablet
-  expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Malipo na Risiti", "Wakulima na Vikundi", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Uchangiaji", "Wafanyakazi na Ruhusa", "Mawakala", "Ripoti", "Kumbukumbu za Ukaguzi", "Ufuatiliaji", "Mipangilio"]);
-  for (const slug of ["membership", "payments", "farmers", "requests", "documents", "listings", "providers", "funding", "staff", "agents", "reports", "audit", "monitoring", "settings"]) {
+  expect(names.map((x) => x.trim())).toEqual(["Muhtasari", "Uanachama", "Malipo na Risiti", "Wakulima na Vikundi", "Maombi ya Huduma", "Nyaraka", "Matangazo ya Soko", "Watoa Huduma", "Uchangiaji", "Wafanyakazi na Ruhusa", "Mawakala", "Ripoti", "Kumbukumbu za Ukaguzi", "Mipangilio"]);
+  for (const slug of ["membership", "payments", "farmers", "requests", "documents", "listings", "providers", "funding", "staff", "agents", "reports", "audit", "settings"]) {
     await page.goto(`/sw/staff/${slug}`);
     await expect(page.getByRole("heading", { level: 1 }), slug).toBeVisible();
     expect(await noOverflow(page), slug).toBe(true);
   }
   expect((await page.goto("/sw/staff/nonsense"))?.status()).toBe(404);
+  expect((await page.goto("/sw/staff/monitoring"))?.status()).toBe(404); // the Monitoring page was removed (not needed)
 });
 
 test("payments shows where members pay (or that nothing is set), the real steps, never amounts or receipts", async ({ page }) => {
@@ -70,6 +71,14 @@ test("reports run only when asked and offer a CSV; audit and staff lists are adm
   await expect(page.locator("main").getByRole("alert")).toContainText("not valid");
   await page.goto("/en/staff/audit");
   await expect(rowOf(page, "membership.approved")).toBeVisible();
+  // Audit also carries what Monitoring used to show: counts waiting for staff and the system status.
+  const now = page.locator('section[aria-labelledby="au-now"]');
+  await expect(now).toContainText("Registrations waiting");
+  await expect(now).toContainText("Admin actions (7 days)");
+  await expect(now.getByRole("link", { name: /Registrations waiting/ })).toHaveAttribute("href", /\/en\/staff\/membership$/);
+  await expect(page.getByRole("heading", { name: "System status" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Activity log" })).toBeVisible();
+  expect(await noOverflow(page)).toBe(true);
   await page.goto("/en/staff/settings");
   await expect(page.locator("main")).not.toContainText(/fake-service-role|sb_secret|127\.0\.0\.1/); // configuration status only
 });

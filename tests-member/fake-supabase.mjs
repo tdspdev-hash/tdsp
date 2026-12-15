@@ -523,6 +523,10 @@ http
         if (!u?.staff?.includes("funding")) return send(200, []); // row security: no permission, no rows
         return send(200, fundPayments.map((x) => ({ ...x, project_contributions: { project_id: x.project_id, donor_display_name: x.donor } })));
       }
+      if (publicFn === "admin_monitoring_summary") { // stand-in for 0025: admins only, synthetic counts
+        if (!(u?.roles ?? []).includes("admin")) return send(403, { code: "42501", message: "forbidden" });
+        return send(200, { checked_at: "2026-12-15T09:00:00Z", pending_registrations: 4, joining_receipts_waiting: 3, package_payments_waiting: 2, rejected_payments_7d: 1, members_total: 9, members_with_package: 6, members_in_grace: 1, members_basic_access: 2, admin_actions_7d: 17, recent_actions: [] });
+      }
       if (publicFn === "get_project_fund_uses") {
         if (fundMissing) return send(404, { code: "PGRST202", message: "Could not find the function public.get_project_fund_uses" });
         const open = new Set(FUND_PROJECTS.filter((x) => x.publication_status === "published" && x.status === "completed" && x.fund_use_published_at).map((x) => x.id));
