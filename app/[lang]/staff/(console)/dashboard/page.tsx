@@ -1,11 +1,12 @@
-import { Banknote, BarChart3, CheckCircle2, ClipboardList, IdCard, ShieldCheck, Sprout, UserCheck, UserX, Users, Wallet } from "lucide-react";
+import { Banknote, BarChart3, CheckCircle2, ClipboardList, HandCoins, Hourglass, IdCard, ShieldCheck, Sprout, Target, UserCheck, UserX, Users, Wallet } from "lucide-react";
 import { shortDate } from "@/components/member/membership/format";
 import { Welcome } from "@/components/member/dashboard/Welcome";
 import { ActionTiles, DashFrame, Panel, PanelPair, SummaryBar } from "@/components/staff/DashboardBlocks";
 import styles from "@/components/staff/Staff.module.css";
 import { AdminErrorState, AdminStatCard } from "@/components/staff/ui";
 import { getOwnProfile } from "@/lib/data/profile";
-import { getOverview, listApplications, listAudit } from "@/lib/data/staff";
+import { formatTzs } from "@/lib/funding/format";
+import { getOverview, listApplications, listAudit, listFundingProjects } from "@/lib/data/staff";
 import { staffMetadata, staffPage } from "@/lib/staff/page";
 import { staffPath } from "@/lib/staff/config";
 
@@ -23,7 +24,7 @@ export default async function StaffDashboard({ params }: Props) {
   const { lang, dict, s, p, header, access, isAdmin, roles, user } = await staffPage(params, "dashboard");
   const d = p.dash;
   const m = s.membership;
-  const [overview, apps, audit, profile] = await Promise.all([getOverview(), listApplications(null), isAdmin ? listAudit(8) : null, getOwnProfile(user.id)]);
+  const [overview, apps, audit, profile, funding] = await Promise.all([getOverview(), listApplications(null), isAdmin ? listAudit(8) : null, getOwnProfile(user.id), listFundingProjects()]);
   const name = profile?.full_name ?? user.email ?? "";
   const top = roles.includes("super_admin") ? "super_admin" : roles.includes("admin") ? "admin" : "staff";
   const roleName = p.staff.roleNames[top];
@@ -42,6 +43,28 @@ export default async function StaffDashboard({ params }: Props) {
       ]
     : [];
 
+  // Project funding totals (migration 0027). Only people with a funding permission get rows; for everyone else the block is simply absent.
+  const fund = funding.kind === "allowed" ? funding.rows : null;
+  const asking = fund?.filter((x) => x.target !== null) ?? [];
+  const sumOf = (f: (x: (typeof asking)[number]) => number) => asking.reduce((t, x) => t + f(x), 0);
+  const targetTotal = sumOf((x) => x.target ?? 0);
+  const collected = fund?.reduce((t, x) => t + x.verified, 0) ?? 0;
+  const waiting = fund?.reduce((t, x) => t + x.pending, 0) ?? 0;
+  const waitingCount = fund?.reduce((t, x) => t + x.pendingCount, 0) ?? 0;
+  const fundedCount = asking.filter((x) => (x.target ?? 0) > 0 && x.verified >= (x.target ?? 0)).length;
+  const fundBlock = fund && (
+    <Panel id="sd-funding" title={d.fundTitle} href={to("funding")} linkLabel={d.fundView}>
+      {asking.length === 0 && collected === 0 && waiting === 0 ? <p className={styles.muted}>{d.fundNone}</p> : (
+        <div className={`${styles.stats} ${styles.statsTight} ${styles.statsFour}`}>
+          <AdminStatCard Icon={HandCoins} label={d.fundCollected} value={formatTzs(collected)} note={d.fundCollectedNote.replace("{n}", targetTotal.toLocaleString("en-US"))} href={to("funding")} />
+          <AdminStatCard Icon={Hourglass} label={d.fundPending} value={formatTzs(waiting)} note={d.fundPendingNote.replace("{n}", String(waitingCount))} href={to("funding")} />
+          <AdminStatCard Icon={Target} label={d.fundRemaining} value={formatTzs(sumOf((x) => x.remaining ?? 0))} href={to("funding")} />
+          <AdminStatCard Icon={Sprout} label={d.fundProjects} value={asking.length} note={d.fundProjectsNote.replace("{funded}", String(fundedCount)).replace("{open}", String(asking.length - fundedCount))} href={to("funding")} />
+        </div>
+      )}
+    </Panel>
+  );
+
   return (
     <DashFrame title={header.title}>
       {welcome}
@@ -57,6 +80,7 @@ export default async function StaffDashboard({ params }: Props) {
           <AdminStatCard Icon={CheckCircle2} label={d.confirmedPayments} value="-" note={d.notSetUp} href={to("payments")} />
         </div>
       )}
+      {fundBlock}
       <ActionTiles five tiles={[
         { href: to("membership"), Icon: IdCard, title: d.review },
         { href: `${to("membership")}?tab=members`, Icon: Users, title: d.members },
