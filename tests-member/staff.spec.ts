@@ -217,7 +217,8 @@ test("service providers: add as a draft, then publish after confirming", async (
   const name = `Mtoa ${info.project.name}`;
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/providers");
-  const form = page.getByRole("form", { name: "Ongeza mtoa huduma" });
+  await page.locator("main").getByRole("button", { name: "Ongeza mtoa huduma" }).click(); // the add form opens in a modal
+  const form = page.getByRole("dialog").getByRole("form", { name: "Ongeza mtoa huduma" });
   await form.getByRole("button", { name: "Ongeza mtoa huduma" }).click();
   await expect(form.getByText("Andika jina na uchague aina ya huduma.")).toBeVisible();
   await form.getByLabel("Jina la mtoa huduma").fill(name);
@@ -228,11 +229,17 @@ test("service providers: add as a draft, then publish after confirming", async (
   await form.getByLabel(/^Simu/).fill("");
   await form.getByRole("button", { name: "Ongeza mtoa huduma" }).click();
   await expect(form.getByText("Mtoa huduma ameongezwa kama rasimu.")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Funga" }).first().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(rowOf(page, name)).toContainText("Rasimu");
-  await rowOf(page, name).getByRole("button", { name: "Fungua" }).click();
-  await page.getByLabel("Uchapishaji").filter({ visible: true }).selectOption("published");
-  await page.getByRole("button", { name: "Hifadhi hali" }).filter({ visible: true }).click();
+  await rowOf(page, name).getByRole("button", { name: "Fungua" }).click(); // edit and status open in a modal titled with the provider's name
+  const modal = page.getByRole("dialog").filter({ hasText: name });
+  await expect(modal).toBeVisible();
+  await modal.getByLabel("Uchapishaji").selectOption("published");
+  await modal.getByRole("button", { name: "Hifadhi hali" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Ndiyo, endelea" }).click();
+  await expect(modal.getByText(/imehifadhiwa|Hali/i).first()).toBeVisible();
+  await modal.getByRole("button", { name: "Funga" }).first().click();
   await expect(rowOf(page, name)).toContainText("Imechapishwa");
   expect(await noOverflow(page)).toBe(true);
 });

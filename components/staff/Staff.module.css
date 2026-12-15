@@ -123,3 +123,15 @@ a.stat:hover { border-color: var(--color-brand); }
 /* The funding block: amounts are long ("TSh 2,650,000"), so two across until the content area is really wide (the sidebar takes space), never three with an orphan. */
 @media (min-width: 1000px) { .statsFour { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1700px) { .statsFour { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Modal for forms (AdminModal): wide on desktop, nearly full screen on phones, body scrolls. */
+.modal { width: min(42rem, 94vw); max-height: 90dvh; border: 0; border-radius: 16px; padding: 0; box-shadow: 0 20px 60px rgb(11 61 34 / 30%); overflow: hidden; }
+.modal[open] { display: flex; flex-direction: column; }
+.modal::backdrop { background: rgb(8 30 18 / 55%); }
+.modalHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-line); background: var(--color-cream, #f6faf6); }
+.modalHead h2 { margin: 0; font-size: 1.15rem; color: var(--color-forest); overflow-wrap: anywhere; }
+.modalClose { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--color-line); border-radius: 50%; background: #fff; color: var(--color-forest); cursor: pointer; }
+.modalBody { padding: var(--space-4); overflow-y: auto; display: grid; gap: var(--space-4); }
+.modalBody h3 { margin: 0 0 var(--space-2); font-size: 1rem; color: var(--color-forest); }
+.toolbar { display: flex; justify-content: flex-end; margin-bottom: var(--space-3); }
+.modalBody .form { border: 0; padding: 0; box-shadow: none; background: transparent; }
