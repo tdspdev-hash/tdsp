@@ -193,3 +193,24 @@ export const listFundingPayments = cache(async (): Promise<StaffList<FundingPaym
   });
   return { kind: "allowed", rows };
 });
+
+/** "How the funds were used" (migration 0028): the lines and, per project, whether it is completed and whether the statement is public. Row security limits the lines to funding permission holders. */
+export type FundUseLine = { id: string; projectId: string; descSw: string; descEn: string; amount: number; order: number; createdBy: string };
+export type FundUseProject = { completed: boolean; publishedAt: string | null };
+export type FundUseData = { lines: FundUseLine[]; projects: Record<string, FundUseProject> };
+export const listFundUseData = cache(async (): Promise<StaffList<FundUseData>> => {
+  const db = await createClient();
+  const [lines, projects] = await Promise.all([
+    db.from("project_fund_uses").select("id, project_id, description_sw, description_en, amount_tzs, sort_order, created_by").order("sort_order").order("created_at"),
+    db.from("projects").select("id, status, fund_use_published_at"),
+  ]);
+  if (lines.error) return failed<FundUseData>(lines.error.code);
+  if (projects.error) return failed<FundUseData>(projects.error.code);
+  return {
+    kind: "allowed",
+    rows: [{
+      lines: (lines.data ?? []).map((x) => ({ id: x.id, projectId: x.project_id, descSw: x.description_sw, descEn: x.description_en, amount: x.amount_tzs, order: x.sort_order, createdBy: x.created_by })),
+      projects: Object.fromEntries((projects.data ?? []).map((p) => [p.id, { completed: p.status === "completed", publishedAt: p.fund_use_published_at }])),
+    }],
+  };
+});

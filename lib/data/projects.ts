@@ -25,7 +25,12 @@ export type Project = {
   isSample: boolean;
   /** Verified-money progress, only for a published project that has a target set by staff. Null otherwise (nothing is shown). */
   funding: ProjectFunding | null;
+  /** "How the funds were used": only for a completed project whose statement staff published (0028). Null otherwise. */
+  fundUse: ProjectFundUse | null;
 };
+
+/** The published statement: each line in the page language, whole TSh. */
+export type ProjectFundUse = { lines: { text: string; amount: number }[]; used: number };
 
 /** Public figures of one project (whole TSh). Calculated by the database from VERIFIED payments only; remaining is never negative. */
 export type ProjectFunding = {
@@ -61,7 +66,7 @@ function periodOf(r: Row): string | null {
   return a && b ? (a === b ? a : `${a}–${b}`) : (a ?? b);
 }
 
-function fromRow(r: Row, lang: Locale, funding: ProjectFunding | null = null): Project {
+function fromRow(r: Row, lang: Locale, funding: ProjectFunding | null = null, fundUse: ProjectFundUse | null = null): Project {
   const sw = lang === "sw";
   return {
     slug: r.slug,
@@ -76,6 +81,7 @@ function fromRow(r: Row, lang: Locale, funding: ProjectFunding | null = null): P
     image: r.cover_image_path,
     isSample: r.is_sample,
     funding,
+    fundUse,
   };
 }
 
@@ -99,6 +105,23 @@ async function getFundingByProject(supabase: NonNullable<ReturnType<typeof creat
   return out;
 }
 
+/** Published "how the funds were used" statements (migration 0028), by project. Fails soft like the funding figures: a database without 0028 shows none. */
+async function getFundUseByProject(supabase: NonNullable<ReturnType<typeof createPublicClient>>, lang: Locale): Promise<Map<string, ProjectFundUse>> {
+  const out = new Map<string, ProjectFundUse>();
+  const { data, error } = await supabase.rpc("get_project_fund_uses");
+  if (error) {
+    if (error.code !== "PGRST202" && error.code !== "42883") console.error("get_project_fund_uses failed:", error.message);
+    return out;
+  }
+  for (const u of data ?? []) {
+    const entry = out.get(u.project_id) ?? { lines: [], used: 0 };
+    entry.lines.push({ text: lang === "sw" ? u.description_sw : u.description_en, amount: u.amount_tzs });
+    entry.used += u.amount_tzs;
+    out.set(u.project_id, entry);
+  }
+  return out;
+}
+
 /** Labelled sample content that ships with the code (used only when the database is unavailable). */
 function samples(lang: Locale): Project[] {
   const d = getDictionary(lang).projectsPage;
@@ -118,6 +141,7 @@ function samples(lang: Locale): Project[] {
       image: p.image,
       isSample: true,
       funding: null,
+      fundUse: null,
     };
   });
 }
@@ -139,8 +163,8 @@ export async function getProjects(lang: Locale): Promise<{ projects: Project[]; 
     console.error("getProjects failed:", error.message);
     return { projects: [], source: "error" };
   }
-  const funding = await getFundingByProject(supabase);
-  return { projects: data.map((r) => fromRow(r, lang, funding.get(r.id) ?? null)), source: "database" };
+  const [funding, uses] = await Promise.all([getFundingByProject(supabase), getFundUseByProject(supabase, lang)]);
+  return { projects: data.map((r) => fromRow(r, lang, funding.get(r.id) ?? null, uses.get(r.id) ?? null)), source: "database" };
 }
 
 export async function getProject(lang: Locale, slug: string): Promise<{ project?: Project; source: ProjectSource }> {

@@ -1,10 +1,8 @@
-import Link from "next/link";
-import { HandCoins } from "lucide-react";
 import type { ProjectFunding } from "@/lib/data/projects";
 import { formatDay, formatTzs } from "@/lib/funding/format";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
-import { contactPath } from "@/lib/navigation";
+import { GiveFundsModal } from "./GiveFundsModal";
 import styles from "./FundingProgress.module.css";
 
 type Dict = Dictionary["projectsPage"]["funding"];
@@ -12,10 +10,10 @@ type Dict = Dictionary["projectsPage"]["funding"];
 /**
  * Funding progress of one TDSP project: needed, collected (verified money only), remaining, percentage and a bar.
  * "card" is the short form on the project list; "detail" adds the figures, the deadline and the Give Us Funds button.
- * The button opens the existing contact form for this project (nothing is paid on the website) and shows only while
+ * The button opens a window for name, email and mobile number (TDSP is emailed; nothing is paid or stored) and shows only while
  * funding is active and the target is not yet reached.
  */
-export function FundingProgress({ lang, slug, funding: f, d, variant }: { lang: Locale; slug: string; funding: ProjectFunding; d: Dict; variant: "card" | "detail" }) {
+export function FundingProgress({ lang, slug, title, completed = false, funding: f, d, variant }: { lang: Locale; slug: string; title: string; /** The project itself is finished: the figures stay, asking stops. */ completed?: boolean; funding: ProjectFunding; d: Dict; variant: "card" | "detail" }) {
   const money = (n: number) => formatTzs(n, d.currency);
   const percent = d.percentFunded.replace("{n}", String(f.percent));
   const bar = (
@@ -37,8 +35,8 @@ export function FundingProgress({ lang, slug, funding: f, d, variant }: { lang: 
   }
 
   const contributions = f.contributors === 1 ? d.contributionsOne : d.contributions.replace("{n}", String(f.contributors));
-  const canGive = f.state === "active" && f.status === "open";
-  const notice = f.status === "funded" ? d.funded : f.state === "paused" ? d.paused : f.state === "closed" ? d.closed : null;
+  const canGive = f.state === "active" && f.status === "open" && !completed;
+  const notice = completed ? d.completed : f.status === "funded" ? d.funded : f.state === "paused" ? d.paused : f.state === "closed" ? d.closed : null;
   return (
     <section className={styles.detail} aria-labelledby="pd-funding" data-testid="funding-detail">
       <h2 id="pd-funding" className={styles.h}>{d.title}</h2>
@@ -56,10 +54,7 @@ export function FundingProgress({ lang, slug, funding: f, d, variant }: { lang: 
       <p className={styles.small}>{d.verifiedNote}</p>
       {canGive && (
         <div className={styles.give}>
-          <Link href={`${contactPath(lang)}?project=${encodeURIComponent(slug)}`} className={styles.button}>
-            <HandCoins size={20} aria-hidden="true" />
-            {d.give}
-          </Link>
+          <GiveFundsModal lang={lang} slug={slug} title={title} d={d} />
           <p className={styles.small}>{d.giveHint}</p>
         </div>
       )}

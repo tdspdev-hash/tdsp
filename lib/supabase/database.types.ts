@@ -211,6 +211,9 @@ export type Database = {
           funding_deadline: string | null;
           funding_state: "active" | "paused" | "closed";
           funding_target_tzs: number | null;
+          /** 0028: NULL = the "how the funds were used" statement is not public. Set only through staff_publish_project_fund_use(). */
+          fund_use_published_at: string | null;
+          fund_use_published_by: string | null;
           id: string;
           is_sample: boolean;
           location: string | null;
@@ -298,6 +301,13 @@ export type Database = {
         Insert: never;
         Update: never;
         Relationships: [{ foreignKeyName: "project_contribution_payment_history_payment_id_fkey"; columns: ["payment_id"]; isOneToOne: false; referencedRelation: "project_contribution_payments"; referencedColumns: ["id"] }];
+      };
+      // Fund use (migration 0028): readable only by staff holding a funding permission; every write goes through a function.
+      project_fund_uses: {
+        Row: { id: string; project_id: string; description_sw: string; description_en: string; amount_tzs: number; sort_order: number; created_by: string; created_at: string; updated_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [{ foreignKeyName: "project_fund_uses_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] }];
       };
       // Reference lists (migration 0011): public, read-only for clients, empty until TDSP supplies the approved data.
       ref_regions: {
@@ -460,6 +470,11 @@ export type Database = {
       staff_upsert_document: { Args: { p_id: string | null; p_title_sw: string; p_title_en: string; p_desc_sw: string; p_desc_en: string; p_category: string | null; p_code?: string }; Returns: string };
       staff_add_document_version: { Args: { p_document: string; p_version_id: string; p_version_label: string; p_file_format: string; p_size: number }; Returns: string };
       staff_set_document_status: { Args: { p_id: string; p_status: string }; Returns: undefined };
+      // Fund use (0028).
+      staff_upsert_project_fund_use: { Args: { p_id: string | null; p_project: string; p_desc_sw: string; p_desc_en: string; p_amount: number; p_sort: number }; Returns: string };
+      staff_delete_project_fund_use: { Args: { p_id: string }; Returns: undefined };
+      staff_publish_project_fund_use: { Args: { p_project: string; p_publish: boolean }; Returns: undefined };
+      get_project_fund_uses: { Args: { p_project?: string }; Returns: { project_id: string; description_sw: string; description_en: string; amount_tzs: number; sort_order: number }[] };
       // Project funding (0027).
       staff_set_project_funding: { Args: { p_project: string; p_target: number | null; p_deadline: string | null; p_state: string }; Returns: undefined };
       staff_record_project_contribution: { Args: { p_project: string; p_donor_name: string; p_show_publicly: boolean; p_amount: number; p_channel: string; p_reference: string | null; p_received_on: string }; Returns: string };

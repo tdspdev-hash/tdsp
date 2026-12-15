@@ -81,17 +81,17 @@ export function codeEmail(lang: Locale, purpose: CodePurpose, code: string): { s
 }
 
 const CONTACT_COPY = {
-  sw: { project: "Mradi", subject: "Ujumbe mpya kutoka tovuti ya TDSP", preheader: "Ujumbe mpya umetumwa kupitia fomu ya Mawasiliano.", hello: "Habari,", title: "Ujumbe Mpya wa Mawasiliano", lead: "Umepokea ujumbe kupitia fomu ya Mawasiliano ya tovuti ya TDSP. Ukijibu barua pepe hii, jibu litamfikia mtumaji moja kwa moja.", name: "Jina", email: "Barua pepe", subjectLabel: "Mada", message: "Ujumbe", caution: "Maelezo haya yaliandikwa na mgeni wa tovuti. Yachukulie kwa tahadhari na usibofye viungo usivyovitarajia.", auto: "Huu ni ujumbe wa kiotomatiki kutoka kwenye tovuti ya TDSP." },
-  en: { project: "Project", subject: "New message from the TDSP website", preheader: "A new message was sent through the Contact form.", hello: "Hello,", title: "New Contact Message", lead: "You received a message through the Contact form on the TDSP website. If you reply to this email, your reply goes straight to the sender.", name: "Name", email: "Email", subjectLabel: "Subject", message: "Message", caution: "These details were written by a website visitor. Treat them with care and do not click links you do not expect.", auto: "This is an automated message from the TDSP website." },
+  sw: { phone: "Namba ya simu", project: "Mradi", subject: "Ujumbe mpya kutoka tovuti ya TDSP", preheader: "Ujumbe mpya umetumwa kupitia fomu ya Mawasiliano.", hello: "Habari,", title: "Ujumbe Mpya wa Mawasiliano", lead: "Umepokea ujumbe kupitia fomu ya Mawasiliano ya tovuti ya TDSP. Ukijibu barua pepe hii, jibu litamfikia mtumaji moja kwa moja.", name: "Jina", email: "Barua pepe", subjectLabel: "Mada", message: "Ujumbe", caution: "Maelezo haya yaliandikwa na mgeni wa tovuti. Yachukulie kwa tahadhari na usibofye viungo usivyovitarajia.", auto: "Huu ni ujumbe wa kiotomatiki kutoka kwenye tovuti ya TDSP." },
+  en: { phone: "Mobile number", project: "Project", subject: "New message from the TDSP website", preheader: "A new message was sent through the Contact form.", hello: "Hello,", title: "New Contact Message", lead: "You received a message through the Contact form on the TDSP website. If you reply to this email, your reply goes straight to the sender.", name: "Name", email: "Email", subjectLabel: "Subject", message: "Message", caution: "These details were written by a website visitor. Treat them with care and do not click links you do not expect.", auto: "This is an automated message from the TDSP website." },
 } as const;
 
 /** The Contact-form message, as TDSP staff receive it. Everything the visitor typed is shown as plain, escaped text. */
-export function contactMessageEmail(lang: Locale, m: { name: string; email: string; subject: string; message: string; /** Title and reference of a project, looked up on the server (never taken from the visitor). */ project?: string }): { subject: string; text: string; html: string } {
+export function contactMessageEmail(lang: Locale, m: { name: string; email: string; subject: string; message: string; /** Mobile number (+255...) given in the Give Us Funds window. */ phone?: string; /** Title and reference of a project, looked up on the server (never taken from the visitor). */ project?: string }): { subject: string; text: string; html: string } {
   const c = CONTACT_COPY[lang];
-  const text = `${c.title}\n\n${c.name}: ${m.name}\n${c.email}: ${m.email}\n${c.subjectLabel}: ${m.subject}${m.project ? `\n${c.project}: ${m.project}` : ""}\n\n${m.message}\n\n${c.caution}\n\nTDSP`;
+  const text = `${c.title}\n\n${c.name}: ${m.name}\n${c.email}: ${m.email}${m.phone ? `\n${c.phone}: ${m.phone}` : ""}\n${c.subjectLabel}: ${m.subject}${m.project ? `\n${c.project}: ${m.project}` : ""}\n\n${m.message}\n\n${c.caution}\n\nTDSP`;
   const body = [
     emailTitle({ hello: c.hello, title: c.title, lead: c.lead }),
-    emailDetails([{ label: c.name, value: m.name }, { label: c.email, value: m.email, mailto: m.email }, { label: c.subjectLabel, value: m.subject }, ...(m.project ? [{ label: c.project, value: m.project }] : [])]),
+    emailDetails([{ label: c.name, value: m.name }, { label: c.email, value: m.email, mailto: m.email }, ...(m.phone ? [{ label: c.phone, value: m.phone }] : []), { label: c.subjectLabel, value: m.subject }, ...(m.project ? [{ label: c.project, value: m.project }] : [])]),
     emailMessageBox({ label: c.message, text: m.message }),
     emailNote(c.caution),
     emailNote(c.auto),
@@ -112,6 +112,19 @@ export function contactReceiptEmail(lang: Locale, m: { subject: string }): { sub
   const c = RECEIPT_COPY[lang];
   const text = `${c.hello}\n\n${c.lead}\n\n${c.subjectLabel}: ${m.subject}\n\n${c.ignore}\n\nTDSP`;
   const body = [emailTitle({ hello: c.hello, title: c.title, lead: c.lead }), emailDetails([{ label: c.subjectLabel, value: m.subject }]), emailNote(c.ignore), emailNote(c.auto)].join("\n");
+  return { subject: c.subject, text, html: emailLayout({ lang, title: c.title, preheader: c.preheader, body }) };
+}
+
+const FUNDING_THANKS_COPY = {
+  sw: { subject: "Asante kwa kutuma taarifa zako - TDSP", preheader: "TDSP itawasiliana nawe hivi karibuni.", hello: "Habari,", title: "Asante Kwa Kutuma Taarifa Zako", lead: "Asante kwa kutuma taarifa zako za kuunga mkono mradi wa TDSP. TDSP watawasiliana nawe hivi karibuni na fomu ya kuunga mkono na maelezo ya malipo.", project: "Mradi", nothing: "Hakuna malipo yaliyofanywa, na hakuna malipo yanayohitajika hadi TDSP wawasiliane nawe.", ignore: "Kama hukutuma taarifa hizi, puuza barua pepe hii.", auto: "Huu ni ujumbe wa kiotomatiki, tafadhali usijibu moja kwa moja." },
+  en: { subject: "Thank you for submitting your details - TDSP", preheader: "TDSP will contact you soon.", hello: "Hello,", title: "Thank You for Submitting", lead: "Thank you for submitting your details to support a TDSP project. TDSP will contact you soon with the support form and the payment details.", project: "Project", nothing: "Nothing has been paid, and no payment is needed until TDSP contacts you.", ignore: "If you did not submit these details, please ignore this email.", auto: "This is an automated message, please do not reply directly." },
+} as const;
+
+/** Thank-you to a supporter of a project. Fixed wording plus the project's name taken from the database, never text the visitor typed. */
+export function fundingThanksEmail(lang: Locale, m: { project: string }): { subject: string; text: string; html: string } {
+  const c = FUNDING_THANKS_COPY[lang];
+  const text = `${c.hello}\n\n${c.lead}\n\n${c.project}: ${m.project}\n\n${c.nothing}\n\n${c.ignore}\n\nTDSP`;
+  const body = [emailTitle({ hello: c.hello, title: c.title, lead: c.lead }), emailDetails([{ label: c.project, value: m.project }]), emailNote(c.nothing), emailNote(c.ignore), emailNote(c.auto)].join("\n");
   return { subject: c.subject, text, html: emailLayout({ lang, title: c.title, preheader: c.preheader, body }) };
 }
 
