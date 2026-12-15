@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Lock, LogOut, UserPlus, X } from "lucide-react";
 import { STAFF_SECTIONS } from "@/lib/staff/config";
 import { signOutMember } from "@/lib/auth/client";
@@ -16,13 +16,13 @@ export const DRAWER_EVENT = "tdsp:member-drawer";
 const under = (p: string, href: string) => p === href || p.startsWith(`${href}/`);
 const ICONS = [...STAFF_SECTIONS, ...MEMBER_SECTIONS, { key: "register", Icon: UserPlus }];
 
-type Props = { lang: Locale; dict: Dictionary["portal"]; name: string; category: string | null; unread: number; locked?: readonly string[]; logoutLabel: string; avatarUrl?: string | null; children?: ReactNode; /** Replaces the member sections (the staff area passes its own list). */ items?: readonly { key: string; href: string; label: string }[]; /** The line under the name, when it is not a member's own category. */ roleText?: string; /** When given, desktop users can shrink the sidebar to icons (staff area). */ collapseLabel?: string; /** When given, the profile card at the top is a link here (where the person changes their photo). */ profileHref?: string };
+type Props = { lang: Locale; dict: Dictionary["portal"]; name: string; category: string | null; unread: number; locked?: readonly string[]; logoutLabel: string; avatarUrl?: string | null; children?: ReactNode; /** Replaces the member sections (the staff area passes its own list). */ items?: readonly { key: string; href: string; label: string; /** Collapsible group key and its heading (staff area). Items without a group are shown on their own. */ group?: string; groupLabel?: string }[]; /** Heading above Sign out (staff area). */ accountLabel?: string; /** The line under the name, when it is not a member's own category. */ roleText?: string; /** When given, desktop users can shrink the sidebar to icons (staff area). */ collapseLabel?: string; /** When given, the profile card at the top is a link here (where the person changes their photo). */ profileHref?: string };
 
 /**
  * THE member navigation: dark-green sidebar on desktop (>= 900px), the same markup as a drawer below that. One
  * component for every member page (rendered by app/[lang]/member/layout.tsx). Active items come from the route.
  */
-export function MemberSidebar({ lang, dict, name, category, unread, locked = [], logoutLabel, avatarUrl, children, items, collapseLabel, roleText, profileHref }: Props) {
+export function MemberSidebar({ lang, dict, name, category, unread, locked = [], logoutLabel, avatarUrl, children, items, collapseLabel, roleText, profileHref, accountLabel }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const jobsBase = memberPath(lang, "jobs");
@@ -31,9 +31,12 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
   const expanded = jobsOpen ?? inJobs;
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // Collapsible groups (staff area): which are closed is kept while you move between pages (the layout, and this state, stay mounted); the group of the page you open always opens.
+  const [closed, setClosed] = useState<string[]>([]);
+  const toggleGroup = (key: string) => setClosed((c) => (c.includes(key) ? c.filter((x) => x !== key) : [...c, key]));
   const [lastPath, setLastPath] = useState(pathname);
   const closeRef = useRef<HTMLButtonElement>(null);
-  if (lastPath !== pathname) { setLastPath(pathname); setDrawer(false); setJobsOpen(null); } // navigating closes the drawer
+  if (lastPath !== pathname) { setLastPath(pathname); setDrawer(false); setJobsOpen(null); setClosed((c) => c.filter((g) => !items?.some((x) => x.group === g && under(pathname, x.href)))); } // navigating closes the drawer
 
   useEffect(() => {
     const open = () => setDrawer(true);
@@ -57,7 +60,7 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
   return (
     <>
       <div className={styles.overlay} data-open={drawer} onClick={() => setDrawer(false)} aria-hidden="true" />
-      <aside id="member-sidebar" className={styles.sidebar} data-open={drawer} data-collapsed={collapsed} onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
+      <aside id="member-sidebar" className={styles.sidebar} data-open={drawer} data-collapsed={collapsed} data-grouped={items?.some((x) => x.group) ? "true" : undefined} onKeyDown={(e) => { if (e.key === "Escape") setDrawer(false); }}>
         <button ref={closeRef} type="button" className={styles.close} aria-label={s.close} onClick={() => setDrawer(false)}><X size={22} aria-hidden="true" /></button>
         {collapseLabel && (
           <button type="button" className={styles.collapse} aria-label={collapseLabel} aria-pressed={collapsed} onClick={() => setCollapsed((v) => !v)}>
@@ -81,11 +84,30 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
         <div className={styles.scroll}>
         <nav aria-label={dict.navLabel} className={styles.nav}>
           <ul>
-            {items ? items.map(({ key, href, label }) => {
-              const Icon = ICONS.find((x) => x.key === key)!.Icon; // icons are resolved here: components cannot cross from the server layout
-              const active = under(pathname, href);
-              return <li key={key}><Link href={href} title={label} className={active ? styles.active : undefined} aria-current={active && pathname === href ? "page" : undefined}><Icon size={22} aria-hidden="true" /><span>{label}</span></Link></li>;
-            }) : MEMBER_SECTIONS.filter((s) => s.key !== "profile").map(({ key, slug, Icon }) => { // My Profile lives in the header account menu
+            {items ? (() => {
+              const link = ({ key, href, label }: { key: string; href: string; label: string }) => {
+                const Icon = ICONS.find((x) => x.key === key)!.Icon; // icons are resolved here: components cannot cross from the server layout
+                const active = under(pathname, href);
+                return <li key={key}><Link href={href} title={label} className={active ? styles.active : undefined} aria-current={active && pathname === href ? "page" : undefined}><Icon size={22} aria-hidden="true" /><span>{label}</span></Link></li>;
+              };
+              const out: ReactNode[] = [];
+              for (let n = 0; n < items.length; n++) {
+                const it = items[n];
+                if (!it.group) { out.push(link(it)); continue; }
+                const run = [it];
+                while (items[n + 1]?.group === it.group) run.push(items[++n]);
+                const open = !closed.includes(it.group);
+                out.push(
+                  <li key={`g-${it.group}`} className={styles.group} data-open={open}>
+                    <button type="button" className={styles.groupBtn} aria-expanded={open} aria-controls={`sd-nav-${it.group}`} onClick={() => toggleGroup(it.group!)}>
+                      <span>{it.groupLabel}</span><ChevronDown size={16} aria-hidden="true" />
+                    </button>
+                    <div className={styles.groupBody} id={`sd-nav-${it.group}`}><ul>{run.map(link)}</ul></div>
+                  </li>,
+                );
+              }
+              return out;
+            })() : MEMBER_SECTIONS.filter((s) => s.key !== "profile").map(({ key, slug, Icon }) => { // My Profile lives in the header account menu
               const href = memberPath(lang, slug);
               if (key === "jobs") {
                 return (
@@ -120,6 +142,7 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
         {children}
         </div>
         <div className={styles.foot}>
+          {accountLabel && <p className={styles.accountLabel}>{accountLabel}</p>}
           <button type="button" className={styles.logout} onClick={async () => { await signOutMember(); router.refresh(); }}><LogOut size={22} aria-hidden="true" />{logoutLabel}</button>
         </div>
       </aside>

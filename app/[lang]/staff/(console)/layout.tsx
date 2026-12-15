@@ -11,10 +11,10 @@ import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
 import { requireStaff } from "@/lib/auth/staff";
 import { getOwnAvatar } from "@/lib/data/avatar";
 import { getOwnProfile } from "@/lib/data/profile";
-import { getWorkQueue } from "@/lib/data/staff";
+import { canManageDocuments, canViewReports, getWorkQueue, listFundingProjects } from "@/lib/data/staff";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { STAFF_SECTIONS, staffPath } from "@/lib/staff/config";
+import { STAFF_NAV_GROUPS, STAFF_SECTIONS, staffPath } from "@/lib/staff/config";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -28,7 +28,7 @@ type Props = { children: React.ReactNode; params: Promise<{ lang: string }> };
 export default async function StaffLayout({ children, params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const { user, isAdmin, roles } = await requireStaff(lang);
+  const { user, isAdmin, roles, access } = await requireStaff(lang);
   const dict = getDictionary(lang);
   const d = dict.portal;
   const s = dict.staff;
@@ -39,7 +39,14 @@ export default async function StaffLayout({ children, params }: Props) {
   const waiting = queue.applications + queue.requests + queue.listings + queue.providers;
   // The staff list and the audit log are admin-only in the database, so others are not shown the links.
   const roleText = roles.map((r) => s.panel.staff.roleNames[r as keyof typeof s.panel.staff.roleNames] ?? r).join(", ") || s.roleLabel;
-  const items = STAFF_SECTIONS.filter((x) => isAdmin || (x.key !== "staff" && x.key !== "agents" && x.key !== "audit")).map(({ key, slug }) => ({ key, href: staffPath(lang, slug), label: s.nav[key] }));
+  // Show a module only to someone who can use it. The database still refuses everything else; this only keeps the menu honest.
+  // staff_work_queue includes a queue only for a permission the person holds, so it tells us about service requests, market listings and providers.
+  const [funding, reports, documents] = await Promise.all([listFundingProjects(), canViewReports(), canManageDocuments()]);
+  // Staff, agents and the audit log are administrator-only functions in the database (they check the administrator role, not a permission name).
+  const allowed: Record<string, boolean> = { membership: access.applications || access.members, farmers: access.overview, requests: queue.has.requests, listings: queue.has.listings, providers: queue.has.providers, funding: funding.kind === "allowed", payments: access.applications || access.members || isAdmin, documents, reports, staff: isAdmin, agents: isAdmin, audit: isAdmin };
+  // A group appears only when at least one of its items is allowed (the filter leaves nothing for it otherwise).
+  const labels = s.panel.dash.navGroups;
+  const items = STAFF_NAV_GROUPS.flatMap((g) => STAFF_SECTIONS.filter((x) => x.group === g && (allowed[x.key] ?? true)).map(({ key, slug }) => ({ key, href: staffPath(lang, slug), label: s.nav[key], group: g === "dashboard" ? undefined : g, groupLabel: g === "dashboard" ? undefined : labels[g] })));
 
   return (
     <div className={styles.page}>
@@ -75,7 +82,7 @@ export default async function StaffLayout({ children, params }: Props) {
         </div>
       </header>
       <div className={styles.frame}>
-        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={roleText} profileHref={staffPath(lang, "settings")} unread={0} logoutLabel={d.sidebar.logout} items={items} collapseLabel={s.panel.collapse} avatarUrl={avatarUrl} />
+        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={roleText} profileHref={staffPath(lang, "settings")} unread={0} logoutLabel={d.sidebar.logout} items={items} accountLabel={labels.account} collapseLabel={s.panel.collapse} avatarUrl={avatarUrl} />
         <div className={styles.content}>
           <div className={`containerWide ${styles.shell}`}>
             <main id="main" className={styles.body}>{children}</main>

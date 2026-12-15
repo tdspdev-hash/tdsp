@@ -8,6 +8,7 @@ import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import type { Locale } from "@/lib/i18n/config";
 import { AdminConfirmDialog } from "./ConfirmDialog";
 import { AdminDataTable, type DataLabels } from "./DataTable";
+import { AdminModal } from "./Modal";
 import styles from "./Staff.module.css";
 
 type Dict = Dictionary["staff"]["panel"]["providers"];
@@ -90,6 +91,7 @@ function StatusForm({ row, d, c }: { row: StaffProvider; d: Dict; c: Common }) {
 }
 
 export function ProvidersAdmin({ lang, d, c, labels, rows, categories }: { lang: Locale; d: Dict; c: Common; labels: DataLabels; rows: StaffProvider[]; categories: ProviderCategory[] }) {
+  const [adding, setAdding] = useState(false);
   const columns = (["name", "category", "verification", "contact"] as const).map((key) => ({ key, label: d.cols[key] }));
   const categoryName = (key: string) => { const found = categories.find((x) => x.key === key); return found ? (lang === "sw" ? found.nameSw : found.nameEn) : key; };
   const data = rows.map((r) => ({
@@ -100,14 +102,18 @@ export function ProvidersAdmin({ lang, d, c, labels, rows, categories }: { lang:
   }));
   return (
     <>
+      <div className={styles.toolbar}>
+        {categories.length === 0 ? <p className={styles.empty} data-testid="no-categories">{d.noCategories}</p>
+          : <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} aria-haspopup="dialog" onClick={() => setAdding(true)}>{d.add}</button>}
+      </div>
       {rows.length === 0 ? <p className={styles.empty}>{d.empty}</p> : (
         <AdminDataTable columns={columns} rows={data} labels={labels} filters={PUBLICATIONS.map((v) => ({ value: v, label: d.publication[v] }))}
-          renderActions={(id) => { const row = rows.find((r) => r.id === id)!; return <><StatusForm row={row} d={d} c={c} /><DetailsForm row={row} d={d} categories={categories} lang={lang} /></>; }} />
+          modalTitle={(id) => rows.find((r) => r.id === id)?.name ?? ""}
+          renderActions={(id) => { const row = rows.find((r) => r.id === id)!; return <><section><h3>{d.verificationLabel} / {d.publicationLabel}</h3><StatusForm row={row} d={d} c={c} /></section><section><h3>{d.edit}</h3><DetailsForm row={row} d={d} categories={categories} lang={lang} /></section></>; }} />
       )}
-      <section className={styles.section}>
-        <h2>{d.add}</h2>
-        {categories.length === 0 ? <p className={styles.empty} data-testid="no-categories">{d.noCategories}</p> : <DetailsForm row={BLANK} d={d} categories={categories} lang={lang} />}
-      </section>
+      <AdminModal open={adding} title={d.add} closeLabel={labels.close} onClose={() => setAdding(false)}>
+        <DetailsForm row={BLANK} d={d} categories={categories} lang={lang} />
+      </AdminModal>
     </>
   );
 }

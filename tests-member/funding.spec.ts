@@ -193,7 +193,7 @@ test("staff: one person records a payment, it stays 'waiting', cannot be verifie
   await expect(p2.getByRole("button", { name: "Thibitisha", exact: true }).filter({ visible: true })).toBeEnabled();
   await p2.getByRole("button", { name: "Thibitisha", exact: true }).filter({ visible: true }).click();
   await p2.getByRole("button", { name: "Ndiyo, endelea" }).click();
-  await expect(p2.getByText("Imehifadhiwa.").filter({ visible: true })).toBeVisible();
+  await expect(p2.getByText("Imehifadhiwa.", { exact: true }).filter({ visible: true })).toBeVisible();
   await other.close();
 
   await page.goto(`/en/projects-and-proposals/zz-write-${k(info)}`);
@@ -219,7 +219,7 @@ test("staff: rejecting needs a reason; a staff page has no horizontal overflow",
   await expect(p2.getByText("Andika sababu kwanza.").filter({ visible: true })).toBeVisible();
   await p2.getByLabel("Sababu (inahitajika kukataa au kubatilisha)").filter({ visible: true }).fill("Haipo kwenye taarifa ya benki");
   await p2.getByRole("button", { name: "Kataa" }).filter({ visible: true }).click();
-  await expect(p2.getByText("Imehifadhiwa.").filter({ visible: true })).toBeVisible();
+  await expect(p2.getByText("Imehifadhiwa.", { exact: true }).filter({ visible: true })).toBeVisible();
   await other.close();
 });
 
@@ -344,7 +344,7 @@ test("staff: a project that is not completed cannot publish a statement", async 
 test("dashboard: staff with a funding permission see collected, waiting, still needed and project counts; others see no block", async ({ page, browser }, info) => {
   await signIn(page, "staff@example.com"); // has the funding permission in the fake
   await page.goto("/en/staff/dashboard");
-  const block = page.locator("#sd-funding, section").filter({ hasText: "Project funding" }).first();
+  const block = page.locator('section[aria-labelledby="sd-funding"]');
   await expect(block).toBeVisible();
   await expect(block).toContainText("Collected (verified)");
   await expect(block).toContainText("Waiting to be verified");

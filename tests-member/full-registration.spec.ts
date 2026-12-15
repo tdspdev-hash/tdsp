@@ -91,8 +91,9 @@ test("two stages: joining fee, approval, free dashboard, package (pay later, the
   // 4. Staff verify the joining fee and approve the registration.
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/membership");
-  await page.locator("li, tr").filter({ hasText: "APP-2026-TEST0001" }).filter({ visible: true }).first().getByRole("button", { name: "Pitia" }).click();
-  const panel = page.getByRole("group", { name: "Pitia", exact: true }).filter({ visible: true });
+  await page.locator("li, tr").filter({ hasText: "APP-2026-TEST0001" }).filter({ visible: true }).first().getByRole("link", { name: "Pitia" }).click(); // Review is its own page now: applicant, documents, receipts and the decision
+  await page.waitForURL(/\/staff\/membership\/app-|\/staff\/membership\/[0-9a-f-]+$/);
+  const panel = page.locator("main");
   await expect(panel.getByText("Ada ya kujiunga (mara moja)").first()).toBeVisible();
   await expect(panel.getByText(/Kuthibitisha ada ya kujiunga hakuthibitishi kifurushi chochote/)).toBeVisible();
   await panel.getByRole("button", { name: "Thibitisha malipo" }).click();
@@ -160,14 +161,15 @@ test("two stages: joining fee, approval, free dashboard, package (pay later, the
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/payments");
   const queue = page.getByTestId("payment-queue");
-  const row = queue.locator(":scope > div").filter({ hasText: "Eckysaroyd Nyato" });
-  await expect(row).toContainText("Kifurushi: Premium, Kwa mwaka");
-  await expect(row).toContainText("100,000");
+  const mine = queue.locator("li, tr").filter({ hasText: "Eckysaroyd Nyato" }).filter({ hasText: "Kifurushi: Premium" }).filter({ visible: true }).first(); // the joining fee verified earlier is listed too; other tests may have receipts waiting too
+  await expect(mine).toContainText("Kifurushi: Premium");
+  await expect(mine).toContainText("100,000");
   await shot("7-staff-queue");
-  const mine = queue.locator(":scope > div").filter({ hasText: "Eckysaroyd Nyato" }); // other tests may have receipts waiting too
-  await mine.getByRole("button", { name: "Pitia risiti" }).click();
-  await mine.getByRole("button", { name: "Thibitisha malipo" }).click();
-  await expect(mine.getByText("Imethibitishwa")).toBeVisible();
+  await mine.getByRole("button", { name: "Fungua" }).click(); // the payment opens in a modal: facts, receipt, decision
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText("Kifurushi: Premium, Kwa mwaka");
+  await modal.getByRole("button", { name: "Thibitisha malipo" }).click();
+  await expect(modal.getByRole("status")).toContainText("Imethibitishwa");
 
   // 9. Package active only now: the member dashboard opens, and the approval document is available.
   await signIn(page, EMAIL);

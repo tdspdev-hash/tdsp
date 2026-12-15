@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { createClient } from "@/lib/supabase/client";
+import { DocumentPreview } from "./DocumentPreview";
 import styles from "./Staff.module.css";
 
 type Dict = Dictionary["staff"]["membership"]["payment"];
@@ -13,7 +14,7 @@ export function PaymentReview({ applicationId, dict: d }: { applicationId: strin
   const [rows, setRows] = useState<Row[] | "forbidden" | "error" | "loading">("loading");
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const [link, setLink] = useState<{ id: string; url: string } | null>(null);
+  const [link, setLink] = useState<{ id: string; url: string; path: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
 
@@ -34,7 +35,7 @@ export function PaymentReview({ applicationId, dict: d }: { applicationId: strin
     const path = await supabase.rpc("staff_open_receipt", { p_payment: id });
     const signed = path.error ? null : await supabase.storage.from("payment-receipts").createSignedUrl(path.data as string, 60);
     if (!signed?.data) return setMessage(d.openFailed);
-    setLink({ id, url: signed.data.signedUrl });
+    setLink({ id, url: signed.data.signedUrl, path: path.data as string });
   }
 
   async function decide(id: string, decision: "verified" | "rejected") {
@@ -68,7 +69,7 @@ export function PaymentReview({ applicationId, dict: d }: { applicationId: strin
           {p.joining_tzs > 0 && <p>{d.joiningNote}</p>}
           {p.reject_reason && <p>{p.reject_reason}</p>}
           <button type="button" className={styles.btn} onClick={() => open(p.id)}>{d.open}</button>
-          {link?.id === p.id && <a href={link.url} target="_blank" rel="noopener noreferrer">{d.view}</a>}
+          {link?.id === p.id && <DocumentPreview url={link.url} path={link.path} title={d.title} openLabel={d.view} failedLabel={d.openFailed} />}
           {p.status === "submitted" && (
             <>
               <label>{d.reason}<textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
