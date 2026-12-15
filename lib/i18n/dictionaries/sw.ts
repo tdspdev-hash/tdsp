@@ -669,7 +669,7 @@ export const sw = {
     entrepreneurship: entrepreneurshipSw,
     navLabel: "Menyu ya mwanachama",
     jobsMenu: { parent: "Ajira na Fursa za Kazi", search: "Tafuta Ajira", saved: "Kazi Nilizohifadhi", applications: "Maombi Yangu" },
-    sidebar: { profileLabel: "Mwanachama", locked: "Imefungwa: bado haijaidhinishwa kwa kategoria yako", collapse: "Kunjua au funga menyu ya Ajira", open: "Fungua menyu", close: "Funga menyu", logout: "Toka (Logout)" },
+    sidebar: { profileLabel: "Mwanachama", locked: "Imefungwa: bado haijaidhinishwa kwa kategoria yako", collapse: "Kunjua au funga menyu ya Ajira", menu: "Punguza au panua menyu", open: "Fungua menyu", close: "Funga menyu", logout: "Toka (Logout)" },
     accountMenu: "Menyu ya akaunti",
     backToSite: "Rudi kwenye tovuti",
     tabs: { dashboard: "Dashibodi", profile: "Wasifu", membership: "Uanachama", settings: "Mipangilio" },
