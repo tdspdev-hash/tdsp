@@ -1,4 +1,4 @@
--- 0032_staff_list_documents (DRAFT, not applied). Purpose: the staff Documents page must list drafts and archived documents.
+-- 0032_staff_list_documents (applied to DEV and PROD on 15 Dec 2026). Purpose: the staff Documents page must list drafts and archived documents.
 -- Today the page reads get_published_documents(), so a document uploaded as a draft never appears and cannot be published
 -- later. documents and document_versions have no read policy. This adds ONE read-only function for people who already hold
 -- documents.manage (the permission every staff document function and the storage rules use). It returns the same fields as

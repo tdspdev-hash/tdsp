@@ -1,4 +1,4 @@
--- 0029_application_review_detail (DRAFT, not applied). Purpose: the staff "Review" page for one membership application.
+-- 0029_application_review_detail (applied to DEV and PROD on 15 Dec 2026). Purpose: the staff "Review" page for one membership application.
 -- The list function staff_list_applications() does not return the applicant's user id, and only the admin ROLE may read
 -- membership_applications directly. So a reviewer who holds admission.record cannot be shown the applicant's documents
 -- (photo, ID scan) that the existing, separately permissioned functions admin_get_applicant_private() and

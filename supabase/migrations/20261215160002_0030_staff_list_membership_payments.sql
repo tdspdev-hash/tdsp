@@ -1,4 +1,4 @@
--- 0030_staff_list_membership_payments (DRAFT, not applied). Purpose: the staff Payments page as a real ledger.
+-- 0030_staff_list_membership_payments (applied to DEV and PROD on 15 Dec 2026). Purpose: the staff Payments page as a real ledger.
 -- Today staff can only see receipts that are still WAITING (staff_pending_payments) or the receipts of one application.
 -- Nobody can see what was verified or rejected, or total the money received: membership_payments has no read policy and
 -- no function lists it. This adds ONE read-only function for people who already hold payments.verify (the permission the

@@ -1,4 +1,4 @@
--- 0031_staff_farmer_group_summary (DRAFT, not applied). Purpose: the staff "Farmers & Groups" page can show counts by
+-- 0031_staff_farmer_group_summary (applied to DEV and PROD on 15 Dec 2026). Purpose: the staff "Farmers & Groups" page can show counts by
 -- region and district instead of four totals. farmers and farmer_groups hold only region, district, status and is_sample (no
 -- names or contacts, by design) and have no read policy, so staff cannot read them. This adds ONE read-only function for people
 -- who already hold dashboard.view (the permission admin_overview() uses for the same counts). It returns counts only.
