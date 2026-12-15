@@ -89,7 +89,7 @@ export async function ProjectsContent({ lang }: { lang: Locale }) {
                       </Link>
                     </h3>
                     <p>{p.summary}</p>
-                    {p.funding && <FundingProgress lang={lang} slug={p.slug} funding={p.funding} d={d.funding} variant="card" />}
+                    {p.funding && <FundingProgress lang={lang} slug={p.slug} title={p.title} funding={p.funding} d={d.funding} variant="card" />}
                     <span className={styles.more} aria-hidden="true">{d.detail.view}<ArrowRight size={16} /></span>
                   </div>
                   <dl className={styles.meta}>
