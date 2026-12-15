@@ -90,12 +90,15 @@ export async function ProjectsContent({ lang }: { lang: Locale }) {
                     </h3>
                     <p>{p.summary}</p>
                     {p.funding && <FundingProgress lang={lang} slug={p.slug} title={p.title} funding={p.funding} d={d.funding} variant="card" />}
-                    <span className={styles.more} aria-hidden="true">{d.detail.view}<ArrowRight size={16} /></span>
                   </div>
+                  <div className={styles.foot}>
                   <dl className={styles.meta}>
                     {p.period && <div><dt className="srOnly">{d.list.period}</dt><Calendar size={16} aria-hidden="true" /><dd>{p.period}</dd></div>}
                     {p.location && <div><dt className="srOnly">{d.list.location}</dt><MapPin size={16} aria-hidden="true" /><dd>{p.location}</dd></div>}
                   </dl>
+                  {/* A button-shaped call to action in the corner. The whole card is already one link (the title's stretched link), so this is decoration for the same link. */}
+                  <span className={styles.more} aria-hidden="true">{d.detail.view}<ArrowRight size={16} /></span>
+                  </div>
                 </li>
               ))}
             </ul>
