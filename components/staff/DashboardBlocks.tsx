@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Star, type LucideIcon } from "lucide-react";
+import { ArrowRight, Leaf, Star, type LucideIcon } from "lucide-react";
 import styles from "@/components/member/dashboard/Dashboard.module.css";
 import own from "./Staff.module.css";
 
@@ -78,4 +78,22 @@ export function DashFrame({ title, children }: { title: string; children: React.
 /** Two panels side by side on wide screens. */
 export function PanelPair({ children }: { children: React.ReactNode }) {
   return <div className={styles.pair}>{children}</div>;
+}
+
+/**
+ * The title block of every other staff page: the dashboard's greeting banner (soft green, leaves) holding the page
+ * title (the page's h1), its description and, on the right, the page's own buttons.
+ */
+export function PageBanner({ title, text, actions }: { title: string; text: string; actions?: React.ReactNode }) {
+  return (
+    <section className={`${styles.welcome} ${own.banner}`}>
+      <div className={styles.welcomeText}>
+        <h1 className={styles.greeting}>{title}</h1>
+        <p className={styles.welcomeSub}>{text}</p>
+      </div>
+      {actions && <div className={own.bannerActions}>{actions}</div>}
+      <Leaf className={styles.leafA} size={120} strokeWidth={1} aria-hidden="true" />
+      <Leaf className={styles.leafB} size={96} strokeWidth={1} aria-hidden="true" />
+    </section>
+  );
 }

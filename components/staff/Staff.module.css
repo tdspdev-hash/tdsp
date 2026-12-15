@@ -97,3 +97,24 @@ a.stat:hover { border-color: var(--color-brand); }
   .statsTight .statText strong { font-size: 1.4rem; }
 }
 @media (min-width: 1100px) { .statsTight { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Page banner (the dashboard's greeting banner reused as every staff page's title block) */
+.banner { margin-bottom: var(--space-4); }
+.bannerActions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.bannerActions :where(a, button) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--color-brand); background: #fff; color: var(--color-brand); font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; }
+.bannerActions :where(.btnPrimary) { background: var(--color-brand); color: #fff; }
+@media (min-width: 900px) {
+  section.banner { grid-template-columns: minmax(0, 1fr) auto; }
+  section.banner .bannerActions { justify-self: end; }
+}
+/* Search and filter bars, tables and tabs sit in the same rounded cards as the dashboard panels */
+.filters { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: 16px; background: #fff; }
+.tabs { margin-bottom: var(--space-4); }
+.tableWrap { box-shadow: 0 2px 10px rgb(11 61 34 / 6%); border-radius: 16px; }
+.item { border-radius: 16px; box-shadow: 0 2px 10px rgb(11 61 34 / 6%); }
+/* The banner follows the breadcrumb closely. */
+.crumb { margin-bottom: 0; }
+.crumb > * { margin-bottom: var(--space-1); }
+/* Content sections are cards, like the dashboard panels. */
+.section { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgb(11 61 34 / 6%); }
+.section h2 { margin-top: 0; }
