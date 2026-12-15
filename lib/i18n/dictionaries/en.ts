@@ -374,6 +374,16 @@ export const en: Dictionary = {
       paused: "Funding for this project is paused for now.",
       closed: "Funding for this project is closed.",
       verifiedNote: "Only money TDSP has checked and confirmed as received is counted.",
+      use: {
+        title: "How the funds were used",
+        intro: "TDSP's record of how the money given to this project was used.",
+        item: "Used for",
+        amount: "Amount",
+        total: "Total used",
+        collected: "Collected",
+        unspent: "Not yet used",
+        note: "Figures are from TDSP's own records. Only money TDSP has checked and confirmed as received is counted.",
+      },
       currency: "TSh",
       modal: {
         title: "Give Us Funds",

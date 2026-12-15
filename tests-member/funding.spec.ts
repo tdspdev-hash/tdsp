@@ -235,3 +235,107 @@ test("staff: settings are saved only after the database accepts them", async ({ 
   await page.getByRole("button", { name: "Save funding settings" }).filter({ visible: true }).click();
   await expect(page.getByText("Funding settings saved.").filter({ visible: true })).toBeVisible();
 });
+
+// ---- How the funds were used (migration 0028) ----
+for (const lang of ["en", "sw"] as const) {
+  test(`${lang}: a completed project with a published statement shows the lines, the total, the collected money and what is not yet used`, async ({ page }) => {
+    await page.goto(`${L[lang].list}/zz-statement-project`);
+    const box = page.getByTestId("fund-use");
+    await expect(box).toContainText(lang === "en" ? "How the funds were used" : "Fedha zilivyotumika");
+    await expect(box).toContainText(lang === "en" ? "Better seeds" : "Mbegu bora");
+    await expect(box).toContainText("TSh 120,000");
+    await expect(box).toContainText("TSh 220,000"); // total used
+    await expect(box).toContainText("TSh 300,000"); // verified collected
+    await expect(box).toContainText("TSh 80,000"); // not yet used: shown, never hidden
+    await expect(page.getByTestId("funding-detail")).toContainText(lang === "en" ? "This project is completed" : "Mradi huu umekamilika");
+    await expect(page.getByTestId("fund-use")).not.toContainText("Mfadhili"); // no donor names
+    expect(await noOverflow(page)).toBe(true);
+  });
+}
+
+test("no statement unless staff published it: completed without one, and a project still ongoing, show nothing", async ({ page }) => {
+  await page.goto("/en/projects-and-proposals/zz-completed-project");
+  await expect(page.getByTestId("fund-use")).toHaveCount(0);
+  await page.goto("/en/projects-and-proposals/zz-funded-project");
+  await expect(page.getByTestId("fund-use")).toHaveCount(0);
+});
+
+test("staff: lines are capped by verified money, the author cannot publish, a second person publishes, then lines are locked until unpublished", async ({ page, browser }, info) => {
+  const n = k(info);
+  const name = `Mradi wa Majaribio wa Matumizi ${n}`;
+  const panel = (p: Page) => p.getByTestId("fund-use-panel").filter({ visible: true });
+  const find = async (p: Page) => { await p.getByRole("searchbox").first().fill(name); }; // the projects table has pages: search for this viewport's project
+  await signIn(page, "fundrec@example.com");
+  await page.goto("/sw/staff/funding");
+  await find(page);
+  await rowOf(page, name).getByRole("button", { name: "Fungua" }).click();
+  await expect(panel(page)).toContainText("TSh 500,000"); // verified collected
+
+  await panel(page).getByRole("button", { name: "Ongeza mstari" }).click();
+  await panel(page).getByRole("button", { name: "Hifadhi mstari" }).click();
+  await expect(page.getByText("Andika fedha zilitumika kwa nini, kwa lugha zote mbili.").filter({ visible: true })).toBeVisible();
+  await panel(page).getByLabel("Zilitumika kwa (Kiswahili)").fill(`Mbegu ${n}`);
+  await panel(page).getByLabel("Zilitumika kwa (Kiingereza)").fill(`Seeds ${n}`);
+  await panel(page).getByLabel("Kiasi (TSh)", { exact: true }).fill("600,000"); // more than the 500,000 verified
+  await panel(page).getByRole("button", { name: "Hifadhi mstari" }).click();
+  await expect(page.getByText("Mistari ingezidi fedha zilizothibitishwa zilizopatikana.").filter({ visible: true })).toBeVisible();
+  await panel(page).getByLabel("Kiasi (TSh)", { exact: true }).fill("200,000");
+  await panel(page).getByRole("button", { name: "Hifadhi mstari" }).click();
+  await expect(page.getByText("Mstari umehifadhiwa.").filter({ visible: true })).toBeVisible();
+
+  // The author cannot publish what they wrote.
+  await page.goto("/sw/staff/funding");
+  await find(page);
+  await rowOf(page, name).getByRole("button", { name: "Fungua" }).click();
+  await panel(page).getByRole("button", { name: "Chapisha taarifa" }).click();
+  await page.getByRole("button", { name: "Ndiyo, endelea" }).click();
+  await expect(page.getByText(/Wewe uliandika baadhi ya mistari hii/).filter({ visible: true })).toBeVisible();
+  await page.goto(`/en/projects-and-proposals/zz-use-${n}`);
+  await expect(page.getByTestId("fund-use")).toHaveCount(0); // still private
+
+  // A different person publishes it.
+  const other = await browser.newContext(info.project.use);
+  const p2 = await other.newPage();
+  await signIn(p2, "fundver@example.com");
+  await p2.goto("/sw/staff/funding");
+  await find(p2);
+  await rowOf(p2, name).getByRole("button", { name: "Fungua" }).click();
+  await panel(p2).getByRole("button", { name: "Chapisha taarifa" }).click();
+  await p2.getByRole("button", { name: "Ndiyo, endelea" }).click();
+  await expect(p2.getByText("Taarifa sasa ni ya umma.").filter({ visible: true })).toBeVisible();
+
+  await page.goto(`/en/projects-and-proposals/zz-use-${n}`);
+  await expect(page.getByTestId("fund-use")).toContainText(`Seeds ${n}`);
+  await expect(page.getByTestId("fund-use")).toContainText("TSh 200,000");
+
+  // Public: lines are locked.
+  await page.goto("/sw/staff/funding");
+  await find(page);
+  await rowOf(page, name).getByRole("button", { name: "Fungua" }).click();
+  await expect(panel(page)).toContainText("imefungwa");
+  await expect(panel(page).getByRole("button", { name: "Futa" })).toHaveCount(0);
+
+  // Unpublish by the verifier, then the author deletes the line again (leaves the shared fake as it was).
+  await p2.reload();
+  await find(p2);
+  await rowOf(p2, name).getByRole("button", { name: "Fungua" }).click();
+  await panel(p2).getByRole("button", { name: "Ondoa taarifa kwa umma" }).click();
+  await expect(p2.getByText(/si ya umma tena/).filter({ visible: true })).toBeVisible();
+  await other.close();
+  await page.goto("/en/projects-and-proposals/zz-use-" + n);
+  await expect(page.getByTestId("fund-use")).toHaveCount(0);
+  await page.goto("/sw/staff/funding");
+  await find(page);
+  await rowOf(page, name).getByRole("button", { name: "Fungua" }).click();
+  await panel(page).getByRole("button", { name: "Futa" }).click();
+  await expect(page.getByText("Mstari umefutwa.").filter({ visible: true })).toBeVisible();
+});
+
+test("staff: a project that is not completed cannot publish a statement", async ({ page }) => {
+  await signIn(page, "fundrec@example.com");
+  await page.goto("/sw/staff/funding");
+  await page.getByRole("searchbox").first().fill("Mradi wa Majaribio wa Ufadhili");
+  await rowOf(page, "Mradi wa Majaribio wa Ufadhili").getByRole("button", { name: "Fungua" }).click();
+  await expect(page.getByTestId("fund-use-not-completed").filter({ visible: true })).toBeVisible();
+  await expect(page.getByTestId("fund-use-panel").filter({ visible: true }).getByRole("button", { name: "Chapisha taarifa" })).toHaveCount(0);
+});

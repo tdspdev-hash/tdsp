@@ -383,6 +383,16 @@ export const sw = {
       paused: "Uchangiaji wa mradi huu umesimamishwa kwa sasa.",
       closed: "Uchangiaji wa mradi huu umefungwa.",
       verifiedNote: "Fedha zilizohakikiwa na TDSP kuwa zimepokelewa tu ndizo zinazohesabiwa.",
+      use: {
+        title: "Fedha zilivyotumika",
+        intro: "Taarifa ya TDSP ya jinsi fedha zilizotolewa kwa mradi huu zilivyotumika.",
+        item: "Zilitumika kwa",
+        amount: "Kiasi",
+        total: "Jumla iliyotumika",
+        collected: "Kilichopatikana",
+        unspent: "Bado hazijatumika",
+        note: "Takwimu zinatoka kwenye kumbukumbu za TDSP. Ni fedha zilizohakikiwa na TDSP kuwa zimepokelewa tu ndizo zinazohesabiwa.",
+      },
       currency: "TSh",
       modal: {
         title: "Changia Mradi",

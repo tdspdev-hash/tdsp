@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { FundingPayment, FundingProject } from "@/lib/data/staff";
+import type { FundUseData, FundingPayment, FundingProject } from "@/lib/data/staff";
 import { formatDay, formatTzs } from "@/lib/funding/format";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import type { Locale } from "@/lib/i18n/config";
 import { AdminConfirmDialog } from "./ConfirmDialog";
 import { AdminDataTable, type DataLabels } from "./DataTable";
+import { FundUsePanel } from "./FundUsePanel";
 import styles from "./Staff.module.css";
 
 type Dict = Dictionary["staff"]["panel"]["funding"];
@@ -127,7 +128,7 @@ function DecideForm({ row, d, c, me }: { row: FundingPayment; d: Dict; c: Common
   );
 }
 
-export function FundingAdmin({ lang, d, c, labels, projects, payments, me }: { lang: Locale; d: Dict; c: Common; labels: DataLabels; projects: FundingProject[]; payments: FundingPayment[]; me: string }) {
+export function FundingAdmin({ lang, d, c, labels, projects, payments, uses, me }: { lang: Locale; d: Dict; c: Common; labels: DataLabels; projects: FundingProject[]; payments: FundingPayment[]; uses: FundUseData; me: string }) {
   const title = (p: FundingProject) => (lang === "sw" ? p.titleSw : p.titleEn);
   const nameOf = (id: string) => { const p = projects.find((x) => x.id === id); return p ? title(p) : "-"; };
   const money = (n: number | null) => (n === null ? "-" : formatTzs(n));
@@ -153,7 +154,7 @@ export function FundingAdmin({ lang, d, c, labels, projects, payments, me }: { l
         {projects.length === 0 ? <p className={styles.empty}>{d.noProjects}</p> : (
           <AdminDataTable columns={projectColumns} rows={projectRows} labels={labels} pageSize={8}
             filters={[{ value: "none", label: d.state.none }, ...STATES.map((v) => ({ value: v, label: d.state[v] }))]}
-            renderActions={(id) => { const row = projects.find((p) => p.id === id)!; return <><SettingsForm row={row} d={d} /><RecordForm row={row} d={d} /></>; }} />
+            renderActions={(id) => { const row = projects.find((p) => p.id === id)!; return <><SettingsForm row={row} d={d} /><RecordForm row={row} d={d} /><FundUsePanel lang={lang} project={row} meta={uses.projects[row.id]} lines={uses.lines} d={d.use} c={c} /></>; }} />
         )}
       </section>
       <section className={styles.section} aria-labelledby="fund-payments">

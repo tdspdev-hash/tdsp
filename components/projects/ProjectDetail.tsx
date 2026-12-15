@@ -7,6 +7,7 @@ import type { Project } from "@/lib/data/projects";
 import { PageHero } from "../PageHero";
 import { ClosingBanner } from "../membership/ClosingBanner";
 import { FundingProgress } from "./FundingProgress";
+import { FundUseStatement } from "./FundUseStatement";
 import styles from "./ProjectDetail.module.css";
 
 /**
@@ -63,6 +64,7 @@ export function ProjectDetail({ lang, project }: { lang: Locale; project: Projec
           </dl>
 
           {project.funding && <FundingProgress lang={lang} slug={project.slug} title={project.title} completed={project.status === "completed"} funding={project.funding} d={d.funding} variant="detail" />}
+          {project.status === "completed" && project.fundUse && <FundUseStatement use={project.fundUse} funding={project.funding} d={d.funding} />}
 
           <section aria-labelledby="pd-about" className={styles.section}>
             <h2 id="pd-about" className={styles.h}>{d.detail.aboutTitle}</h2>

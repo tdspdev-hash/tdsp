@@ -70,7 +70,7 @@ const MATRIX = [
   { category: "premium", entitlement_key: "member.premium_services", access: "unlimited", usage_limit: null, limit_period: null },
 ];
 // Project funding (0027): synthetic projects. "zz" ids never exist outside tests. Target values are test figures only.
-const FUND_BASE = { category: null, cover_image_path: null, created_at: "2026-12-01T00:00:00Z", end_date: null, is_sample: false, location: null, objectives_en: null, objectives_sw: null, period_label: null, project_number: 1, publication_status: "published", published_at: "2026-12-01T00:00:00Z", start_date: null, status: "ongoing", target_group_en: null, target_group_sw: null, updated_at: "2026-12-01T00:00:00Z", funding_deadline: null, funding_state: "active", funding_target_tzs: null };
+const FUND_BASE = { category: null, cover_image_path: null, created_at: "2026-12-01T00:00:00Z", end_date: null, is_sample: false, location: null, objectives_en: null, objectives_sw: null, period_label: null, project_number: 1, publication_status: "published", published_at: "2026-12-01T00:00:00Z", start_date: null, status: "ongoing", target_group_en: null, target_group_sw: null, updated_at: "2026-12-01T00:00:00Z", funding_deadline: null, funding_state: "active", funding_target_tzs: null, fund_use_published_at: null, fund_use_published_by: null };
 const fundSeed = () => [
   { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f001", slug: "zz-funded-project", title_sw: "Mradi wa Majaribio wa Ufadhili", title_en: "Synthetic Funding Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 1000000, funding_deadline: "2027-03-30" },
   { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f002", slug: "zz-paused-project", title_sw: "Mradi wa Majaribio Uliosimamishwa", title_en: "Synthetic Paused Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 500000, funding_state: "paused" },
@@ -80,6 +80,10 @@ const fundSeed = () => [
   { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f012", slug: "zz-write-2", title_sw: "Mradi wa Majaribio wa Kuandika 2", title_en: "Synthetic Write Project 2", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 1000000 },
   { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f013", slug: "zz-write-3", title_sw: "Mradi wa Majaribio wa Kuandika 3", title_en: "Synthetic Write Project 3", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", funding_target_tzs: 1000000 },
   { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f005", slug: "zz-completed-project", title_sw: "Mradi wa Majaribio Uliokamilika", title_en: "Synthetic Completed Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", status: "completed", funding_target_tzs: 400000 },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f021", slug: "zz-use-1", title_sw: "Mradi wa Majaribio wa Matumizi 1", title_en: "Synthetic Use Project 1", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", status: "completed", funding_target_tzs: 1000000 },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f022", slug: "zz-use-2", title_sw: "Mradi wa Majaribio wa Matumizi 2", title_en: "Synthetic Use Project 2", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", status: "completed", funding_target_tzs: 1000000 },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f023", slug: "zz-use-3", title_sw: "Mradi wa Majaribio wa Matumizi 3", title_en: "Synthetic Use Project 3", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", status: "completed", funding_target_tzs: 1000000 },
+  { ...FUND_BASE, id: "00000000-0000-4000-8000-00000000f006", slug: "zz-statement-project", title_sw: "Mradi wa Majaribio wenye Taarifa", title_en: "Synthetic Statement Project", summary_sw: "Muhtasari wa majaribio.", summary_en: "Synthetic summary.", description_sw: "Maelezo ya majaribio.", description_en: "Synthetic description.", status: "completed", funding_target_tzs: 400000, fund_use_published_at: "2026-12-13T09:00:00Z", fund_use_published_by: "00000000-0000-4000-8000-0000000000a8" },
 ];
 let FUND_PROJECTS = fundSeed();
 const fundSeedPayments = () => [
@@ -87,8 +91,17 @@ const fundSeedPayments = () => [
   { id: "pay-b", project_id: "00000000-0000-4000-8000-00000000f001", donor: "Mfadhili Wa Majaribio B", amount_tzs: 100000, payment_channel: "mobile_money", payment_reference: null, received_on: "2026-12-11", verification_status: "pending_verification", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-11T10:00:00Z" },
   { id: "pay-c", project_id: "00000000-0000-4000-8000-00000000f004", donor: "Mfadhili Wa Majaribio C", amount_tzs: 300000, payment_channel: "bank", payment_reference: null, received_on: "2026-12-12", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-12T10:00:00Z" },
   { id: "pay-d", project_id: "00000000-0000-4000-8000-00000000f005", donor: "Mfadhili Wa Majaribio D", amount_tzs: 300000, payment_channel: "bank", payment_reference: null, received_on: "2026-12-12", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-12T11:00:00Z" },
+  { id: "pay-u1", project_id: "00000000-0000-4000-8000-00000000f021", donor: "Mfadhili Wa Majaribio U1", amount_tzs: 500000, payment_channel: "bank", payment_reference: null, received_on: "2026-12-12", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-12T12:01:00Z" },
+  { id: "pay-u2", project_id: "00000000-0000-4000-8000-00000000f022", donor: "Mfadhili Wa Majaribio U2", amount_tzs: 500000, payment_channel: "bank", payment_reference: null, received_on: "2026-12-12", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-12T12:02:00Z" },
+  { id: "pay-u3", project_id: "00000000-0000-4000-8000-00000000f023", donor: "Mfadhili Wa Majaribio U3", amount_tzs: 500000, payment_channel: "bank", payment_reference: null, received_on: "2026-12-12", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-12T12:03:00Z" },
+  { id: "pay-s", project_id: "00000000-0000-4000-8000-00000000f006", donor: "Mfadhili Wa Majaribio S", amount_tzs: 300000, payment_channel: "bank", payment_reference: null, received_on: "2026-12-12", verification_status: "verified", recorded_by: "00000000-0000-4000-8000-0000000000a9", verification_note: null, created_at: "2026-12-12T13:00:00Z" },
 ];
 let fundPayments = fundSeedPayments();
+const fundUseSeed = () => [
+  { id: "use-1", project_id: "00000000-0000-4000-8000-00000000f006", description_sw: "Mbegu bora", description_en: "Better seeds", amount_tzs: 120000, sort_order: 1, created_by: "00000000-0000-4000-8000-0000000000a9" },
+  { id: "use-2", project_id: "00000000-0000-4000-8000-00000000f006", description_sw: "Mafunzo kwa wakulima", description_en: "Farmer training", amount_tzs: 100000, sort_order: 2, created_by: "00000000-0000-4000-8000-0000000000a9" },
+];
+let fundUses = fundUseSeed();
 let fundMissing = false; // true: pretend the database has no 0027 yet (the public pages must stay quiet)
 function fundingRow(x) {
   if (!x.funding_target_tzs || x.publication_status !== "published") return null;
@@ -237,7 +250,7 @@ http
           Object.assign(USERS[e], { member: false, free: false, pkg: null, number: undefined, category: undefined, app: { status: "submitted", note: null } });
           for (const x of STAFF_APPS) if (x.email === e) x.status = "submitted";
         }
-        FUND_PROJECTS = fundSeed(); fundPayments = fundSeedPayments(); fundMissing = false;
+        FUND_PROJECTS = fundSeed(); fundPayments = fundSeedPayments(); fundUses = fundUseSeed(); fundMissing = false;
         for (const k of Object.keys(priv)) delete priv[k];
         seedPriv();
         seedNotifs();
@@ -509,6 +522,43 @@ http
       if (url.pathname === "/rest/v1/project_contribution_payments" && req.method === "GET") {
         if (!u?.staff?.includes("funding")) return send(200, []); // row security: no permission, no rows
         return send(200, fundPayments.map((x) => ({ ...x, project_contributions: { project_id: x.project_id, donor_display_name: x.donor } })));
+      }
+      if (publicFn === "get_project_fund_uses") {
+        if (fundMissing) return send(404, { code: "PGRST202", message: "Could not find the function public.get_project_fund_uses" });
+        const open = new Set(FUND_PROJECTS.filter((x) => x.publication_status === "published" && x.status === "completed" && x.fund_use_published_at).map((x) => x.id));
+        return send(200, fundUses.filter((x) => open.has(x.project_id)).map(({ created_by, ...x }) => x));
+      }
+      if (url.pathname === "/rest/v1/project_fund_uses" && req.method === "GET") return send(200, u?.staff?.includes("funding") ? fundUses : []);
+      if (["staff_upsert_project_fund_use", "staff_delete_project_fund_use", "staff_publish_project_fund_use"].includes(publicFn)) {
+        const a = JSON.parse(body || "{}");
+        if (!u?.staff?.includes("funding")) return send(403, { code: "42501", message: "forbidden" });
+        const collected = (pid) => fundPayments.filter((y) => y.project_id === pid && y.verification_status === "verified").reduce((t, y) => t + y.amount_tzs, 0);
+        const err = (code, message) => send(code === "55006" ? 400 : code === "42501" ? 403 : 400, { code, message });
+        if (publicFn === "staff_upsert_project_fund_use") {
+          const x = FUND_PROJECTS.find((y) => y.id === a.p_project);
+          if (!x || x.publication_status === "draft") return err("22023", "project_not_found");
+          if (x.fund_use_published_at) return err("55006", "published_locked");
+          if (!String(a.p_desc_sw ?? "").trim() || !String(a.p_desc_en ?? "").trim()) return err("22023", "description_required");
+          if (!(a.p_amount > 0)) return err("22023", "bad_amount");
+          const others = fundUses.filter((y) => y.project_id === x.id && y.id !== a.p_id).reduce((t, y) => t + y.amount_tzs, 0);
+          if (others + a.p_amount > collected(x.id)) return err("22023", "exceeds_collected");
+          if (a.p_id) { const l = fundUses.find((y) => y.id === a.p_id && y.project_id === x.id); if (!l) return err("P0002", "not_found"); Object.assign(l, { description_sw: a.p_desc_sw, description_en: a.p_desc_en, amount_tzs: a.p_amount, sort_order: a.p_sort }); return send(200, l.id); }
+          const id = `use-${fundUses.length + 10}-${Date.now()}`; fundUses.push({ id, project_id: x.id, description_sw: a.p_desc_sw, description_en: a.p_desc_en, amount_tzs: a.p_amount, sort_order: a.p_sort, created_by: u.id }); return send(200, id);
+        }
+        if (publicFn === "staff_delete_project_fund_use") {
+          const l = fundUses.find((y) => y.id === a.p_id); if (!l) return err("P0002", "not_found");
+          if (FUND_PROJECTS.find((y) => y.id === l.project_id)?.fund_use_published_at) return err("55006", "published_locked");
+          fundUses = fundUses.filter((y) => y.id !== a.p_id); return send(200, null);
+        }
+        const x = FUND_PROJECTS.find((y) => y.id === a.p_project); if (!x) return err("22023", "project_not_found");
+        if (a.p_publish) {
+          if (x.publication_status !== "published" || x.status !== "completed") return err("22023", "project_not_completed");
+          const mine = fundUses.filter((y) => y.project_id === x.id);
+          if (!mine.length) return err("22023", "no_lines");
+          if (mine.some((y) => y.created_by === u.id)) return err("42501", "own_record");
+          x.fund_use_published_at = new Date().toISOString(); x.fund_use_published_by = u.id;
+        } else { x.fund_use_published_at = null; x.fund_use_published_by = null; }
+        return send(200, null);
       }
       if (["staff_project_funding_overview", "staff_set_project_funding", "staff_record_project_contribution", "staff_decide_project_payment"].includes(publicFn)) {
         const a = JSON.parse(body || "{}");
