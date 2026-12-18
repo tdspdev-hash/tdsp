@@ -15,6 +15,7 @@ import { contactPath } from "@/lib/navigation";
 import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
 import { FreeDashboard } from "./FreeDashboard";
+import { MembershipSteps, type StepKey } from "./MembershipSteps";
 import { PaymentCard } from "./PaymentCard";
 import { ProfileForm } from "./ProfileForm";
 import { SignOutButton } from "./SignOutButton";
@@ -43,6 +44,20 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
   const wantsBilling = membership.kind === "free" || application?.kind === "found";
   const billing = wantsBilling ? await getOwnBilling() : null;
   const joiningFor = m.payment.forJoining;
+  const joiningPayment = billing?.kind === "found" ? billing.billing.payment : null;
+  // Where this person is on the route. Server facts only; a submitted receipt is "waiting", never "paid".
+  const step: StepKey | null =
+    membership.kind === "free" ? "package"
+    : membership.kind !== "none" ? null
+    : emailVerified === false ? "email"
+    : application?.kind !== "found" ? "application"
+    : application.status === "needs_correction" || application.status === "rejected" ? "application"
+    : joiningPayment && joiningPayment.status === "submitted" ? "review"
+    : joiningPayment && joiningPayment.status === "verified" ? "member"
+    : application.status === "approved" ? "member"
+    : "joining";
+  const detailsCard = showApplicant && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification)
+    ? <ApplicantDetails dict={{ details: dict.join.details, errors: dict.join.errors }} /> : null;
 
   return (
     <div className={`container ${styles.wrap}`}>
@@ -59,6 +74,8 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
       </header>
 
       {emailVerified === false && user.email && <VerifyEmailCard lang={lang} email={user.email} dict={dict} />}
+
+      {step && <MembershipSteps current={step} dict={m.steps} />}
 
       {membership.kind === "free" && billing?.kind === "found" ? (
         <FreeDashboard lang={lang} userId={user.id} membership={membership} billing={billing.billing} dict={{ member: m, categories: dict.portal.categories }} />
@@ -84,6 +101,8 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         <Link href={contactPath(lang)} className={styles.link}>{m.membership.contact}</Link>
       </section>
       )}
+
+      {application?.kind === "none" && detailsCard}
 
       {application && (
         <section className={styles.card} aria-labelledby="mb-application">
@@ -132,7 +151,7 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         </section>
       )}
 
-      {showApplicant && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification) && <ApplicantDetails dict={{ details: dict.join.details, errors: dict.join.errors }} />}
+      {application?.kind !== "none" && detailsCard}
 
       <section className={styles.card} aria-labelledby="mb-profile">
         <h2 id="mb-profile">
