@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch, type FieldErrors, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, UserPlus } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
+import { accountPath } from "@/lib/navigation";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { registerMember, resendSignupCode, verifySignupCode, type AuthResult } from "@/lib/auth/client";
 import { createRegisterSchema, type RegisterValues } from "@/lib/validation/auth";
 import { Alert } from "../forms/Alert";
+import { uploadApplicantPhoto, uploadIdDocument } from "@/lib/auth/applicantDetails";
+import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { OtpForm } from "./OtpForm";
 import { CategoryStep } from "../membership/join/CategoryStep";
 import { FeesStep } from "../membership/join/FeesStep";
@@ -59,6 +62,7 @@ export function JoinForm(props: Props) {
 }
 
 function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null }) {
+  const router = useRouter();
   const { join, form } = dict;
   const schema = useMemo(() => createRegisterSchema(join.errors), [join.errors]);
   const [step, setStep] = useState(draft ? Math.min(Math.max(draft.step, 1), LAST) : 1);
@@ -66,7 +70,6 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
   /** Set once the account exists and is waiting for the emailed code. */
   const [codeEmail, setCodeEmail] = useState<string | null>(null);
   const [codeSent, setCodeSent] = useState(true);
-  const [verifiedNow, setVerifiedNow] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
@@ -97,28 +100,64 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
     setStep((s) => Math.min(s + 1, LAST));
   };
 
+  const [files, setFiles] = useState<{ photo: "saving" | "saved" | "failed"; idDoc: "saving" | "saved" | "failed" }>({ photo: "saving", idDoc: "saving" });
+  /** Saves each chosen file once. A file already saved is never uploaded again, so a retry cannot leave a second copy. */
+  const saveFiles = async () => {
+    const photo = MEMBERSHIP_FEATURES.photograph ? getValues("photo") : null;
+    const doc = MEMBERSHIP_FEATURES.identification ? getValues("idDocument") : null;
+    setFiles((f) => ({ photo: f.photo === "saved" ? "saved" : "saving", idDoc: f.idDoc === "saved" ? "saved" : "saving" }));
+    if (files.photo !== "saved") {
+      const ok = !photo || (await uploadApplicantPhoto(photo)) === "ok";
+      setFiles((f) => ({ ...f, photo: ok ? "saved" : "failed" }));
+    }
+    if (files.idDoc !== "saved") {
+      const ok = !doc || (await uploadIdDocument(doc)) === "ok";
+      setFiles((f) => ({ ...f, idDoc: ok ? "saved" : "failed" }));
+    }
+  };
+
   const onSubmit = async (v: RegisterValues) => {
     setResult(null);
     const res = await registerMember(v, lang);
     if (res.status === "ok") clearDraft();
-    if (res.status === "ok" && res.needsCode) { setCodeSent(res.codeSent !== false); setCodeEmail(v.email); return; }
+    // Sign-up already signed the person in, so their photograph and identification document are saved on TDSP's private
+    // storage NOW, before the code is entered: a refresh or closed browser cannot lose them, and the code step only verifies.
+    if (res.status === "ok" && res.needsCode) { setCodeSent(res.codeSent !== false); setCodeEmail(v.email); void saveFiles(); return; }
     setResult(res);
   };
   // A failed submit must never leave the user on a screen with no visible error: go to the step that has one.
   const onInvalid = (errors: FieldErrors<RegisterValues>) => setStep(firstStepWithError(errors));
 
   if (codeEmail) {
+    const d = join.details;
+    const failed = files.photo === "failed" || files.idDoc === "failed";
+    const saving = files.photo === "saving" || files.idDoc === "saving";
     return (
+      <>
+      <div role="status" className={styles.done} data-testid="file-status">
+        {saving && <p>{d.savingFiles}</p>}
+        {files.photo === "saved" && getValues("photo") && <p>{d.uploaded}</p>}
+        {files.idDoc === "saved" && getValues("idDocument") && <p>{d.idDocUploaded}</p>}
+        {files.photo === "failed" && <Alert kind="error">{d.failed}</Alert>}
+        {files.idDoc === "failed" && <Alert kind="error">{d.idDocFailed}</Alert>}
+        {failed && !saving && <button type="button" className={lg.submit} onClick={() => void saveFiles()}>{d.retryUpload}</button>}
+      </div>
       <OtpForm
         dict={dict}
         email={codeEmail}
         purpose="signup"
         codeJustSent={codeSent}
-        onVerify={(code) => verifySignupCode(code, getValues("photo"), true, getValues("idDocument"))}
+        onVerify={(code) => verifySignupCode(code, files.photo === "saved" ? null : getValues("photo"), true, files.idDoc === "saved" ? null : getValues("idDocument"))}
         onResend={() => resendSignupCode(lang)}
-        onVerified={(r) => { setVerifiedNow(true); setCodeEmail(null); setResult(r); }}
+        onVerified={() => {
+          // The code step already signed the person in: go straight to their account (steps, receipt box). No second login.
+          clearDraft();
+          router.push(accountPath(lang));
+          router.refresh();
+        }}
         onChangeEmail={() => { setCodeEmail(null); setStep(1); }}
       />
+      </>
     );
   }
 
@@ -133,7 +172,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
             <dt>{join.done.status}</dt><dd>{join.done.statusSubmitted}</dd>
           </dl>
         ) : (
-          <p>{verifiedNow ? join.done.verified : join.done.confirmEmail}</p>
+          <p>{join.done.confirmEmail}</p>
         )}
         <p>{result.reference ? join.done.review : join.done.next}</p>
         {result.photo === "pending" && <p>{join.details.pending}</p>}

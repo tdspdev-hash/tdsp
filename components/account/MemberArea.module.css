@@ -44,3 +44,12 @@
 .step[data-state="now"] .stepMark { background: #f5b400; border-color: #f5b400; color: #0b3d1b; }
 .step[data-state="now"] .stepTag { background: #f5b400; color: #0b3d1b; }
 .step[data-state="later"] { opacity: 0.75; }
+
+/* Saved registration details: avatar and file status above the facts. */
+.savedHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.savedAvatar { display: inline-grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; overflow: hidden; background: #e7efe9; color: var(--color-forest); font-weight: 800; font-size: 1.4rem; flex: none; }
+.savedAvatar img { width: 100%; height: 100%; object-fit: cover; }
+.savedStatus { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.savedStatus li { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; color: var(--color-forest); }
+.factRow { display: contents; }
+.secondary { margin-block: var(--space-2); }

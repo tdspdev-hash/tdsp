@@ -1100,6 +1100,16 @@ export const sw = {
   accountPage: {
     member: {
       welcome: "Karibu",
+      saved: {
+        title: "Taarifa zako zilizohifadhiwa",
+        intro: "Hizi ni taarifa ulizotoa ulipojisajili. Huhitaji kuziandika wala kupakia nyaraka zako tena.",
+        photoSaved: "Picha imehifadhiwa",
+        photoMissing: "Picha haipo: iweke hapa chini",
+        idSaved: "Nakala ya kitambulisho imehifadhiwa",
+        idMissing: "Nakala ya kitambulisho haipo: iweke hapa chini",
+        edit: "Hariri taarifa zangu",
+        close: "Funga",
+      },
       steps: {
         title: "Hatua za uanachama wako",
         now: "Fanya hii sasa",
@@ -1454,6 +1464,8 @@ export const sw = {
       ageConfirmed: "Umethibitisha kuwa una umri wa miaka 18 au zaidi",
     },
     details: {
+      savingFiles: "Tunahifadhi picha na nakala ya kitambulisho chako...",
+      retryUpload: "Jaribu kuhifadhi tena",
       dobLabel: "Tarehe ya Kuzaliwa",
       dobHelp: "Tarehe yako ya kuzaliwa inakusanywa kwa ajili ya usimamizi wa uanachama wa TDSP na uhakiki. Itaonekana kwa watumishi walioidhinishwa wa TDSP pekee na haitaonyeshwa hadharani.",
       photoLabel: "Picha ya Mwanachama (passport size)",

@@ -4,6 +4,8 @@ import http from "node:http";
 
 const USERS = {
   "member@example.com": { id: "00000000-0000-4000-8000-000000000001", name: "Mwanachama Wa Majaribio", member: true, category: "hai" },
+  "photoflaky@example.com": { id: "00000000-0000-4000-8000-00000000000c", name: "Picha Mara Moja", photoFlaky: true },
+  "keptfiles@example.com": { id: "00000000-0000-4000-8000-00000000000d", name: "Faili Zimehifadhiwa", seedDobId: true, seedFiles: true },
   "photofail@example.com": { id: "00000000-0000-4000-8000-00000000000a", name: "Picha Inashindwa", photoFail: true },
   "tdspdev+kawaida@gmail.com": { number: "TDSP/0001/2026", approved: "2026-11-20T09:00:00Z", id: "00000000-0000-4000-8000-0000000000c1", name: "Test Kawaida", profile: { full_name: "Test Kawaida", phone: "+255700000001", region: "Dar es Salaam", district: "Temeke", ward: "Mbagala", village: "Kilungule", occupation: "Mkulima", participation_areas: ["agriculture"] }, member: true, category: "kawaida" },
   "tdspdev+hai@gmail.com": { number: "TDSP/0002/2026", approved: "2026-11-21T09:00:00Z", id: "00000000-0000-4000-8000-0000000000c2", name: "Test Hai", profile: { full_name: "Test Hai", phone: "+255700000002", region: "Dar es Salaam", district: "Temeke", ward: "Mbagala", village: "Kilungule", occupation: "Mjasiriamali", participation_areas: ["business"] }, member: true, category: "hai" },
@@ -250,6 +252,7 @@ http
       if (url.pathname === "/reset") {
         for (const k of Object.keys(created)) delete created[k];
         payList.length = 0;
+        USERS["photoflaky@example.com"].flakyUsed = false;
         for (const k of Object.keys(selection)) delete selection[k];
         seedSelection();
         for (const e of ["receipt1@example.com", "receipt2@example.com", "receipt3@example.com"]) {
@@ -496,6 +499,8 @@ http
         }
         if (req.method === "POST" && url.pathname.startsWith("/storage/v1/object/applicant-photos/")) {
           if (USERS[email].photoFail) return send(500, { message: "synthetic storage failure" });
+          // Like a session that is not ready yet: the first photo upload is refused, the next one works.
+          if (USERS[email].photoFlaky && !USERS[email].flakyUsed) { USERS[email].flakyUsed = true; return send(401, { message: "no session yet" }); }
           return send(200, { Key: url.pathname.replace("/storage/v1/object/", "") });
         }
         const AV = "/storage/v1/object/member-avatars/";
@@ -706,7 +711,7 @@ http
         if (u.rpcError) return send(400, { code: "22023", message: u.rpcError });
         if (u.app || created[u.id]) return send(400, { code: "23505", message: "application_exists" });
         // The real function (0002 revised) refuses until DOB, identification and photograph are on file.
-        const st = priv[u.id];
+        const st = (priv[u.id] ??= { dob: !!u.seedDobId, id: !!u.seedDobId, photo: !!u.seedFiles, idDoc: !!u.seedFiles });
         if (!(st && st.dob && st.id && st.photo)) return send(400, { code: "22023", message: "private_details_incomplete" });
         if (u.underAge) return send(400, { code: "22023", message: "under_minimum_age" }); // age is checked from the STORED date of birth
         created[u.id] = { status: "submitted", note: null };
@@ -854,7 +859,7 @@ http
             return send(204);
           }
         }
-        const st = (priv[u.id] ??= { dob: false, id: false, photo: false });
+        const st = (priv[u.id] ??= { dob: !!u.seedDobId, id: !!u.seedDobId, photo: !!u.seedFiles, idDoc: !!u.seedFiles });
         const args = body ? JSON.parse(body) : {};
         if (fn === "get_my_private_status") return send(200, [{ has_date_of_birth: st.dob, has_identification: st.id, has_photo: st.photo }]);
         if (fn === "set_my_date_of_birth") { st.dob = true; return send(204); }
