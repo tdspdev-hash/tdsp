@@ -1,4 +1,4 @@
-import { BarChart3, ClipboardList, FileText, HandCoins, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, Briefcase, ClipboardList, FileText, HandCoins, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -16,6 +16,7 @@ export const STAFF_SECTIONS = [
   { key: "farmers", slug: "farmers", Icon: Sprout, ready: true, permission: null, group: "people" },
   { key: "requests", slug: "requests", Icon: ClipboardList, ready: true, permission: "services.manage", group: "operations" },
   { key: "documents", slug: "documents", Icon: FileText, ready: true, permission: "documents.manage", group: "operations" },
+  { key: "jobs", slug: "jobs", Icon: Briefcase, ready: true, permission: "jobs.view, jobs.create", group: "operations" },
   { key: "listings", slug: "listings", Icon: Store, ready: true, permission: "marketplace.manage", group: "operations" },
   { key: "providers", slug: "providers", Icon: Handshake, ready: true, permission: "providers.manage", group: "operations" },
   { key: "funding", slug: "funding", Icon: HandCoins, ready: true, permission: "funding.manage, funding.verify", group: "finance" },
@@ -43,4 +44,5 @@ export const PERMISSION_KEYS = [
   "admission.record", "agents.manage", "applicant_private.view", "members.view", "members.manage", "membership.category.assign", "membership.status.manage",
   "services.manage", "documents.manage", "marketplace.manage", "providers.manage", "businesses.review", "reference.manage", "dashboard.view",
   "reports.export", "training.manage", "entitlements.configure", "entitlements.approve", "funding.manage", "funding.verify",
+  "jobs.view", "jobs.create", "jobs.edit", "jobs.publish", "jobs.close",
 ] as const;

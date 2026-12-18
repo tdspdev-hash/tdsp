@@ -11,7 +11,7 @@ import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
 import { requireStaff } from "@/lib/auth/staff";
 import { getOwnAvatar } from "@/lib/data/avatar";
 import { getOwnProfile } from "@/lib/data/profile";
-import { canManageDocuments, canViewReports, getMonitoringSummary, getWorkQueue, listFundingProjects } from "@/lib/data/staff";
+import { canManageDocuments, canViewReports, getMonitoringSummary, getWorkQueue, listFundingProjects, listJobVacancies } from "@/lib/data/staff";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { STAFF_NAV_GROUPS, STAFF_SECTIONS, staffPath } from "@/lib/staff/config";
@@ -45,9 +45,9 @@ export default async function StaffLayout({ children, params }: Props) {
   const roleText = roles.map((r) => s.panel.staff.roleNames[r as keyof typeof s.panel.staff.roleNames] ?? r).join(", ") || s.roleLabel;
   // Show a module only to someone who can use it. The database still refuses everything else; this only keeps the menu honest.
   // staff_work_queue includes a queue only for a permission the person holds, so it tells us about service requests, market listings and providers.
-  const [funding, reports, documents] = await Promise.all([listFundingProjects(), canViewReports(), canManageDocuments()]);
+  const [funding, reports, documents, jobs] = await Promise.all([listFundingProjects(), canViewReports(), canManageDocuments(), listJobVacancies()]);
   // Staff, agents and the audit log are administrator-only functions in the database (they check the administrator role, not a permission name).
-  const allowed: Record<string, boolean> = { membership: access.applications || access.members, farmers: access.overview, requests: queue.has.requests, listings: queue.has.listings, providers: queue.has.providers, funding: funding.kind === "allowed", payments: access.applications || access.members || isAdmin, documents, reports, staff: isAdmin, agents: isAdmin, audit: isAdmin };
+  const allowed: Record<string, boolean> = { membership: access.applications || access.members, farmers: access.overview, requests: queue.has.requests, listings: queue.has.listings, providers: queue.has.providers, funding: funding.kind === "allowed", payments: access.applications || access.members || isAdmin, documents, jobs: jobs.kind === "allowed", reports, staff: isAdmin, agents: isAdmin, audit: isAdmin };
   // A group appears only when at least one of its items is allowed (the filter leaves nothing for it otherwise).
   const labels = s.panel.dash.navGroups;
   const items = STAFF_NAV_GROUPS.flatMap((g) => STAFF_SECTIONS.filter((x) => x.group === g && (allowed[x.key] ?? true)).map(({ key, slug }) => ({ key, href: staffPath(lang, slug), label: s.nav[key], group: g === "dashboard" ? undefined : g, groupLabel: g === "dashboard" ? undefined : labels[g] })));

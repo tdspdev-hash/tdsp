@@ -24,13 +24,13 @@ export default async function SavedJobsPage({ params }: Props) {
   if (membership.kind !== "active" || !allowed) return null;
   const dict = getDictionary(lang);
   const p = dict.jobsPage;
-  const state = getJobs(lang);
+  const state = await getJobs(lang);
   return (
     <>
       <div className={pm.crumb}>
         <Breadcrumb label={p.crumbLabel} items={[{ label: dict.portal.nav.dashboard, href: memberPath(lang, "dashboard") }, { label: dict.portal.jobsMenu.parent, href: memberPath(lang, "jobs") }, { label: p.savedPage.title }]} />
       </div>
-      <SavedJobsView lang={lang} dict={p} vacancies={state.kind === "demo" ? state.vacancies : []} base={memberPath(lang, "jobs")} browseHref={memberPath(lang, "jobs")} today={new Date().toISOString().slice(0, 10)} />
+      <SavedJobsView lang={lang} dict={p} vacancies={state.kind !== "unavailable" ? state.vacancies : []} base={memberPath(lang, "jobs")} browseHref={memberPath(lang, "jobs")} today={new Date().toISOString().slice(0, 10)} />
     </>
   );
 }

@@ -293,3 +293,26 @@ export const canManageDocuments = cache(async (): Promise<boolean> => {
   const { error } = await (await createClient()).rpc("staff_set_document_status", { p_id: "00000000-0000-0000-0000-000000000000", p_status: "probe" });
   return !!error && error.code !== "42501";
 });
+
+
+/** One vacancy as staff see it: both languages, every status. The database (migration 0033) refuses anyone without a jobs permission. */
+export type StaffVacancy = {
+  id: string; category: string; type: string; level: string; region: string; employer: string; openings: number; salary: string; skills: string;
+  titleSw: string; titleEn: string; summarySw: string; summaryEn: string; dutiesSw: string; dutiesEn: string; requirementsSw: string; requirementsEn: string;
+  employerInfoSw: string; employerInfoEn: string; instructionsSw: string; instructionsEn: string; applyUrl: string;
+  closesOn: string; status: "draft" | "published" | "closed" | "archived"; publishedAt: string; createdAt: string; createdBy: string;
+};
+export const listJobVacancies = cache(async (): Promise<StaffList<StaffVacancy>> => {
+  const { data, error } = await (await createClient()).rpc("staff_list_job_vacancies" as never);
+  if (error) return failed(error.code);
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return { kind: "allowed", rows: (Array.isArray(data) ? (data as Row[]) : []).map((r) => ({
+    id: text(r.id), category: text(r.category), type: text(r.job_type), level: text(r.level), region: text(r.region), employer: text(r.employer_name),
+    openings: typeof r.openings === "number" ? r.openings : 1, salary: text(r.salary), skills: text(r.skills),
+    titleSw: text(r.title_sw), titleEn: text(r.title_en), summarySw: text(r.summary_sw), summaryEn: text(r.summary_en),
+    dutiesSw: text(r.duties_sw), dutiesEn: text(r.duties_en), requirementsSw: text(r.requirements_sw), requirementsEn: text(r.requirements_en),
+    employerInfoSw: text(r.employer_info_sw), employerInfoEn: text(r.employer_info_en), instructionsSw: text(r.instructions_sw), instructionsEn: text(r.instructions_en),
+    applyUrl: text(r.apply_url), closesOn: text(r.closes_on).slice(0, 10), status: text(r.status) as StaffVacancy["status"],
+    publishedAt: text(r.published_at), createdAt: text(r.created_at), createdBy: text(r.created_by_name),
+  })) };
+});
