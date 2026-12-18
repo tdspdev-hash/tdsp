@@ -11,7 +11,7 @@ import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
 import { requireStaff } from "@/lib/auth/staff";
 import { getOwnAvatar } from "@/lib/data/avatar";
 import { getOwnProfile } from "@/lib/data/profile";
-import { canManageDocuments, canViewReports, getWorkQueue, listFundingProjects } from "@/lib/data/staff";
+import { canManageDocuments, canViewReports, getMonitoringSummary, getWorkQueue, listFundingProjects } from "@/lib/data/staff";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { STAFF_NAV_GROUPS, STAFF_SECTIONS, staffPath } from "@/lib/staff/config";
@@ -36,7 +36,11 @@ export default async function StaffLayout({ children, params }: Props) {
   const name = profile?.full_name ?? user.email ?? "";
   const avatarUrl = (await getOwnAvatar(user.id))?.url ?? null;
   const queue = await getWorkQueue();
-  const waiting = queue.applications + queue.requests + queue.listings + queue.providers;
+  // Payment receipts waiting to be checked also ring the bell (they come from the admin summary, not the work queue; the
+  // database refuses that summary to everyone but administrators, so for others this adds nothing).
+  const monitoring = isAdmin ? await getMonitoringSummary() : null;
+  const receipts = monitoring?.kind === "ok" ? monitoring.data.joiningReceiptsWaiting + monitoring.data.packagePaymentsWaiting : 0;
+  const waiting = queue.applications + queue.requests + queue.listings + queue.providers + receipts;
   // The staff list and the audit log are admin-only in the database, so others are not shown the links.
   const roleText = roles.map((r) => s.panel.staff.roleNames[r as keyof typeof s.panel.staff.roleNames] ?? r).join(", ") || s.roleLabel;
   // Show a module only to someone who can use it. The database still refuses everything else; this only keeps the menu honest.

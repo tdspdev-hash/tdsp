@@ -164,3 +164,25 @@ a.stat:hover { border-color: var(--color-brand); }
 .reviewGrid dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .reviewGrid dl { grid-template-columns: max-content 1fr; }
 @media (min-width: 1100px) { .reviewGrid .wide dl { grid-template-columns: max-content 1fr max-content 1fr; } }
+
+/* Payment detail inside the modal: summary strip, divided facts, callout, result banner. */
+.payCard { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: 14px; background: #fff; }
+.payCard h3 { margin: 0; }
+.paySummary { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-line); }
+.paySummary div { display: grid; gap: 2px; }
+.paySummary small { color: var(--color-muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.paySummary strong { font-size: 1.7rem; line-height: 1.1; color: var(--color-forest); }
+.paySummary span:not(.badge) { color: var(--color-muted); font-weight: 600; }
+.facts { margin: 0; display: grid; }
+.facts > div { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: var(--space-3); padding: 10px 0; border-bottom: 1px solid var(--color-line); }
+.facts > div:last-child { border-bottom: 0; }
+.facts dt { color: var(--color-muted); font-size: 0.92rem; }
+.facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.callout { margin: 0; padding: 12px 14px; border-radius: 10px; border-left: 4px solid var(--color-brand); background: var(--color-brand-soft); color: var(--color-forest); font-size: 0.92rem; }
+.banner { margin: 0; padding: 12px 16px; border-radius: 10px; font-weight: 750; background: #dff3e6; color: #14532d; border: 1px solid #b9e3c7; }
+.banner[data-tone="bad"] { background: #fde2e2; color: #7f1d1d; border-color: #f5bcbc; }
+.actionRow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.modalFoot { margin: 0; display: flex; justify-content: flex-end; }
+@media (max-width: 520px) { .facts > div { grid-template-columns: 1fr; gap: 2px; } }
+.modalBody .payCard.form { padding: var(--space-4); border: 1px solid var(--color-line); border-radius: 14px; background: #fff; margin-top: 0; }
+.modalBody .payCard.form textarea { width: 100%; }

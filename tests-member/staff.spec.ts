@@ -386,3 +386,11 @@ test("sidebar: links sit in collapsible groups; the group of the open page stays
   await expect(page).toHaveURL(/\/en\/staff\/documents$/);
   expect(await noOverflow(page)).toBe(true);
 });
+
+test("the bell counts payment receipts waiting for an administrator, not only applications and requests", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "one run is enough");
+  await signIn(page, "staff@example.com");
+  await page.goto("/sw/staff/dashboard");
+  // Stand-in: work queue 2 applications + 1 request, plus 3 joining and 2 package receipts waiting (admin summary) = 8.
+  await expect(page.locator('header a[aria-label*=": "]').first()).toHaveAttribute("aria-label", /: 8$/);
+});
