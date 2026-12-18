@@ -1,4 +1,19 @@
--- 0033_job_vacancies (VERSION 2) -- PROPOSED, NOT APPLIED. Written for review only. Nothing here has been executed on DEV or PROD.
+-- 0033_job_vacancies (VERSION 3) -- PROPOSED, NOT APPLIED. Written for review only. Nothing here has been executed on DEV or PROD.
+-- v3 changes (review of 18 Dec 2026): (1) editing a PUBLISHED vacancy now needs jobs.publish; staff with only jobs.edit cannot change live content;
+-- (2) a published vacancy can be withdrawn to draft (jobs.close) so it can be corrected and then re-published (jobs.publish);
+-- (3) closing-date rule applies only while a vacancy is draft or published; closed vacancies keep their historic date;
+-- (4) an employer is deactivated only when it has no OPEN published vacancy, and editing an employer with a live vacancy needs jobs.publish;
+-- (5) the staff list flags published-but-expired vacancies (is_expired); (6) permission matrix and dependency list added below.
+--
+-- PERMISSION MATRIX (all keys already exist in 0008b; administrators already hold them)
+--   action                                   needs
+--   see the module / list / history          any one of jobs.view, jobs.create, jobs.edit, jobs.publish, jobs.close
+--   create employer, create vacancy (draft)  jobs.create
+--   edit employer / draft / closed vacancy   jobs.edit
+--   edit a PUBLISHED vacancy or an employer that has an open published vacancy      jobs.publish
+--   deactivate / reactivate employer         jobs.edit
+--   draft -> published, closed -> published  jobs.publish
+--   published -> closed, published -> draft (withdraw), draft/closed -> archived     jobs.close
 -- Change request: TDSP-CR-2026-002 (Ajira vacancies managed by staff). Phase 2 roadmap, not part of the TSh 350,000 Phase 1 scope.
 -- Applicant tracking is EXCLUDED (it would store applicants' personal data; it needs its own change request). The Applications tab says so.
 --
@@ -91,7 +106,8 @@ $$;
 revoke all on function private.can_see_jobs() from public, anon, authenticated;
 
 -- ============================================================================
--- 3. Employer functions. Create = jobs.create, edit and (de)activate = jobs.edit. An employer with a published vacancy cannot be deactivated.
+-- 3. Employer functions. Create = jobs.create, edit and (de)activate = jobs.edit. An employer with an OPEN published vacancy cannot be deactivated,
+--    and editing it needs jobs.publish (its name and description are public). Employer contact data is returned to staff only.
 -- ============================================================================
 create function public.staff_list_job_employers()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
@@ -118,6 +134,9 @@ begin
       returning id into v_id;
     perform private.log_audit('job_employer.created', 'job_employer', v_id, jsonb_build_object('name', left(p_data->>'name', 160)));
   else
+    -- An employer's name and description are shown on its live vacancies, so changing them is a publishing act.
+    if exists (select 1 from public.job_vacancies where employer_id = p_id and status = 'published' and closes_on >= current_date) and not private.has_permission('jobs.publish') then
+      raise exception 'employer_live_edit_needs_publish' using errcode = '42501'; end if;
     update public.job_employers set name = btrim(p_data->>'name'), org_type = coalesce(nullif(p_data->>'org_type', ''), 'other'),
         description_sw = nullif(btrim(p_data->>'description_sw'), ''), description_en = nullif(btrim(p_data->>'description_en'), ''),
         region = nullif(btrim(p_data->>'region'), ''), location = nullif(btrim(p_data->>'location'), ''), contact_name = nullif(btrim(p_data->>'contact_name'), ''),
@@ -135,7 +154,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null or not private.has_permission('jobs.edit') then raise exception 'forbidden' using errcode = '42501'; end if;
   if p_status not in ('active', 'inactive') then raise exception 'bad_status' using errcode = '22023'; end if;
-  if p_status = 'inactive' and exists (select 1 from public.job_vacancies where employer_id = p_id and status = 'published') then
+  if p_status = 'inactive' and exists (select 1 from public.job_vacancies where employer_id = p_id and status = 'published' and closes_on >= current_date) then
     raise exception 'employer_has_published_vacancies' using errcode = '22023'; end if;
   update public.job_employers set status = p_status where id = p_id;
   if not found then raise exception 'employer_not_found' using errcode = '22023'; end if;
@@ -164,7 +183,7 @@ create function public.staff_list_job_vacancies()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if auth.uid() is null or not private.can_see_jobs() then raise exception 'forbidden' using errcode = '42501'; end if;
-  return coalesce((select jsonb_agg(to_jsonb(v) - 'created_by' || jsonb_build_object('employer_name', e.name, 'employer_status', e.status, 'created_by_name', p.full_name)
+  return coalesce((select jsonb_agg(to_jsonb(v) - 'created_by' || jsonb_build_object('employer_name', e.name, 'employer_status', e.status, 'created_by_name', p.full_name, 'is_expired', (v.status = 'published' and v.closes_on < current_date))
                    order by v.created_at desc, v.id)
     from (select * from public.job_vacancies order by created_at desc limit 500) v
     join public.job_employers e on e.id = v.employer_id
@@ -181,8 +200,9 @@ begin
   if p_id is null and not private.has_permission('jobs.create') then raise exception 'forbidden' using errcode = '42501'; end if;
   if p_id is not null and not private.has_permission('jobs.edit') then raise exception 'forbidden' using errcode = '42501'; end if;
   if v_employer is null or not exists (select 1 from public.job_employers where id = v_employer and status = 'active') then raise exception 'employer_invalid' using errcode = '22023'; end if;
-  if (p_data->>'closes_on')::date is null or (p_data->>'closes_on')::date < current_date then raise exception 'bad_closing_date' using errcode = '22023'; end if;
+  if nullif(p_data->>'closes_on', '') is null then raise exception 'bad_closing_date' using errcode = '22023'; end if;
   if p_id is null then
+    if (p_data->>'closes_on')::date < current_date then raise exception 'bad_closing_date' using errcode = '22023'; end if;
     insert into public.job_vacancies (employer_id, category, job_type, level, region, district, title_sw, title_en, summary_sw, summary_en, description_sw, description_en,
         duties_sw, duties_en, requirements_sw, requirements_en, skills, languages, openings, salary, instructions_sw, instructions_en, apply_url, closes_on, created_by)
       values (v_employer, p_data->>'category', p_data->>'job_type', p_data->>'level', btrim(p_data->>'region'), nullif(btrim(p_data->>'district'), ''),
@@ -197,6 +217,9 @@ begin
     select status into v_old from public.job_vacancies where id = p_id;
     if v_old is null then raise exception 'vacancy_not_found' using errcode = '22023'; end if;
     if v_old = 'archived' then raise exception 'vacancy_archived' using errcode = '22023'; end if;
+    -- Live content is changed only by someone allowed to publish. Others withdraw it to draft first (jobs.close), edit, and ask a publisher to re-publish.
+    if v_old = 'published' and not private.has_permission('jobs.publish') then raise exception 'published_edit_needs_publish' using errcode = '42501'; end if;
+    if v_old in ('draft', 'published') and (p_data->>'closes_on')::date < current_date then raise exception 'bad_closing_date' using errcode = '22023'; end if;
     update public.job_vacancies set employer_id = v_employer, category = p_data->>'category', job_type = p_data->>'job_type', level = p_data->>'level',
         region = btrim(p_data->>'region'), district = nullif(btrim(p_data->>'district'), ''), title_sw = btrim(p_data->>'title_sw'), title_en = btrim(p_data->>'title_en'),
         summary_sw = btrim(p_data->>'summary_sw'), summary_en = btrim(p_data->>'summary_en'),
@@ -208,20 +231,22 @@ begin
         apply_url = nullif(btrim(p_data->>'apply_url'), ''), closes_on = (p_data->>'closes_on')::date
       where id = p_id;
     v_id := p_id;
-    perform private.log_audit('job_vacancy.edited', 'job_vacancy', v_id, jsonb_build_object('title', left(p_data->>'title_en', 160), 'status', v_old));
+    perform private.log_audit(case when v_old = 'published' then 'job_vacancy.edited_while_published' else 'job_vacancy.edited' end, 'job_vacancy', v_id,
+      jsonb_build_object('title', left(p_data->>'title_en', 160), 'status', v_old));
   end if;
   return v_id;
 end $$;
 
--- Status moves and the permission each needs:
+-- Status moves (any other move is refused with bad_transition) and the permission each needs:
 --   draft -> published (jobs.publish)       closed -> published, reopen (jobs.publish; closing date must be today or later; employer must be active)
---   published -> closed (jobs.close)        draft or closed -> archived (jobs.close)       a published vacancy cannot be archived directly (close it first)
+--   published -> closed (jobs.close)        published -> draft, withdraw for correction (jobs.close)
+--   draft or closed -> archived (jobs.close)    a published vacancy cannot be archived directly (close or withdraw it first)    archived is final
 create function public.staff_set_job_vacancy_status(p_id uuid, p_status text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_old text; v_closes date; v_employer uuid;
 begin
   if auth.uid() is null then raise exception 'forbidden' using errcode = '42501'; end if;
-  if p_status not in ('published', 'closed', 'archived') then raise exception 'bad_status' using errcode = '22023'; end if;
+  if p_status not in ('draft', 'published', 'closed', 'archived') then raise exception 'bad_status' using errcode = '22023'; end if;
   select status, closes_on, employer_id into v_old, v_closes, v_employer from public.job_vacancies where id = p_id;
   if v_old is null then raise exception 'vacancy_not_found' using errcode = '22023'; end if;
   if p_status = 'published' then
@@ -234,6 +259,10 @@ begin
     if not private.has_permission('jobs.close') then raise exception 'forbidden' using errcode = '42501'; end if;
     if v_old <> 'published' then raise exception 'bad_transition' using errcode = '22023'; end if;
     update public.job_vacancies set status = 'closed' where id = p_id;
+  elsif p_status = 'draft' then
+    if not private.has_permission('jobs.close') then raise exception 'forbidden' using errcode = '42501'; end if;
+    if v_old <> 'published' then raise exception 'bad_transition' using errcode = '22023'; end if;
+    update public.job_vacancies set status = 'draft', published_at = null where id = p_id;
   else
     if not private.has_permission('jobs.close') then raise exception 'forbidden' using errcode = '42501'; end if;
     if v_old not in ('draft', 'closed') then raise exception 'bad_transition' using errcode = '22023'; end if;
@@ -262,6 +291,8 @@ grant execute on function public.staff_list_job_vacancies(), public.staff_save_j
 grant execute on function public.get_published_vacancies() to anon, authenticated;
 
 -- Backward compatibility: nothing existing changes. The app's public pages call get_published_vacancies(); until this is applied they show "unavailable".
+-- Dependencies (verified against supabase/migrations on 18 Dec 2026): 0001 private.log_audit(text,text,uuid,jsonb), private.touch_updated_at(), public.audit_log(id, actor_id, action, entity_type, entity_id, details, created_at), public.profiles(id, full_name);
+--   0003 private.has_permission(text), public.staff_permissions; 0008b public.permissions rows jobs.view/create/edit/publish/close. NOT used: 0009 (member entitlements), 0034, any membership or funding table.
 -- Rollback (loses all employers and vacancies, so only before anything real is entered):
 --   drop function public.staff_job_history(text, uuid), public.staff_set_job_employer_status(uuid, text), public.staff_save_job_employer(uuid, jsonb), public.staff_list_job_employers(),
 --     public.staff_set_job_vacancy_status(uuid, text), public.staff_save_job_vacancy(uuid, jsonb), public.staff_list_job_vacancies(), public.get_published_vacancies(), private.can_see_jobs();
