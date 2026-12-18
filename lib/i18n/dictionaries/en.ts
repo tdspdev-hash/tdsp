@@ -1090,6 +1090,16 @@ export const en: Dictionary = {
   accountPage: {
     member: {
       welcome: "Welcome",
+      saved: {
+        title: "Your saved details",
+        intro: "These are the details you gave when you registered. You do not need to enter them or upload your documents again.",
+        photoSaved: "Photograph saved",
+        photoMissing: "Photograph missing: add it below",
+        idSaved: "Identification document saved",
+        idMissing: "Identification document missing: add it below",
+        edit: "Edit my details",
+        close: "Close",
+      },
       steps: {
         title: "Your membership steps",
         now: "Do this now",
@@ -1444,6 +1454,8 @@ export const en: Dictionary = {
       ageConfirmed: "You confirmed that you are 18 or older",
     },
     details: {
+      savingFiles: "Saving your photograph and identification document...",
+      retryUpload: "Try saving again",
       dobLabel: "Date of Birth",
       dobHelp: "Your date of birth is collected for TDSP membership administration and verification. It will only be accessible to authorized TDSP personnel and will not be publicly displayed.",
       photoLabel: "Member Photograph (passport size)",

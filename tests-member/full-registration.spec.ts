@@ -68,12 +68,11 @@ test("two stages: joining fee, approval, free dashboard, package (pay later, the
   const code = mails.filter((m) => m.to === EMAIL).at(-1)!.text.match(/\b\d{6}\b/)![0];
   await page.getByLabel(/^Msimbo wa tarakimu 6/).fill(code);
   await page.locator("form").getByRole("button", { name: "Thibitisha", exact: true }).click();
+  // The code step signs the person in: they land on their account with no second login, the application already sent.
+  await expect(page).toHaveURL(/\/sw\/akaunti$/);
   await expect(page.getByText(/APP-2026-TEST0001/)).toBeVisible();
-  await expect(page.getByText("Nakala ya kitambulisho imepakiwa.")).toBeVisible();
 
   // 3. Stage 1: the joining fee. Shown, never typed; a receipt is not a payment until staff verify it.
-  await signIn(page, EMAIL);
-  await expect(page).toHaveURL(/\/sw\/akaunti$/);
   const joining = page.locator("section[aria-labelledby=mb-payment]");
   await expect(joining.getByRole("heading", { name: "Ada ya Kujiunga" })).toBeVisible();
   await expect(joining.getByText(/TSh 10,000, inalipwa mara moja tu/)).toBeVisible();

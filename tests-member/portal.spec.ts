@@ -281,9 +281,9 @@ test("join: the account is created with the applicant's answers, nobody is told 
   expect(log.filter((l) => l.table === "auth/signup" && l.body?.email === "neema.join@example.com")).toHaveLength(1);
   expect(signup?.body?.hasPassword).toBe(true);
   expect(signup?.body?.data).toMatchObject({ full_name: "Neema Mushi", applicant_type: "other", applicant_type_other: "Mfugaji wa nyuki", adult: true, phone: "+255689671666", gender: "female", requested_category: "hai", date_of_birth: "1990-03-14", id_type: "nida", id_number: "19900314000010000123" });
-  // Signed up, but the email is not verified: the photograph is NOT uploaded and nothing is submitted until the code is accepted.
+  // Signed up, email not verified yet: the photograph is ALREADY saved (a refresh cannot lose it), but nothing is submitted until the code is accepted.
   const own = log.filter((l) => !(l as { as?: string | null }).as || (l as { as?: string | null }).as === "neema.join@example.com");
-  expect(own.filter((l) => l.table.startsWith("/storage/"))).toEqual([]);
+  expect(own.filter((l) => l.table.startsWith("/storage/v1/object/applicant-photos/")).length).toBe(1);
   expect(own.filter((l) => l.table.includes("submit_membership_application"))).toEqual([]);
   // TDSP's own server emailed one code to the applicant (the test sink stands in for SMTP).
   const mails = (await (await request.get("http://127.0.0.1:54999/mails")).json()) as { to: string; subject: string; text: string }[];
@@ -304,16 +304,17 @@ test("join: the account is created with the applicant's answers, nobody is told 
   await page.getByLabel(/^Msimbo wa tarakimu 6/).fill(realCode === "000000" ? "111111" : "000000");
   await verify.click();
   await expect(page.getByText(/Msimbo si sahihi au umeisha muda/)).toBeVisible();
-  expect((await apiLog(request)).filter((l) => l.table.startsWith("/storage/") && (!(l as { as?: string | null }).as || (l as { as?: string | null }).as === "neema.join@example.com"))).toEqual([]);
+  expect((await apiLog(request)).filter((l) => l.table.startsWith("/storage/v1/object/applicant-photos/") && (l as { as?: string | null }).as === "neema.join@example.com").length).toBe(1); // wrong codes upload nothing more
   // Resend is on a cooldown, then the right code verifies the email and finishes the sign-up.
   await expect(page.getByRole("button", { name: /Unaweza kutuma tena baada ya sekunde/ })).toBeDisabled();
   await page.getByLabel(/^Msimbo wa tarakimu 6/).fill(realCode);
   await verify.click();
-  await expect(page.getByText(/Hujawa mwanachama bado/)).toBeVisible();
+  await expect(page).toHaveURL(/\/sw\/akaunti$/); // signed in by the code step: straight to the account, no second login
+  await expect(page.getByText(/Hujawa mwanachama bado|Bado si mwanachama/).first()).toBeVisible();
   const after = await apiLog(request);
   expect(await consumed()).toBe(consumedBefore + 2); // only the two well-formed codes reached the database
   expect(JSON.stringify(after)).not.toContain(realCode); // the code is never logged
-  expect(after.filter((l) => l.table.startsWith("/storage/v1/object/applicant-photos/")).length).toBeGreaterThan(0); // the photograph follows only after the code
+  expect(after.filter((l) => l.table.startsWith("/storage/v1/object/applicant-photos/") && (l as { as?: string | null }).as === "neema.join@example.com").length).toBe(1); // saved once, at sign-up; verifying the code does not upload it again
   // Sensitive values never appear in the browser console.
   expect(consoleText.join("\n")).not.toMatch(/19900314000010000123|1990-03-14|password123/);
   // Declarations (unapproved wording, D15/D27), the photograph and passwords are never sent in the metadata.
@@ -509,6 +510,38 @@ test("photo upload failure shows an error and a retry button; nothing is marked 
   await expect(card.getByText(/Picha haikupakiwa/).first()).toBeVisible();
   await expect(card.getByRole("button", { name: "Jaribu tena" })).toBeVisible();
   await expect(card.getByText("Picha imepakiwa.")).toHaveCount(0);
+});
+
+test("a photo upload refused once (session not ready yet) is retried and saved", async ({ page, request }, info) => {
+  test.skip(info.project.name !== "desktop", "one run is enough");
+  await request.post("http://127.0.0.1:54999/reset");
+  await signIn(page, "photoflaky@example.com");
+  const card = page.locator("section[aria-labelledby=mb-details]");
+  await card.locator("input[type=file]").first().setInputFiles({ name: "picha.png", mimeType: "image/png", buffer: TINY_PNG });
+  await card.getByRole("button", { name: "Pakia picha" }).click();
+  await expect(card.getByText("Picha imepakiwa.").first()).toBeVisible();
+  await expect(card.getByText(/Picha haikupakiwa/)).toHaveCount(0);
+});
+
+test("an applicant whose files are already saved sees their saved details, no upload forms, and the application is sent once", async ({ page, request }, info) => {
+  test.skip(info.project.name !== "desktop", "one run is enough");
+  await request.post("http://127.0.0.1:54999/reset");
+  await signIn(page, "keptfiles@example.com");
+  // Photograph, ID document and details are on file: the account page shows them as saved, with no upload form and no profile form.
+  await expect(page.locator("#mb-saved")).toBeVisible();
+  await expect(page.getByText("Picha imehifadhiwa")).toBeVisible();
+  await expect(page.getByText("Nakala ya kitambulisho imehifadhiwa")).toBeVisible();
+  await expect(page.locator("section[aria-labelledby=mb-details]")).toHaveCount(0);
+  await expect(page.locator("input[type=file]:not([name=receipt])")).toHaveCount(0); // no photograph or ID upload (the receipt box is a later step)
+  await expect(page.locator("#pf-fullName")).toHaveCount(0); // the profile form opens only on an intentional Edit
+  await page.getByRole("button", { name: "Hariri taarifa zangu" }).click();
+  await expect(page.locator("#pf-fullName")).toBeVisible();
+  // The application was sent for them, once; reloading does not send a second one.
+  await expect(page.getByText(/APP-2026-/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/APP-2026-/).first()).toBeVisible();
+  const log: { table: string; as: string }[] = await (await request.get("http://127.0.0.1:54999/log")).json();
+  expect(log.filter((l) => l.as === "keptfiles@example.com" && l.table.endsWith("rpc/submit_membership_application")).length).toBe(1);
 });
 
 test("member pages never show date of birth or identification", async ({ page }, info) => {

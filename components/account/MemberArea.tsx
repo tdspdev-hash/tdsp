@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileText, IdCard, Receipt, UserRound } from "lucide-react";
+import { FileText, IdCard, Receipt } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { agentPath } from "@/lib/agent/config";
 import { getAgentState } from "@/lib/data/agent";
 import { getOwnApplication } from "@/lib/data/application";
+import { getOwnApplicantStatus } from "@/lib/data/applicantStatus";
+import { getOwnAvatar } from "@/lib/data/avatar";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { getOwnMembership } from "@/lib/data/membership";
 import { getOwnBilling } from "@/lib/data/payment";
@@ -17,7 +19,8 @@ import { ApplicantDetails } from "./ApplicantDetails";
 import { FreeDashboard } from "./FreeDashboard";
 import { MembershipSteps, type StepKey } from "./MembershipSteps";
 import { PaymentCard } from "./PaymentCard";
-import { ProfileForm } from "./ProfileForm";
+import { AutoSubmitApplication } from "./AutoSubmitApplication";
+import { SavedDetails } from "./SavedDetails";
 import { SignOutButton } from "./SignOutButton";
 import { SubmitApplication } from "./SubmitApplication";
 import { VerifyEmailCard } from "./VerifyEmailCard";
@@ -56,7 +59,10 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
     : joiningPayment && joiningPayment.status === "verified" ? "member"
     : application.status === "approved" ? "member"
     : "joining";
-  const detailsCard = showApplicant && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification)
+  const applicantStatus = showApplicant ? await getOwnApplicantStatus() : null;
+  const detailsComplete = !!applicantStatus && applicantStatus.dob && applicantStatus.id && applicantStatus.photo && applicantStatus.idDoc;
+  const avatar = await getOwnAvatar(user.id);
+  const detailsCard = showApplicant && !detailsComplete && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification)
     ? <ApplicantDetails dict={{ details: dict.join.details, errors: dict.join.errors }} /> : null;
 
   return (
@@ -103,6 +109,7 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
       )}
 
       {application?.kind === "none" && detailsCard}
+      {application?.kind === "none" && detailsComplete && emailVerified !== false && <AutoSubmitApplication />}
 
       {application && (
         <section className={styles.card} aria-labelledby="mb-application">
@@ -153,17 +160,16 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
 
       {application?.kind !== "none" && detailsCard}
 
-      <section className={styles.card} aria-labelledby="mb-profile">
-        <h2 id="mb-profile">
-          <UserRound size={26} aria-hidden="true" />
-          {m.profile.title}
-        </h2>
-        {profile ? (
-          <ProfileForm userId={user.id} profile={profile} dict={{ join: dict.join, form: dict.form, profile: m.profile }} />
-        ) : (
+      {profile ? (
+        <SavedDetails userId={user.id} profile={profile} email={user.email ?? null} avatarUrl={avatar?.url ?? null}
+          items={{ photo: applicantStatus?.photo ?? true, idDoc: applicantStatus?.idDoc ?? true }}
+          dict={{ join: dict.join, form: dict.form, profile: m.profile, saved: m.saved }} />
+      ) : (
+        <section className={styles.card} aria-labelledby="mb-profile">
+          <h2 id="mb-profile">{m.profile.title}</h2>
           <Alert kind="error">{m.profile.loadError}</Alert>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }
