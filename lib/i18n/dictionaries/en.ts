@@ -1090,11 +1090,27 @@ export const en: Dictionary = {
   accountPage: {
     member: {
       welcome: "Welcome",
+      steps: {
+        title: "Your membership steps",
+        now: "Do this now",
+        done: "Done",
+        waiting: "Waiting for TDSP",
+        later: "Later",
+        items: {
+          account: { t: "Create your account", d: "Done. Your account is open." },
+          email: { t: "Confirm your email", d: "Enter the 6-digit code we sent to your email." },
+          application: { t: "Send your membership application", d: "Add your photograph and details below if asked, then press Submit membership application." },
+          joining: { t: "Pay the joining fee and upload the receipt", d: "Pay TSh 10,000 once, then upload the receipt in the Joining Fee box below. TSh 10,000 is paid only once." },
+          review: { t: "TDSP checks your payment", d: "TDSP staff verify the receipt. Until then the payment is not counted as received." },
+          member: { t: "You get your member number", d: "You enter the member dashboard." },
+          package: { t: "Choose a package and pay", d: "Choose Kawaida, Hai or Premium. The package starts when TDSP verifies its own payment." },
+        },
+      },
       checkFailed: "We could not confirm your membership. Please try again later.",
       membership: {
         title: "My Membership",
         status: "Not yet a member",
-        text: "Your account is open, but having an account is not membership. Membership is granted after TDSP approves your application.",
+        text: "Your account is open, but having an account is not membership yet. To become a member: send your application, pay the TSh 10,000 joining fee (once) and upload the receipt. Membership starts after TDSP checks your payment and approves you.",
         inactive: {
           title: { suspended: "Membership suspended", ended: "Membership ended", expired: "Membership period ended" },
           text: {
@@ -1550,8 +1566,8 @@ export const en: Dictionary = {
     done: {
       title: "Your account has been created",
       confirmEmail: "We sent a confirmation message to your email. Follow it first, then sign in to submit your membership application.",
-      verified: "Your email address is verified. Your membership application has not been sent yet: sign in to your account to send it.",
-      next: "Your membership application is submitted after you sign in. You will get an application reference and can follow its status in your account.",
+      verified: "Your email address is verified. Your application was not sent automatically, usually because the photograph did not upload. Sign in, add the missing details and send it. After that you pay the joining fee.",
+      next: "Next: sign in. Your account page shows the steps: send your application, then pay the TSh 10,000 joining fee and upload the receipt.",
       notMember: "You are not a member yet. Only applicants approved by TDSP get the member dashboard and a membership number.",
       submittedTitle: "Your application has been submitted",
       reference: "Application reference",

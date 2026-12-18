@@ -1100,11 +1100,27 @@ export const sw = {
   accountPage: {
     member: {
       welcome: "Karibu",
+      steps: {
+        title: "Hatua za uanachama wako",
+        now: "Fanya hii sasa",
+        done: "Imekamilika",
+        waiting: "Inasubiri TDSP",
+        later: "Baadaye",
+        items: {
+          account: { t: "Fungua akaunti", d: "Imekamilika. Akaunti yako imefunguliwa." },
+          email: { t: "Thibitisha barua pepe yako", d: "Weka msimbo wa tarakimu 6 tuliotuma kwenye barua pepe yako." },
+          application: { t: "Tuma ombi la uanachama", d: "Weka picha na taarifa zako hapa chini ukiombwa, kisha bonyeza Tuma ombi la uanachama." },
+          joining: { t: "Lipa ada ya kujiunga na pakia risiti", d: "Lipa TSh 10,000 mara moja, kisha pakia risiti kwenye kisanduku cha Ada ya Kujiunga hapa chini. TSh 10,000 inalipwa mara moja tu." },
+          review: { t: "TDSP inakagua malipo yako", d: "Wafanyakazi wa TDSP wanathibitisha risiti. Hadi hapo malipo hayahesabiwi kuwa yamepokelewa." },
+          member: { t: "Unapata namba ya mwanachama", d: "Unaingia kwenye dashibodi ya mwanachama." },
+          package: { t: "Chagua kifurushi na ulipe", d: "Chagua Kawaida, Hai au Premium. Kifurushi kinaanza TDSP ikithibitisha malipo yake." },
+        },
+      },
       checkFailed: "Hatukuweza kuthibitisha uanachama wako. Jaribu tena baadaye.",
       membership: {
         title: "Uanachama Wangu",
         status: "Bado si mwanachama",
-        text: "Akaunti yako imefunguliwa, lakini kufungua akaunti si uanachama. Uanachama unatolewa baada ya TDSP kuidhinisha ombi lako.",
+        text: "Akaunti yako imefunguliwa, lakini bado si uanachama. Ili kuwa mwanachama: tuma ombi, lipa ada ya kujiunga TSh 10,000 (mara moja) na pakia risiti. Uanachama unaanza TDSP ikikagua malipo yako na kukuidhinisha.",
         inactive: {
           title: { suspended: "Uanachama umesimamishwa", ended: "Uanachama umekwisha", expired: "Muda wa uanachama umeisha" },
           text: {
@@ -1560,8 +1576,8 @@ export const sw = {
     done: {
       title: "Akaunti yako imefunguliwa",
       confirmEmail: "Tumekutumia ujumbe wa uthibitisho kwenye barua pepe yako. Ufuate kwanza, kisha uingie kwenye akaunti yako ili kutuma ombi lako la uanachama.",
-      verified: "Barua pepe yako imethibitishwa. Ombi lako la uanachama bado halijatumwa: ingia kwenye akaunti yako ili kulituma.",
-      next: "Ombi la uanachama linatumwa baada ya kuingia. Utapewa namba ya kumbukumbu ya ombi, na unaweza kufuatilia hali yake kwenye akaunti yako.",
+      verified: "Barua pepe yako imethibitishwa. Ombi lako halikutumwa lenyewe, mara nyingi kwa sababu picha haikupakiwa. Ingia, ongeza taarifa zinazokosekana kisha utume ombi. Baada ya hapo unalipa ada ya kujiunga.",
+      next: "Hatua inayofuata: ingia. Ukurasa wa akaunti unaonyesha hatua: tuma ombi, kisha lipa ada ya kujiunga TSh 10,000 na upakie risiti.",
       notMember: "Hujawa mwanachama bado. Ni waombaji walioidhinishwa na TDSP tu wanaopata dashibodi ya mwanachama na namba ya uanachama.",
       submittedTitle: "Ombi lako limetumwa",
       reference: "Namba ya kumbukumbu ya ombi",
