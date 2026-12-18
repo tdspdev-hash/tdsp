@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileText, IdCard, Receipt, UserRound } from "lucide-react";
+import { FileText, IdCard, Receipt } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { agentPath } from "@/lib/agent/config";
 import { getAgentState } from "@/lib/data/agent";
 import { getOwnApplication } from "@/lib/data/application";
+import { getOwnApplicantStatus } from "@/lib/data/applicantStatus";
+import { getOwnAvatar } from "@/lib/data/avatar";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { getOwnMembership } from "@/lib/data/membership";
 import { getOwnBilling } from "@/lib/data/payment";
@@ -15,8 +17,10 @@ import { contactPath } from "@/lib/navigation";
 import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
 import { FreeDashboard } from "./FreeDashboard";
+import { MembershipSteps, type StepKey } from "./MembershipSteps";
 import { PaymentCard } from "./PaymentCard";
-import { ProfileForm } from "./ProfileForm";
+import { AutoSubmitApplication } from "./AutoSubmitApplication";
+import { SavedDetails } from "./SavedDetails";
 import { SignOutButton } from "./SignOutButton";
 import { SubmitApplication } from "./SubmitApplication";
 import { VerifyEmailCard } from "./VerifyEmailCard";
@@ -43,6 +47,23 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
   const wantsBilling = membership.kind === "free" || application?.kind === "found";
   const billing = wantsBilling ? await getOwnBilling() : null;
   const joiningFor = m.payment.forJoining;
+  const joiningPayment = billing?.kind === "found" ? billing.billing.payment : null;
+  // Where this person is on the route. Server facts only; a submitted receipt is "waiting", never "paid".
+  const step: StepKey | null =
+    membership.kind === "free" ? "package"
+    : membership.kind !== "none" ? null
+    : emailVerified === false ? "email"
+    : application?.kind !== "found" ? "application"
+    : application.status === "needs_correction" || application.status === "rejected" ? "application"
+    : joiningPayment && joiningPayment.status === "submitted" ? "review"
+    : joiningPayment && joiningPayment.status === "verified" ? "member"
+    : application.status === "approved" ? "member"
+    : "joining";
+  const applicantStatus = showApplicant ? await getOwnApplicantStatus() : null;
+  const detailsComplete = !!applicantStatus && applicantStatus.dob && applicantStatus.id && applicantStatus.photo && applicantStatus.idDoc;
+  const avatar = await getOwnAvatar(user.id);
+  const detailsCard = showApplicant && !detailsComplete && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification)
+    ? <ApplicantDetails dict={{ details: dict.join.details, errors: dict.join.errors }} /> : null;
 
   return (
     <div className={`container ${styles.wrap}`}>
@@ -59,6 +80,8 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
       </header>
 
       {emailVerified === false && user.email && <VerifyEmailCard lang={lang} email={user.email} dict={dict} />}
+
+      {step && <MembershipSteps current={step} dict={m.steps} />}
 
       {membership.kind === "free" && billing?.kind === "found" ? (
         <FreeDashboard lang={lang} userId={user.id} membership={membership} billing={billing.billing} dict={{ member: m, categories: dict.portal.categories }} />
@@ -84,6 +107,9 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         <Link href={contactPath(lang)} className={styles.link}>{m.membership.contact}</Link>
       </section>
       )}
+
+      {application?.kind === "none" && detailsCard}
+      {application?.kind === "none" && detailsComplete && emailVerified !== false && <AutoSubmitApplication />}
 
       {application && (
         <section className={styles.card} aria-labelledby="mb-application">
@@ -132,19 +158,18 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         </section>
       )}
 
-      {showApplicant && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification) && <ApplicantDetails dict={{ details: dict.join.details, errors: dict.join.errors }} />}
+      {application?.kind !== "none" && detailsCard}
 
-      <section className={styles.card} aria-labelledby="mb-profile">
-        <h2 id="mb-profile">
-          <UserRound size={26} aria-hidden="true" />
-          {m.profile.title}
-        </h2>
-        {profile ? (
-          <ProfileForm userId={user.id} profile={profile} dict={{ join: dict.join, form: dict.form, profile: m.profile }} />
-        ) : (
+      {profile ? (
+        <SavedDetails userId={user.id} profile={profile} email={user.email ?? null} avatarUrl={avatar?.url ?? null}
+          items={{ photo: applicantStatus?.photo ?? true, idDoc: applicantStatus?.idDoc ?? true }}
+          dict={{ join: dict.join, form: dict.form, profile: m.profile, saved: m.saved }} />
+      ) : (
+        <section className={styles.card} aria-labelledby="mb-profile">
+          <h2 id="mb-profile">{m.profile.title}</h2>
           <Alert kind="error">{m.profile.loadError}</Alert>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

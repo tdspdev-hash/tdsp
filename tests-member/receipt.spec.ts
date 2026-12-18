@@ -36,8 +36,9 @@ test("receipt: upload, refuse early approval, verify, approve, email and documen
 
   await signIn(page, "staff@example.com");
   await page.goto("/sw/staff/membership");
-  await page.locator("li, tr").filter({ hasText: `APP-2026-R00${k}` }).filter({ visible: true }).first().getByRole("button", { name: "Pitia" }).click();
-  const row = page.getByRole("group", { name: "Pitia", exact: true }).filter({ visible: true }); // card on phones, table panel on desktop
+  await page.locator("li, tr").filter({ hasText: `APP-2026-R00${k}` }).filter({ visible: true }).first().getByRole("link", { name: "Pitia" }).click();
+  await page.waitForURL(/\/staff\/membership\/[^/?]+$/);
+  const row = page.locator("main"); // the Review page
   await expect(row.getByText(`SAMPLE-TEST-${k}`)).toBeVisible();
   await row.getByRole("checkbox").check();
   await row.locator("button[class*='btnPrimary']").last().click();

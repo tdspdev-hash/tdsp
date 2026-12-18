@@ -20,6 +20,16 @@ export const listApplications = cache(async (status: string | null): Promise<Sta
   return { kind: "allowed", rows };
 });
 
+/** One application for the Review page (migration 0029, DRAFT): includes the applicant's user id so their documents can be opened. "missing" = the database function is not installed yet. */
+export type ApplicationDetail = { id: string; userId: string; reference: string; fullName: string; applicantType: string; applicantTypeOther: string | null; requestedCategory: string | null; region: string | null; district: string | null; ward: string | null; village: string | null; occupation: string | null; status: string; reviewNote: string | null; reviewedAt: string | null; createdAt: string };
+export const getApplicationDetail = cache(async (id: string): Promise<{ kind: "ok"; value: ApplicationDetail } | { kind: "forbidden" } | { kind: "missing" } | { kind: "notfound" } | { kind: "error" }> => {
+  const { data, error } = await (await createClient()).rpc("staff_application_detail" as never, { p_id: id } as never);
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : ["PGRST202", "42883"].includes(error.code ?? "") ? { kind: "missing" } : { kind: "error" };
+  const x = (Array.isArray(data) ? data[0] : null) as Row | null;
+  if (!x || typeof x.id !== "string") return { kind: "notfound" };
+  return { kind: "ok", value: { id: x.id, userId: s(x.user_id) ?? "", reference: s(x.reference) ?? "", fullName: s(x.full_name) ?? "", applicantType: s(x.applicant_type) ?? "", applicantTypeOther: s(x.applicant_type_other), requestedCategory: s(x.requested_category), region: s(x.region), district: s(x.district), ward: s(x.ward), village: s(x.village), occupation: s(x.occupation), status: s(x.status) ?? "", reviewNote: s(x.review_note), reviewedAt: s(x.reviewed_at), createdAt: s(x.created_at) ?? "" } };
+});
+
 export const listMembers = cache(async (): Promise<StaffList<StaffMember>> => {
   const { data, error } = await (await createClient()).rpc("admin_list_members", { p_limit: 100, p_offset: 0 });
   if (error) return error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
@@ -48,12 +58,13 @@ export const getMyRoles = cache(async (userId: string): Promise<string[]> => {
 });
 export const isAdminRole = (roles: string[]) => roles.includes("admin") || roles.includes("super_admin");
 
-export type WorkQueue = { applications: number; requests: number; listings: number; providers: number };
+/** `has` says which queues the database returned: it only includes a queue for a permission the person holds, so this is also the cheapest way to know which modules a person may use. */
+export type WorkQueue = { applications: number; requests: number; listings: number; providers: number; has: { applications: boolean; requests: boolean; listings: boolean; providers: boolean } };
 export const getWorkQueue = cache(async (): Promise<WorkQueue> => {
   const { data, error } = await (await createClient()).rpc("staff_work_queue");
   const q = rec(error ? null : data);
   const n = (v: unknown) => (typeof v === "number" ? v : typeof rec(v).count === "number" ? (rec(v).count as number) : 0);
-  return { applications: n(q.applications_waiting), requests: n(q.requests_open), listings: n(q.listings_waiting), providers: n(q.providers_unverified) };
+  return { applications: n(q.applications_waiting), requests: n(q.requests_open), listings: n(q.listings_waiting), providers: n(q.providers_unverified), has: { applications: "applications_waiting" in q, requests: "requests_open" in q, listings: "listings_waiting" in q, providers: "providers_unverified" in q } };
 });
 
 export type StaffRequest = { id: string; reference: string; type: string; subject: string; status: string; stage: string | null; requester: string | null; createdAt: string };
@@ -152,6 +163,7 @@ export const listBuyerRequirements = cache(async (): Promise<StaffList<StaffNeed
   return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), buyerId: String(r.buyer_id), buyer: people.get(String(r.buyer_id))?.name || "-", phone: people.get(String(r.buyer_id))?.phone ?? "", product: s(r.product) ?? "", quantity: s(r.quantity_note), neededBy: s(r.needed_by), status: s(r.status) ?? "", createdAt: s(r.created_at) ?? "" })) };
 });
 
+
 export type MonitoringSummary = {
   checkedAt: string; pendingRegistrations: number; joiningReceiptsWaiting: number; packagePaymentsWaiting: number; rejectedPayments7d: number;
   membersTotal: number; membersWithPackage: number; membersInGrace: number; membersBasicAccess: number; adminActions7d: number;
@@ -213,4 +225,71 @@ export const listFundUseData = cache(async (): Promise<StaffList<FundUseData>> =
       projects: Object.fromEntries((projects.data ?? []).map((p) => [p.id, { completed: p.status === "completed", publishedAt: p.fund_use_published_at }])),
     }],
   };
+});
+
+/** A membership payment (joining fee or package) as the Payments page shows it. */
+export type StaffPayment = { id: string; applicationId: string | null; name: string; memberNumber: string | null; reference: string; amount: number; joining: number; plan: "yearly" | "monthly" | null; category: string | null; paidOn: string; status: "submitted" | "verified" | "rejected"; rejectReason: string | null; verifiedBy: string | null; verifiedAt: string | null; createdAt: string };
+const toPayment = (x: Row): StaffPayment[] => typeof x.id === "string" && (x.status === "submitted" || x.status === "verified" || x.status === "rejected")
+  ? [{ id: x.id, applicationId: s(x.application_id), name: s(x.full_name) ?? "", memberNumber: s(x.member_number), reference: s(x.transaction_ref) ?? "", amount: Number(x.amount_tzs) || 0, joining: Number(x.joining_tzs) || 0, plan: x.plan === "yearly" || x.plan === "monthly" ? x.plan : null, category: s(x.category), paidOn: s(x.paid_on) ?? "", status: x.status, rejectReason: s(x.reject_reason), verifiedBy: s(x.verified_by_name), verifiedAt: s(x.verified_at), createdAt: s(x.created_at) ?? "" }]
+  : [];
+/**
+ * Every membership payment with its status (migration 0030, DRAFT). Until that function is installed, only the receipts still
+ * waiting (staff_pending_payments, which exists) are listed and `history` is false so the page can say history is not available yet.
+ */
+export const listMembershipPayments = cache(async (): Promise<{ kind: "allowed"; rows: StaffPayment[]; history: boolean } | { kind: "forbidden" } | { kind: "error" }> => {
+  const supabase = await createClient();
+  const all = await supabase.rpc("staff_list_membership_payments" as never, { p_limit: 500 } as never);
+  if (!all.error) return { kind: "allowed", history: true, rows: ((all.data as Row[] | null) ?? []).flatMap(toPayment) };
+  if (all.error.code === "42501") return { kind: "forbidden" };
+  if (!["PGRST202", "42883"].includes(all.error.code ?? "")) return { kind: "error" };
+  const waiting = await supabase.rpc("staff_pending_payments");
+  if (waiting.error) return waiting.error.code === "42501" ? { kind: "forbidden" } : { kind: "error" };
+  return { kind: "allowed", history: false, rows: ((waiting.data as Row[] | null) ?? []).flatMap((x) => toPayment({ ...x, status: "submitted" })) };
+});
+
+/** Counts of farmers and groups for one region and district (migration 0031, DRAFT). Counts only: the tables hold no names or contacts. */
+export type FarmerGroupRow = { region: string | null; district: string | null; farmersActive: number; farmersInactive: number; farmersSample: number; groupsActive: number; groupsInactive: number; groupsSample: number };
+export const getFarmerGroupSummary = cache(async (): Promise<{ kind: "ok"; rows: FarmerGroupRow[] } | { kind: "forbidden" } | { kind: "missing" } | { kind: "error" }> => {
+  const { data, error } = await (await createClient()).rpc("staff_farmer_group_summary" as never);
+  if (error) return error.code === "42501" ? { kind: "forbidden" } : ["PGRST202", "42883"].includes(error.code ?? "") ? { kind: "missing" } : { kind: "error" };
+  const n = (v: unknown) => (typeof v === "number" ? v : Number(v) || 0);
+  return { kind: "ok", rows: ((data as Row[] | null) ?? []).map((x) => ({ region: s(x.region), district: s(x.district), farmersActive: n(x.farmers_active), farmersInactive: n(x.farmers_inactive), farmersSample: n(x.farmers_sample), groupsActive: n(x.groups_active), groupsInactive: n(x.groups_inactive), groupsSample: n(x.groups_sample) })) };
+});
+
+/** A document of any status for the staff list (migration 0032, DRAFT). */
+export type StaffDocumentRow = StaffDocument & { status: "draft" | "published" | "archived"; descSw: string; descEn: string; createdBy: string | null; updatedAt: string };
+/** All documents, drafts and unpublished too. Until 0032 is installed only published ones can be read, and `drafts` is false so the page says so. */
+export const listAllDocuments = cache(async (): Promise<{ kind: "allowed"; rows: StaffDocumentRow[]; drafts: boolean } | { kind: "forbidden" } | { kind: "error" }> => {
+  const supabase = await createClient();
+  const all = await supabase.rpc("staff_list_documents" as never);
+  if (!all.error) {
+    return { kind: "allowed", drafts: true, rows: ((all.data as Row[] | null) ?? []).flatMap((x): StaffDocumentRow[] => typeof x.id === "string" && (x.status === "draft" || x.status === "published" || x.status === "archived")
+      ? [{ id: x.id, code: s(x.document_code), titleSw: s(x.title_sw) ?? "", titleEn: s(x.title_en) ?? "", category: s(x.category_key), version: s(x.version_label) ?? "", format: s(x.file_format) ?? "", size: Number(x.size_bytes) || 0, path: s(x.storage_path) ?? "", status: x.status, descSw: s(x.description_sw) ?? "", descEn: s(x.description_en) ?? "", createdBy: s(x.created_by_name), updatedAt: s(x.updated_at) ?? "" }] : []) };
+  }
+  if (all.error.code === "42501") return { kind: "forbidden" };
+  if (!["PGRST202", "42883"].includes(all.error.code ?? "")) return { kind: "error" };
+  const published = await listDocuments();
+  if (published.kind !== "allowed") return published.kind === "forbidden" ? { kind: "forbidden" } : { kind: "error" };
+  return { kind: "allowed", drafts: false, rows: published.rows.map((r) => ({ ...r, status: "published" as const, descSw: "", descEn: "", createdBy: null, updatedAt: "" })) };
+});
+export type DocumentCategory = { key: string; nameSw: string; nameEn: string };
+export const listDocumentCategories = cache(async (): Promise<DocumentCategory[]> => {
+  const { data } = await (await createClient()).from("document_categories").select("key, name_sw, name_en").eq("active", true).order("sort");
+  return ((data as Row[] | null) ?? []).map((r) => ({ key: String(r.key), nameSw: s(r.name_sw) ?? "", nameEn: s(r.name_en) ?? "" }));
+});
+
+/**
+ * Menu probes. There is no "my permissions" function, so a module the work queue does not reveal is tested with the cheapest call
+ * that checks its permission first. These only decide whether a link is shown; the database still enforces every permission.
+ * Reports: report_period_summary needs reports.export. Documents: staff_set_document_status checks documents.manage BEFORE it
+ * validates anything, so an impossible status is refused with 42501 (no permission) or 22023 (permission held, nothing changed or logged).
+ */
+export const canViewReports = cache(async (): Promise<boolean> => {
+  const today = new Date().toISOString().slice(0, 10);
+  const { error } = await (await createClient()).rpc("report_period_summary", { p_from: today, p_to: today });
+  return !error;
+});
+export const canManageDocuments = cache(async (): Promise<boolean> => {
+  const { error } = await (await createClient()).rpc("staff_set_document_status", { p_id: "00000000-0000-0000-0000-000000000000", p_status: "probe" });
+  return !!error && error.code !== "42501";
 });

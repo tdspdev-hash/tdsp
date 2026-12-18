@@ -31,3 +31,25 @@
 /* Secondary action next to the main one (Pay Later beside Pay Now). */
 .secondary { min-height: 44px; padding: 0.55rem 1.1rem; border: 2px solid var(--green-700, #0f6b32); border-radius: 999px; background: #fff; color: var(--green-800, #0b4f25); font-weight: 700; cursor: pointer; }
 .secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Membership steps: a numbered route with the current step marked. */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.step { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.step p { margin: 0.2rem 0 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.step strong { overflow-wrap: anywhere; }
+.stepMark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--color-line); font-weight: 800; background: #fff; }
+.stepTag { display: inline-block; margin-left: var(--space-2); padding: 0 var(--space-2); border-radius: 999px; font-size: 0.8rem; font-weight: 800; background: #f1f3f1; }
+.step[data-state="done"] .stepMark { background: var(--color-forest); border-color: var(--color-forest); color: #fff; }
+.step[data-state="now"] { padding: var(--space-3); margin-inline: calc(var(--space-3) * -1); border-radius: 12px; background: #fff6dc; }
+.step[data-state="now"] .stepMark { background: #f5b400; border-color: #f5b400; color: #0b3d1b; }
+.step[data-state="now"] .stepTag { background: #f5b400; color: #0b3d1b; }
+.step[data-state="later"] { opacity: 0.75; }
+
+/* Saved registration details: avatar and file status above the facts. */
+.savedHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.savedAvatar { display: inline-grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; overflow: hidden; background: #e7efe9; color: var(--color-forest); font-weight: 800; font-size: 1.4rem; flex: none; }
+.savedAvatar img { width: 100%; height: 100%; object-fit: cover; }
+.savedStatus { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.savedStatus li { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; color: var(--color-forest); }
+.factRow { display: contents; }
+.secondary { margin-block: var(--space-2); }
