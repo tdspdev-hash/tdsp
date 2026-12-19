@@ -30,14 +30,14 @@ export default async function MemberJobsPage({ params }: Props) {
   const dict = getDictionary(lang);
   const d = dict.portal;
   const p = dict.jobsPage;
-  const state = getJobs(lang);
+  const state = await getJobs(lang);
   const apps = getDemoApplications(lang) ?? [];
   return (
     <>
       <div className={pm.crumb}>
         <Breadcrumb label={p.crumbLabel} items={[{ label: d.nav.dashboard, href: memberPath(lang, "dashboard") }, { label: d.nav.jobs }]} />
       </div>
-      {state.kind === "demo" ? (
+      {state.kind !== "unavailable" ? (
         <JobsView lang={lang} title={d.jobsMenu.parent} dict={p} vacancies={state.vacancies} base={memberPath(lang, "jobs")} today={new Date().toISOString().slice(0, 10)}
           menu={d.jobsMenu} appsTotal={apps.length} appsPending={apps.filter((a) => a.status === "pending" || a.status === "review").length}
           pendingLabel={p.pendingApps.toLowerCase()} />

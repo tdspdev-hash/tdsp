@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // Basic browser protections on every response. The Content-Security-Policy is set per request in proxy.ts (lib/csp.ts).
+  // The staff "Audit Logs" page is now "System Activities": keep old bookmarks working.
+  async redirects() {
+    return [
+      { source: "/:lang(en|sw)/staff/audit", destination: "/:lang/staff/system-activities", permanent: false },
+      { source: "/:lang(en|sw)/staff/audit-logs", destination: "/:lang/staff/system-activities", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

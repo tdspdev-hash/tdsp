@@ -42,38 +42,46 @@ export function PaymentDetail({ row, d, pd, lang }: { row: StaffPayment; d: D; p
   }
 
   const kind = row.plan ? `${pd.kinds.package}: ${row.category ? pd.cats[row.category as keyof typeof pd.cats] ?? row.category : ""}, ${pd.cycles[row.plan]}` : pd.kinds.joining;
+  const tone = row.status === "verified" ? "ok" : row.status === "rejected" ? "bad" : "wait";
   return (
     <>
-      <section aria-label={d.detailsTitle}>
-        <dl className={styles.private}>
-          <dt>{pd.person}</dt><dd>{row.name || "-"}</dd>
-          <dt>{pd.number}</dt><dd>{row.memberNumber ?? pd.noNumber}</dd>
-          <dt>{pd.kind}</dt><dd><strong>{kind}</strong></dd>
-          <dt>{pd.amount}</dt><dd>{row.amount.toLocaleString("en-US")}</dd>
-          {row.joining > 0 && <><dt>{pd.breakdown}</dt><dd>{row.joining.toLocaleString("en-US")}</dd></>}
-          <dt>{pd.paidOn}</dt><dd>{row.paidOn ? day(row.paidOn) : "-"}</dd>
-          <dt>{pd.reference}</dt><dd>{row.reference}</dd>
-          <dt>{pd.status}</dt><dd><span className={styles.badge} data-tone={row.status === "verified" ? "ok" : row.status === "rejected" ? "bad" : "wait"}>{d.statusLabels[row.status]}</span></dd>
-          {row.verifiedBy && <><dt>{d.checkedBy}</dt><dd>{row.verifiedBy}</dd></>}
-          {row.verifiedAt && <><dt>{d.checkedOn}</dt><dd>{day(row.verifiedAt)}</dd></>}
-          {row.rejectReason && <><dt>{pd.reason}</dt><dd>{row.rejectReason}</dd></>}
+      {message && <p role="status" className={styles.banner} data-tone={message.tone}>{message.text}</p>}
+      <section aria-label={d.detailsTitle} className={styles.payCard}>
+        <div className={styles.paySummary}>
+          <div>
+            <small>{pd.amount}</small>
+            <strong>TSh {row.amount.toLocaleString("en-US")}</strong>
+            <span>{kind}</span>
+          </div>
+          <span className={styles.badge} data-tone={tone}>{d.statusLabels[row.status]}</span>
+        </div>
+        <dl className={styles.facts}>
+          <div><dt>{pd.person}</dt><dd>{row.name || "-"}</dd></div>
+          <div><dt>{pd.number}</dt><dd>{row.memberNumber ?? pd.noNumber}</dd></div>
+          <div><dt>{pd.paidOn}</dt><dd>{row.paidOn ? day(row.paidOn) : "-"}</dd></div>
+          <div><dt>{pd.reference}</dt><dd>{row.reference}</dd></div>
+          {row.joining > 0 && row.plan && <div><dt>{pd.breakdown}</dt><dd>{row.joining.toLocaleString("en-US")}</dd></div>}
+          {row.verifiedBy && <div><dt>{d.checkedBy}</dt><dd>{row.verifiedBy}</dd></div>}
+          {row.verifiedAt && <div><dt>{d.checkedOn}</dt><dd>{day(row.verifiedAt)}</dd></div>}
+          {row.rejectReason && <div><dt>{pd.reason}</dt><dd>{row.rejectReason}</dd></div>}
         </dl>
-        {row.joining > 0 && <p className={styles.muted}>{pd.joiningNote}</p>}
+        {row.joining > 0 && <p className={styles.callout}>{pd.joiningNote}</p>}
       </section>
-      <section aria-label={d.receiptTitle}>
+      <section aria-label={d.receiptTitle} className={styles.payCard}>
         <h3>{d.receiptTitle}</h3>
         {receipt ? <DocumentPreview url={receipt.url} path={receipt.path} title={d.receiptTitle} openLabel={pd.view} failedLabel={pd.openFailed} />
           : <button type="button" className={styles.btn} onClick={open}>{d.viewReceipt}</button>}
       </section>
       {row.status === "submitted" && (
-        <section className={styles.form} aria-label={pd.verify}>
+        <section className={`${styles.payCard} ${styles.form}`} aria-label={pd.verify}>
           <label>{pd.reason}<textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-          <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled={busy} onClick={() => decide("verified")}>{pd.verify}</button>
-          <button type="button" className={styles.btn} disabled={busy} onClick={() => decide("rejected")}>{pd.reject}</button>
+          <div className={styles.actionRow}>
+            <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled={busy} onClick={() => decide("verified")}>{pd.verify}</button>
+            <button type="button" className={styles.btn} disabled={busy} onClick={() => decide("rejected")}>{pd.reject}</button>
+          </div>
         </section>
       )}
-      {message && <p role="status" className={styles.msg} data-tone={message.tone}>{message.text}</p>}
-      {row.applicationId && <p><Link href={`/${lang}/staff/membership/${row.applicationId}`} className={styles.btn}>{d.openApplication}</Link></p>}
+      {row.applicationId && <p className={styles.modalFoot}><Link href={`/${lang}/staff/membership/${row.applicationId}`} className={styles.btn}>{d.openApplication}</Link></p>}
     </>
   );
 }

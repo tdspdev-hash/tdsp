@@ -3,14 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
-import { shortDate } from "@/components/member/membership/format";
-import { PageBanner } from "@/components/staff/DashboardBlocks";
-import { ApplicationDecision } from "@/components/staff/ApplicationDecision";
-import { PaymentReview } from "@/components/staff/PaymentReview";
-import { PrivateDetails } from "@/components/staff/PrivateDetails";
+import { ApplicationReviewPage } from "@/components/staff/membership/ApplicationReviewPage";
+import mv from "@/components/staff/membership/Membership.module.css";
 import styles from "@/components/staff/Staff.module.css";
 import { requireStaff } from "@/lib/auth/staff";
-import { getApplicationDetail, listApplications } from "@/lib/data/staff";
+import { getApplicationDetail, listApplications, type StaffApplication } from "@/lib/data/staff";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { staffPath } from "@/lib/staff/config";
@@ -42,46 +39,20 @@ export default async function ReviewApplication({ params }: Props) {
   if (detail.kind === "error") return <p className={styles.empty} role="alert">{s.loadError}</p>;
   const a = detail.kind === "ok" ? detail.value : null;
   const name = (a?.fullName ?? row?.fullName) || d.notProvided;
-  const status = a?.status ?? row?.status ?? "";
-  const cat = (c: string | null | undefined) => (c ? d.categories[c as keyof typeof d.categories] ?? c : d.notProvided);
-  const place = [a?.village, a?.ward, a?.district ?? row?.district, a?.region ?? row?.region].filter(Boolean).join(", ") || d.notProvided;
-  const type = a?.applicantType ?? row?.applicantType ?? "";
+  const reference = a?.reference ?? row?.reference ?? "";
+  // The list row is what the shared review component shows; if only the detail exists, the row is built from it.
+  const app: StaffApplication = row ?? { id, reference, fullName: a?.fullName ?? "", applicantType: a?.applicantType ?? "", requestedCategory: a?.requestedCategory ?? null, region: a?.region ?? null, district: a?.district ?? null, status: a?.status ?? "", createdAt: a?.createdAt ?? new Date().toISOString(), reviewedAt: a?.reviewedAt ?? null };
 
   return (
     <>
       <div className={styles.crumb}><Breadcrumb label={s.panel.crumbLabel} items={[{ label: s.nav.dashboard, href: staffPath(lang, "dashboard") }, { label: d.title, href: base }, { label: name }]} /></div>
-      <PageBanner title={`${r.title}: ${name}`} text={a?.reference ?? row?.reference ?? ""} actions={<Link href={base} className={styles.btn}><ArrowLeft size={16} aria-hidden="true" /> {r.back}</Link>} />
-      <div className={styles.reviewGrid}>
-        <section className={`${styles.section} ${styles.wide}`} aria-labelledby="rv-summary">
-          <h2 id="rv-summary">{r.summary}</h2>
-          <dl>
-            <dt>{d.cols.name}</dt><dd>{name}</dd>
-            <dt>{d.cols.ref}</dt><dd>{a?.reference ?? row?.reference}</dd>
-            <dt>{d.cols.status}</dt><dd><span className={styles.badge} data-tone={status === "approved" ? "ok" : status === "rejected" ? "bad" : "wait"}>{d.appStatus[status as keyof typeof d.appStatus] ?? status}</span></dd>
-            <dt>{d.cols.type}</dt><dd>{d.applicantTypes[type as keyof typeof d.applicantTypes] ?? type}{a?.applicantTypeOther ? ` (${a.applicantTypeOther})` : ""}</dd>
-            <dt>{d.cols.category}</dt><dd>{cat(a?.requestedCategory ?? row?.requestedCategory)}</dd>
-            <dt>{d.cols.place}</dt><dd>{place}</dd>
-            {a?.occupation && <><dt>{r.occupation}</dt><dd>{a.occupation}</dd></>}
-            <dt>{d.cols.date}</dt><dd>{shortDate(lang, a?.createdAt ?? row?.createdAt ?? new Date().toISOString())}</dd>
-            {(a?.reviewedAt ?? row?.reviewedAt) && <><dt>{r.reviewedOn}</dt><dd>{shortDate(lang, (a?.reviewedAt ?? row?.reviewedAt) as string)}</dd></>}
-            {a?.reviewNote && <><dt>{r.note}</dt><dd>{a.reviewNote}</dd></>}
-          </dl>
-        </section>
-        <section className={`${styles.section} ${styles.wide}`} aria-labelledby="rv-docs">
-          <h2 id="rv-docs">{r.documents}</h2>
-          <p className={styles.muted}>{r.documentsNote}</p>
-          {a?.userId ? <PrivateDetails userId={a.userId} d={s.panel.private} /> : <p className={styles.muted} role="status">{r.needsUpdate}</p>}
-        </section>
-        <section className={`${styles.section} ${styles.wide}`} aria-labelledby="rv-receipts">
-          <h2 id="rv-receipts">{r.receipts}</h2>
-          <p className={styles.muted}>{r.receiptsNote}</p>
-          <PaymentReview applicationId={id} dict={d.payment} />
-        </section>
-        <section className={`${styles.section} ${styles.wide}`} aria-labelledby="rv-decision">
-          <h2 id="rv-decision">{r.decisionTitle}</h2>
-          <ApplicationDecision id={id} requestedCategory={a?.requestedCategory ?? row?.requestedCategory ?? null} d={d} decided={status !== "submitted"} />
-        </section>
-      </div>
+      <header className={mv.head} style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "grid", gap: 6 }}><h1>{d.ui.drawerTitle}</h1><p>{name} · {reference}</p></div>
+        <Link href={base} className={styles.btn}><ArrowLeft size={16} aria-hidden="true" /> {r.back}</Link>
+      </header>
+      <section className={mv.pagePanel}>
+        <ApplicationReviewPage row={app} lang={lang} d={d} privateDict={s.panel.private} backHref={base} />
+      </section>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { ProvidersAdmin } from "@/components/staff/ProvidersAdmin";
+import { ProvidersView } from "@/components/staff/providers/ProvidersView";
 import styles from "@/components/staff/Staff.module.css";
 import { AdminErrorState, AdminNotice, AdminPageHeader } from "@/components/staff/ui";
 import { listProviderCategories, listProviders } from "@/lib/data/staff";
@@ -13,10 +13,10 @@ export default async function StaffProviders({ params }: Props) {
   const [list, categories] = await Promise.all([listProviders(), listProviderCategories()]);
   return (
     <>
-      <AdminPageHeader {...header} />
+      <AdminPageHeader {...header} title={p.providers.ui.title} text={p.providers.ui.text} />
       {list.kind === "forbidden" ? <p className={styles.empty} role="alert">{p.forbidden} {p.needs} providers.manage</p>
         : list.kind === "error" || !categories ? <AdminErrorState text={s.loadError} retry={s.retry} />
-        : <ProvidersAdmin lang={lang} d={p.providers} c={p.confirm} labels={p.table} rows={list.rows} categories={categories} />}
+        : <ProvidersView lang={lang} d={p.providers} c={p.confirm} labels={p.activities.log.table} rows={list.rows} categories={categories} />}
       <AdminNotice title={p.waitingTitle} items={Object.values(p.providers.waiting)} />
     </>
   );

@@ -174,3 +174,12 @@
 @media (max-width: 439px) {
   .brandText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* Staff area, phones and small tablets: deep-green header as in the design (the member portal keeps its white one). The bell shows at every width. */
+@media (max-width: 899px) {
+  .topbar[data-area="staff"] { background: #064b2a; border-bottom-color: #064b2a; }
+  .topbar[data-area="staff"] .topbarInner > button, .topbar[data-area="staff"] .brandText strong, .topbar[data-area="staff"] .brandText small { color: #fff; }
+  .topbar[data-area="staff"] .brandText small { display: block; opacity: 0.85; }
+  .topbar[data-area="staff"] .iconButton { background: transparent; border-color: rgba(255, 255, 255, 0.45); color: #fff; }
+  .topbar[data-area="staff"] .iconButton.bell { display: grid; }
+}
