@@ -21,6 +21,8 @@ export const staffEn: Dictionary["staff"] = {
     memberLink: "Are you a member? Sign in here",
   },
   panel: {
+    shell: { searchLabel: "Search pages", searchPlaceholder: "Search pages…", noResults: "No page found", footerLabel: "Staff footer links" },
+    projectsReal: { notConnectedTitle: "Not connected yet", notConnected: { a: "Project stages, progress, follow-ups and documents are not connected to this page yet.", b: "Proposals are not connected yet.", c: "Below are the projects that already exist for funding. Their money is managed on the Funding page." }, listTitle: "Projects recorded for funding", cols: { project: "Project", status: "Status", target: "Funding target", verified: "Verified received", progress: "Progress" }, states: { active: "Open", paused: "Paused", closed: "Closed" }, empty: "No projects have been recorded yet.", openFunding: "Open Funding", notSet: "Not set", detailNote: "A project detail view is not available yet. Funding details are on the Funding page." },
     collapse: "Collapse or expand the menu",
     crumbLabel: "Page path",
     table: {
@@ -53,7 +55,7 @@ export const staffEn: Dictionary["staff"] = {
       farmers: "Counts of registered farmers and groups.",
       requests: "Service requests from members: change status and add a note.",
       jobs: "Create, publish and close job vacancies shown on the Ajira pages.",
-      projects: "Follow every project: stage, progress, funding, follow-ups and documents. Design preview with demonstration data.",
+      projects: "Follow every project. This page lists the projects recorded for funding; stages, follow-ups and documents are not connected yet.",
       documents: "Published public documents and uploading a new one.",
       staff: "Staff, their roles and permissions.",
       reports: "A period report from the database, downloadable as CSV.",
@@ -429,6 +431,7 @@ export const staffEn: Dictionary["staff"] = {
         roles: "Roles",
         since: "Since",
       },
+      kpi: { total: "Staff with access", admins: "Administrators", supers: "Super administrators", others: "Other staff roles", note: "People holding a staff role" },
       roleNames: {
         staff: "Staff",
         admin: "Administrator",
@@ -547,11 +550,12 @@ export const staffEn: Dictionary["staff"] = {
     },
     settings: {
       ui: {
+        edit: { edit: "Edit details", cancel: "Cancel", save: "Save changes", saving: "Saving…", saved: "Saved.", failed: "Could not save. Please try again.", forbidden: "You do not have permission to change these details.", nameEn: "Name (English)", nameSw: "Name (Kiswahili)", short: "Short name", orgNoteSaved: "Saved here. The public site and emails still use their own values until they are connected to this record.", prefsTitle: "My notifications", prefsText: "Choose which events you want to be told about. Your choices are saved; email delivery of alerts is not connected yet.", on: "On", off: "Off", events: { new_application: "New membership application", payment_receipt: "Payment receipt to check", funding_payment: "Funding payment to check", service_request: "New service request", job_vacancy: "Job vacancy update" }, prefsFailed: "Could not save your choice." },
         subtitle: "Manage organisation information, communications, account preferences and system configuration.",
         navLabel: "Settings sections", navOverview: "Overview", navOrg: "Organisation", navContact: "Contact", navEmail: "Email & Notifications", navAccount: "Account & Security", navLang: "Language & Regional", navSystem: "System",
         cOrg: "Organisation", cOrgX: "Identity and organisation details", cContact: "Contact Information", cContactX: "Phones, email and address", cEmail: "Email & Notifications", cEmailX: "Mail services and notification status",
         cAccount: "Account & Security", cAccountX: "Your profile and access", cLang: "Language & Regional", cLangX: "Language, date and regional preferences", cSystem: "System Configuration", cSystemX: "Setup status and outstanding items",
-        orgProfile: "Organisation Profile", viewOnly: "View only", shortName: "Short name", logoAlt: "TDSP logo", orgNote: "Organisation details cannot be edited here yet: there is no database function for it.",
+        orgProfile: "Organisation Profile", viewOnly: "View only", shortName: "Short name", logoAlt: "TDSP logo", orgNote: "Administrators can edit these details below.",
         phonePrimary: "Primary phone", phoneSecondary: "Secondary phone", officialEmail: "Official email", website: "Website", address: "Physical address", notSetValue: "Not set",
         sMail: "Mail server", sInbox: "Website message inbox", sImages: "Linked email pictures", sNotify: "Staff notification preferences", sOrgEdit: "Organisation details editing", sMembership: "Membership configuration editing",
         configured: "Configured", notConfigured: "Not configured", unavailable: "Not available",
@@ -579,7 +583,7 @@ export const staffEn: Dictionary["staff"] = {
       signedInAs: "Signed in as",
       roles: "Your roles",
       none: "None",
-      waiting: { a: "Editing organisation details or membership settings in the system: there is no database function yet.", b: "Notification preferences for staff are not set up." },
+      waiting: { a: "Editing membership settings in the system: there is no database function yet.", b: "Email delivery of staff alerts is not connected yet; your notification choices are saved." },
     },
     private: {
       show: "Show private details",

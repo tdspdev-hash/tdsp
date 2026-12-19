@@ -1,5 +1,7 @@
 import { AlertTriangle, Building2, CheckCircle2, Clock, Coins, Globe, Languages, Mail, MinusCircle, Phone, Globe2, MapPin, Shield, SlidersHorizontal } from "lucide-react";
 import Image from "next/image";
+import { createClient } from "@/lib/supabase/server";
+import { NotifyPrefs, OrgForm } from "@/components/staff/settings/SettingsForms";
 import { PhotoCard } from "@/components/member/profile/PhotoCard";
 import styles from "@/components/staff/Staff.module.css";
 import { AdminNotice, AdminPageHeader } from "@/components/staff/ui";
@@ -17,20 +19,30 @@ type St = "ok" | "warn" | "na";
 export default async function StaffSettings({ params }: Props) {
   const { dict, s, p, header, user, roles } = await staffPage(params, "settings");
   const d = p.settings;
+  const canEditOrg = roles.includes("admin") || roles.includes("super_admin");
   const u = d.ui;
   const name = (await getOwnProfile(user.id))?.full_name ?? user.email ?? "";
   const has = (...names: string[]) => names.every((n) => !!process.env[n]?.trim());
   const mail = has("MAIL_HOST", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM_ADDRESS") ? "ok" : "warn";
   const inbox = has("CONTACT_EMAIL_TO") ? "ok" : "warn";
   const images = has("EMAIL_IMAGE_BASE_URL") ? "ok" : "warn";
-  const items: [string, St][] = [[u.sMail, mail], [u.sInbox, inbox], [u.sImages, images], [u.sNotify, "warn"], [u.sOrgEdit, "na"], [u.sMembership, "na"]];
+  const items: [string, St][] = [[u.sMail, mail], [u.sInbox, inbox], [u.sImages, images], [u.sNotify, "warn"], [u.sOrgEdit, canEditOrg ? "ok" : "na"], [u.sMembership, "na"]];
   const label: Record<St, string> = { ok: u.configured, warn: u.notConfigured, na: u.unavailable };
   const count = (k: St) => items.filter(([, v]) => v === k).length;
   const mark = (k: St, text?: string) => <span className={px.status} data-s={k}>{k === "ok" ? <CheckCircle2 size={18} aria-hidden="true" /> : k === "warn" ? <AlertTriangle size={18} aria-hidden="true" /> : <MinusCircle size={18} aria-hidden="true" />}{text ?? label[k]}</span>;
   const row = (Icon: React.ComponentType<{ size?: number; "aria-hidden"?: boolean | "true" }>, k: string, v: React.ReactNode) => <div key={k}><dt><Icon size={18} aria-hidden="true" />{k}</dt><dd>{v}</dd></div>;
   const roleText = roles.map((r) => p.staff.roleNames[r as keyof typeof p.staff.roleNames] ?? r).join(", ") || u.noRoles;
   const initials = name.trim().split(/\s+/).filter(Boolean).map((w, i, a) => (i === 0 || i === a.length - 1 ? w[0] : "")).join("").toUpperCase() || "?";
-  const phones = siteConfig.phones;
+  const sb = await createClient();
+  const { data: orgRaw } = await sb.rpc("get_organisation_settings" as never);
+  const org = (orgRaw ?? null) as Record<string, string | null> | null;
+  const { data: prefRaw } = await sb.rpc("staff_get_my_notification_preferences" as never);
+  const prefs = (prefRaw ?? {}) as Record<string, boolean>;
+  const phones = [org?.phone_primary, org?.phone_second].filter(Boolean).map((x) => ({ display: String(x) }));
+  const phoneFallback = siteConfig.phones;
+  const orgEmail = org?.email || siteConfig.email;
+  const orgSite = org?.website || siteConfig.url;
+  const orgValues = { nameEn: org?.name_en ?? dict.nav.orgDisplay, nameSw: org?.name_sw ?? dict.nav.orgDisplay, short: org?.short_name ?? "TDSP", phone1: org?.phone_primary ?? "", phone2: org?.phone_second ?? "", email: org?.email ?? "", address: org?.address ?? "", website: org?.website ?? "" };
   const navLabels = {
     navLabel: u.navLabel, overview: u.navOverview,
     items: [
@@ -59,20 +71,22 @@ export default async function StaffSettings({ params }: Props) {
             <div><strong>{dict.nav.orgDisplay}</strong><small>{u.shortName}: TDSP</small></div>
           </div>
           <p className={px.note}>{u.orgNote}</p>
+          {canEditOrg && <OrgForm initial={orgValues} e={u.edit} l={{ phonePrimary: u.phonePrimary, phoneSecondary: u.phoneSecondary, officialEmail: u.officialEmail, website: u.website, address: u.address }} />}
         </section>
         <section id="contact" className={px.card} aria-label={u.cContact}>
           {head(Phone, u.cContact)}
           <dl className={px.rows}>
-            {row(Phone, u.phonePrimary, phones[0]?.display ?? <span className={px.muted}>{u.notSetValue}</span>)}
-            {row(Phone, u.phoneSecondary, phones[1]?.display ?? <span className={px.muted}>{u.notSetValue}</span>)}
-            {row(Mail, u.officialEmail, siteConfig.email || <span className={px.muted}>{u.notSetValue}</span>)}
-            {row(Globe2, u.website, siteConfig.url)}
-            {row(MapPin, u.address, <span className={px.muted}>{u.notSetValue}</span>)}
+            {row(Phone, u.phonePrimary, (phones[0] ?? phoneFallback[0])?.display ?? <span className={px.muted}>{u.notSetValue}</span>)}
+            {row(Phone, u.phoneSecondary, (phones[1] ?? phoneFallback[1])?.display ?? <span className={px.muted}>{u.notSetValue}</span>)}
+            {row(Mail, u.officialEmail, orgEmail || <span className={px.muted}>{u.notSetValue}</span>)}
+            {row(Globe2, u.website, orgSite)}
+            {row(MapPin, u.address, org?.address || <span className={px.muted}>{u.notSetValue}</span>)}
           </dl>
         </section>
         <section id="email" className={px.card} aria-label={u.cEmail}>
           {head(Mail, u.cEmail)}
           <ul className={px.statusList}>{items.slice(0, 4).map(([k, v]) => <li key={k}><span>{k}</span>{mark(v)}</li>)}</ul>
+          <NotifyPrefs initial={prefs} e={u.edit} />
         </section>
         <section id="account" className={px.card} aria-label={u.yourAccount}>
           {head(Shield, u.yourAccount)}

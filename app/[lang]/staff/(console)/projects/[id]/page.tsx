@@ -1,12 +1,11 @@
-import { ProjectDetail } from "@/components/staff/preview/ProjectDetail";
-import { staffMetadata, staffPage } from "@/lib/staff/page";
+import { redirect } from "next/navigation";
+import { staffPage } from "@/lib/staff/page";
+import { staffPath } from "@/lib/staff/config";
 
 type Props = { params: Promise<{ lang: string; id: string }> };
-export const generateMetadata = ({ params }: Props) => staffMetadata(params, "projects");
 
-/** One project: DESIGN PREVIEW with demonstration data (nothing is read from or written to the database). */
+/** The project detail view was a design preview with invented data; it is not connected yet, so send people to the real list. */
 export default async function StaffProjectDetail({ params }: Props) {
   const { lang } = await staffPage(params, "projects");
-  const { id } = await params;
-  return <ProjectDetail lang={lang} id={id} />;
+  redirect(staffPath(lang, "projects"));
 }

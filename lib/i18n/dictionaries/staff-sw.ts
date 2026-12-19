@@ -19,6 +19,8 @@ export const staffSw = {
     memberLink: "Wewe ni mwanachama? Ingia hapa",
   },
   panel: {
+    shell: { searchLabel: "Tafuta kurasa", searchPlaceholder: "Tafuta kurasa…", noResults: "Hakuna ukurasa uliopatikana", footerLabel: "Viungo vya chini vya wafanyakazi" },
+    projectsReal: { notConnectedTitle: "Bado haijaunganishwa", notConnected: { a: "Hatua za mradi, maendeleo, ufuatiliaji na nyaraka bado havijaunganishwa kwenye ukurasa huu.", b: "Mapendekezo bado hayajaunganishwa.", c: "Hapa chini ni miradi iliyopo tayari kwa ajili ya ufadhili. Fedha zake zinasimamiwa kwenye ukurasa wa Ufadhili." }, listTitle: "Miradi iliyorekodiwa kwa ufadhili", cols: { project: "Mradi", status: "Hali", target: "Lengo la ufadhili", verified: "Kilichothibitishwa", progress: "Maendeleo" }, states: { active: "Uko wazi", paused: "Umesimamishwa", closed: "Umefungwa" }, empty: "Hakuna miradi iliyorekodiwa bado.", openFunding: "Fungua Ufadhili", notSet: "Haijawekwa", detailNote: "Ukurasa wa maelezo ya mradi haupatikani bado. Maelezo ya ufadhili yako kwenye ukurasa wa Ufadhili." },
     collapse: "Punguza au panua menyu",
     crumbLabel: "Njia ya ukurasa",
     table: {
@@ -51,7 +53,7 @@ export const staffSw = {
       farmers: "Idadi ya wakulima na vikundi vilivyosajiliwa.",
       requests: "Maombi ya huduma kutoka kwa wanachama: badilisha hali na andika maelezo.",
       jobs: "Unda, chapisha na funga nafasi za kazi zinazoonekana kwenye kurasa za Ajira.",
-      projects: "Fuatilia kila mradi: hatua, maendeleo, ufadhili, ufuatiliaji na nyaraka. Mfano wa muundo wenye data ya maonyesho.",
+      projects: "Fuatilia kila mradi. Ukurasa huu unaorodhesha miradi iliyorekodiwa kwa ufadhili; hatua, ufuatiliaji na nyaraka bado havijaunganishwa.",
       documents: "Nyaraka za umma zilizochapishwa na upakiaji wa waraka mpya.",
       staff: "Wafanyakazi, majukumu yao na ruhusa.",
       reports: "Ripoti ya kipindi kutoka kwenye hifadhidata, unaweza kupakua CSV.",
@@ -426,6 +428,7 @@ export const staffSw = {
         roles: "Majukumu",
         since: "Tangu",
       },
+      kpi: { total: "Wafanyakazi wenye ufikiaji", admins: "Wasimamizi", supers: "Wasimamizi wakuu", others: "Majukumu mengine ya wafanyakazi", note: "Watu wenye jukumu la wafanyakazi" },
       roleNames: {
         staff: "Mfanyakazi",
         admin: "Msimamizi",
@@ -544,11 +547,12 @@ export const staffSw = {
     },
     settings: {
       ui: {
+        edit: { edit: "Hariri taarifa", cancel: "Ghairi", save: "Hifadhi mabadiliko", saving: "Inahifadhi…", saved: "Imehifadhiwa.", failed: "Haikuweza kuhifadhi. Tafadhali jaribu tena.", forbidden: "Huna ruhusa ya kubadilisha taarifa hizi.", nameEn: "Jina (Kiingereza)", nameSw: "Jina (Kiswahili)", short: "Jina fupi", orgNoteSaved: "Imehifadhiwa hapa. Tovuti ya umma na barua pepe bado zinatumia thamani zake hadi ziunganishwe na rekodi hii.", prefsTitle: "Arifa zangu", prefsText: "Chagua matukio unayotaka kujulishwa. Chaguo lako linahifadhiwa; kutuma arifa kwa barua pepe bado hakujaunganishwa.", on: "Imewashwa", off: "Imezimwa", events: { new_application: "Ombi jipya la uanachama", payment_receipt: "Risiti ya malipo ya kukagua", funding_payment: "Malipo ya ufadhili ya kukagua", service_request: "Ombi jipya la huduma", job_vacancy: "Mabadiliko ya nafasi ya kazi" }, prefsFailed: "Haikuweza kuhifadhi chaguo lako." },
         subtitle: "Simamia taarifa za shirika, mawasiliano, mapendeleo ya akaunti na mipangilio ya mfumo.",
         navLabel: "Sehemu za mipangilio", navOverview: "Muhtasari", navOrg: "Shirika", navContact: "Mawasiliano", navEmail: "Barua pepe na Arifa", navAccount: "Akaunti na Usalama", navLang: "Lugha na Eneo", navSystem: "Mfumo",
         cOrg: "Shirika", cOrgX: "Utambulisho na taarifa za shirika", cContact: "Taarifa za Mawasiliano", cContactX: "Simu, barua pepe na anwani", cEmail: "Barua pepe na Arifa", cEmailX: "Huduma za barua pepe na hali ya arifa",
         cAccount: "Akaunti na Usalama", cAccountX: "Wasifu wako na ufikiaji", cLang: "Lugha na Eneo", cLangX: "Lugha, tarehe na mapendeleo ya eneo", cSystem: "Mipangilio ya Mfumo", cSystemX: "Hali ya usanidi na yanayosubiri",
-        orgProfile: "Wasifu wa Shirika", viewOnly: "Kuangalia tu", shortName: "Jina fupi", logoAlt: "Nembo ya TDSP", orgNote: "Taarifa za shirika bado haziwezi kuhaririwa hapa: hakuna kazi ya hifadhidata kwa hilo.",
+        orgProfile: "Wasifu wa Shirika", viewOnly: "Kuangalia tu", shortName: "Jina fupi", logoAlt: "Nembo ya TDSP", orgNote: "Wasimamizi wanaweza kuhariri taarifa hizi hapa chini.",
         phonePrimary: "Simu ya kwanza", phoneSecondary: "Simu ya pili", officialEmail: "Barua pepe rasmi", website: "Tovuti", address: "Anwani ya makazi", notSetValue: "Haijawekwa",
         sMail: "Seva ya kutuma barua pepe", sInbox: "Anwani ya kupokea ujumbe wa tovuti", sImages: "Picha za barua pepe kutoka mtandaoni", sNotify: "Mapendeleo ya arifa za wafanyakazi", sOrgEdit: "Kuhariri taarifa za shirika", sMembership: "Kuhariri mipangilio ya uanachama",
         configured: "Imewekwa", notConfigured: "Haijawekwa", unavailable: "Haipatikani",
@@ -576,7 +580,7 @@ export const staffSw = {
       signedInAs: "Umeingia kama",
       roles: "Majukumu yako",
       none: "Hakuna",
-      waiting: { a: "Kubadilisha taarifa za shirika au mipangilio ya uanachama kwenye mfumo: hakuna kazi ya hifadhidata bado.", b: "Mapendeleo ya arifa kwa wafanyakazi hayajawekwa." },
+      waiting: { a: "Kubadilisha mipangilio ya uanachama kwenye mfumo: hakuna kazi ya hifadhidata bado.", b: "Kutuma arifa za wafanyakazi kwa barua pepe bado hakujaunganishwa; chaguo zako za arifa zinahifadhiwa." },
     },
     private: {
       show: "Onyesha taarifa binafsi",
