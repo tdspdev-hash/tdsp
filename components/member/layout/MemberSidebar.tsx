@@ -145,6 +145,7 @@ export function MemberSidebar({ lang, dict, name, category, unread, locked = [],
           {accountLabel && <p className={styles.accountLabel}>{accountLabel}</p>}
           <button type="button" className={styles.logout} onClick={async () => { await signOutMember(); router.refresh(); }}><LogOut size={22} aria-hidden="true" />{logoutLabel}</button>
         </div>
+        {collapseLabel && <div className={styles.art} aria-hidden="true" />}
       </aside>
     </>
   );
