@@ -583,7 +583,7 @@ export const sw = {
     },
   },
   providersPage: {
-    list: { title: "Watoa huduma waliochapishwa", intro: "TDSP huunganisha tu; haihakikishii ubora, bei wala upatikanaji wa huduma.", verified: "Imethibitishwa na TDSP", unverified: "Haijathibitishwa" },
+    list: { title: "Watoa Huduma Waliochapishwa", intro: "TDSP huunganisha tu; haihakikishii ubora, bei wala upatikanaji wa huduma.", verified: "Imethibitishwa na TDSP", unverified: "Haijathibitishwa", subtitle: "Gundua watoa huduma wanaosaidia wakulima na shughuli za kilimo katika mnyororo wa thamani.", search: "Tafuta kwa jina la mtoa huduma", allCategories: "Aina zote za huduma", category: "Aina ya huduma", clear: "Futa vichujio", count: "Watoa huduma {n} wanalingana", countOne: "Mtoa huduma 1 analingana", none: "Hakuna watoa huduma wanaolingana. Jaribu jina au aina nyingine ya huduma.", view: "Angalia maelezo", details: "Maelezo ya mtoa huduma", close: "Funga", about: "Kuhusu mtoa huduma huyu", serviceCategory: "Aina ya huduma", noDescription: "Maelezo bado hayajatolewa.", contactTitle: "Taarifa za mawasiliano", noContact: "Mtoa huduma huyu hajakubali mawasiliano yake yaonekane hadharani. Tumia kitufe hapa chini kuomba taarifa kutoka TDSP.", ask: "Omba taarifa kutoka TDSP", disclaimer: "TDSP huunganisha tu; haihakikishii ubora, bei wala upatikanaji wa huduma." },
     title: "Watoa Huduma",
     breadcrumbLabel: "Njia ya ukurasa",
     hero: {

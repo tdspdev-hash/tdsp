@@ -139,12 +139,12 @@ export const listMarketListings = cache(async (): Promise<StaffList<StaffListing
   return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), listerId: String(r.lister_id), phone: people.get(String(r.lister_id))?.phone ?? "", lister: people.get(String(r.lister_id))?.name || "-", produce: s(r.produce) ?? "", quantity: s(r.quantity_note), from: s(r.available_from), until: s(r.available_until), status: s(r.status) ?? "", note: s(r.review_note), createdAt: s(r.created_at) ?? "" })) };
 });
 
-export type StaffProvider = { id: string; name: string; category: string; descSw: string; descEn: string; region: number | null; district: number | null; phone: string; email: string; contactPublic: boolean; verification: string; publication: string };
+export type StaffProvider = { id: string; name: string; category: string; descSw: string; descEn: string; region: number | null; district: number | null; phone: string; email: string; contactPublic: boolean; verification: string; publication: string; createdAt: string; isSample: boolean };
 export const listProviders = cache(async (): Promise<StaffList<StaffProvider>> => {
   const { data, error } = await (await createClient()).rpc("staff_list_providers", { p_limit: 100, p_offset: 0 });
   if (error) return failed(error.code);
   const num = (v: unknown) => (typeof v === "number" ? v : null);
-  return { kind: "allowed", rows: ((data as Row[] | null) ?? []).map((r) => ({ id: String(r.id), name: s(r.name) ?? "", category: s(r.category_key) ?? "", descSw: s(r.description_sw) ?? "", descEn: s(r.description_en) ?? "", region: num(r.region_id), district: num(r.district_id), phone: s(r.contact_phone) ?? "", email: s(r.contact_email) ?? "", contactPublic: r.contact_public === true, verification: s(r.verification_status) ?? "", publication: s(r.publication_status) ?? "" })) };
+  return { kind: "allowed", rows: ((data as Row[] | null) ?? []).map((r) => ({ id: String(r.id), name: s(r.name) ?? "", category: s(r.category_key) ?? "", descSw: s(r.description_sw) ?? "", descEn: s(r.description_en) ?? "", region: num(r.region_id), district: num(r.district_id), phone: s(r.contact_phone) ?? "", email: s(r.contact_email) ?? "", contactPublic: r.contact_public === true, verification: s(r.verification_status) ?? "", publication: s(r.publication_status) ?? "", createdAt: s(r.created_at) ?? "", isSample: r.is_sample === true })) };
 });
 
 export type ProviderCategory = { key: string; nameSw: string; nameEn: string };

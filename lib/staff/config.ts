@@ -1,4 +1,4 @@
-import { BarChart3, Briefcase, ClipboardList, FileText, HandCoins, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, Briefcase, FolderKanban, ClipboardList, FileText, HandCoins, Handshake, IdCard, LayoutDashboard, ScrollText, Settings, ShieldCheck, Sprout, Store, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/i18n/config";
  * `permission` is documentation only: the database functions enforce every permission, never this list.
  */
 /** The sidebar groups, in order. "dashboard" is one item shown on its own; the others are collapsible. */
-export const STAFF_NAV_GROUPS = ["dashboard", "people", "finance", "operations", "admin"] as const;
+export const STAFF_NAV_GROUPS = ["dashboard", "people", "finance", "operations", "projects", "admin"] as const;
 export type StaffNavGroup = (typeof STAFF_NAV_GROUPS)[number];
 
 export const STAFF_SECTIONS = [
@@ -19,11 +19,12 @@ export const STAFF_SECTIONS = [
   { key: "jobs", slug: "jobs", Icon: Briefcase, ready: true, permission: "jobs.view, jobs.create", group: "operations" },
   { key: "listings", slug: "listings", Icon: Store, ready: true, permission: "marketplace.manage", group: "operations" },
   { key: "providers", slug: "providers", Icon: Handshake, ready: true, permission: "providers.manage", group: "operations" },
+  { key: "projects", slug: "projects", Icon: FolderKanban, ready: true, permission: null, group: "projects" },
   { key: "funding", slug: "funding", Icon: HandCoins, ready: true, permission: "funding.manage, funding.verify", group: "finance" },
   { key: "staff", slug: "staff", Icon: ShieldCheck, ready: true, permission: null, group: "admin" },
   { key: "agents", slug: "agents", Icon: UsersRound, ready: true, permission: "agents.manage", group: "people" },
   { key: "reports", slug: "reports", Icon: BarChart3, ready: true, permission: "reports.export", group: "admin" },
-  { key: "audit", slug: "audit", Icon: ScrollText, ready: true, permission: null, group: "admin" },
+  { key: "audit", slug: "system-activities", Icon: ScrollText, ready: true, permission: null, group: "admin" },
   { key: "settings", slug: "settings", Icon: Settings, ready: true, permission: null, group: "admin" },
 ] as const satisfies readonly { key: string; slug: string; Icon: LucideIcon; ready: boolean; permission: string | null; group: StaffNavGroup }[];
 

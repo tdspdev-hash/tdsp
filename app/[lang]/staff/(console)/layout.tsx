@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
+import { StaffBottomNav } from "@/components/staff/StaffBottomNav";
 import { DrawerToggle } from "@/components/member/layout/DrawerToggle";
 import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
 import { requireStaff } from "@/lib/auth/staff";
@@ -47,14 +48,14 @@ export default async function StaffLayout({ children, params }: Props) {
   // staff_work_queue includes a queue only for a permission the person holds, so it tells us about service requests, market listings and providers.
   const [funding, reports, documents, jobs] = await Promise.all([listFundingProjects(), canViewReports(), canManageDocuments(), listJobVacancies()]);
   // Staff, agents and the audit log are administrator-only functions in the database (they check the administrator role, not a permission name).
-  const allowed: Record<string, boolean> = { membership: access.applications || access.members, farmers: access.overview, requests: queue.has.requests, listings: queue.has.listings, providers: queue.has.providers, funding: funding.kind === "allowed", payments: access.applications || access.members || isAdmin, documents, jobs: jobs.kind === "allowed", reports, staff: isAdmin, agents: isAdmin, audit: isAdmin };
+  const allowed: Record<string, boolean> = { membership: access.applications || access.members, farmers: access.overview, requests: queue.has.requests, listings: queue.has.listings, providers: queue.has.providers, funding: funding.kind === "allowed", payments: access.applications || access.members || isAdmin, documents, jobs: jobs.kind !== "forbidden", reports, staff: isAdmin, agents: isAdmin, audit: isAdmin };
   // A group appears only when at least one of its items is allowed (the filter leaves nothing for it otherwise).
   const labels = s.panel.dash.navGroups;
   const items = STAFF_NAV_GROUPS.flatMap((g) => STAFF_SECTIONS.filter((x) => x.group === g && (allowed[x.key] ?? true)).map(({ key, slug }) => ({ key, href: staffPath(lang, slug), label: s.nav[key], group: g === "dashboard" ? undefined : g, groupLabel: g === "dashboard" ? undefined : labels[g] })));
 
   return (
     <div className={styles.page}>
-      <header className={styles.topbar}>
+      <header className={styles.topbar} data-area="staff">
         <div className={`containerWide ${styles.topbarInner}`}>
           <DrawerToggle label={d.sidebar.open} />
           <Link href={staffPath(lang, "dashboard")} className={styles.brand}>
@@ -99,6 +100,7 @@ export default async function StaffLayout({ children, params }: Props) {
           </footer>
         </div>
       </div>
+      <StaffBottomNav lang={lang} nav={dict.nav} items={items.map(({ key, href, label }) => ({ key, href, label }))} label={s.panel.bottomNav.label} shortProjects={s.panel.bottomNav.projects} more={d.more} logoutLabel={d.sidebar.logout} />
     </div>
   );
 }

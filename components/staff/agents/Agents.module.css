@@ -1,0 +1,79 @@
+/* Agents: header with the primary action, five figures, status pills, initials avatars, phone cards and the filled detail tabs. Shared pieces come from Membership.module.css. */
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 0 0 var(--space-3); }
+.top > div { min-width: 0; }
+.top h1 { margin: 0; font-size: clamp(1.6rem, 2.4vw, 2rem); color: var(--color-forest); line-height: 1.15; }
+.top p { margin: 6px 0 0; color: #46564c; }
+.titleRow { display: flex; align-items: center; gap: 12px; }
+.titleIcon { flex: none; display: none; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: #e6f3ea; color: var(--color-brand); }
+@media (max-width: 899px) { .titleIcon { display: grid; } }
+.deskOnly.deskOnly { display: inline-flex; }
+.mobOnly.mobOnly { display: none; }
+@media (max-width: 899px) { .deskOnly.deskOnly { display: none; } .mobOnly.mobOnly { display: inline-flex; width: 100%; } }
+
+.kpis { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpis > li { min-width: 0; }
+.kpis > li:last-child { grid-column: 1 / -1; }
+@media (min-width: 1100px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.7fr); } .kpis > li:last-child { grid-column: auto; } }
+.capCard { height: 100%; display: grid; gap: 8px; align-content: center; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 14px; background: #fff; }
+.capHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+.capHead span { display: inline-flex; align-items: center; gap: 8px; color: var(--color-forest); }
+.capHead svg { color: var(--color-brand); }
+.capHead b { font-size: 1.35rem; }
+.capFoot { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; font-weight: 700; color: #46564c; }
+.capFoot span:first-child { color: var(--color-brand-dark); }
+
+.tabs { display: flex; gap: 8px; margin: 0 0 var(--space-2); overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; min-height: 44px; padding: 8px 18px; border: 1px solid var(--color-line); border-radius: 10px; background: #fff; color: var(--color-forest); font: inherit; font-weight: 700; cursor: pointer; }
+.tabs button:hover { background: var(--color-brand-soft); }
+.tabs button[aria-pressed="true"], .tabs button[aria-selected="true"] { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+.tabs button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (max-width: 479px) { .tabs { gap: 6px; } .tabs button { min-height: 38px; padding: 6px 9px; font-size: 0.78rem; } }
+
+.initials { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #dff3e6; color: var(--color-brand-dark); font-weight: 800; font-size: 0.9rem; }
+.initials.lg { width: 64px; height: 64px; font-size: 1.4rem; }
+@media (max-width: 479px) { .initials.lg { width: 52px; height: 52px; font-size: 1.15rem; } }
+
+.pctCell { display: grid; gap: 4px; min-width: 96px; font-size: 0.82rem; font-weight: 700; }
+.apply { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 10px; background: var(--color-brand); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.apply:hover { background: var(--color-brand-dark); }
+.hideMobile { display: none !important; }
+@media (min-width: 900px) { .hideMobile { display: grid !important; } }
+
+/* Phone card: whole card opens the agent */
+.cardLink { display: grid; gap: 10px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.cardTop { display: flex; align-items: center; gap: 12px; }
+.cardTop > div { flex: 1; min-width: 0; }
+.cardTop strong { display: block; overflow-wrap: anywhere; }
+.chev { flex: none; color: #6a7a70; }
+.capLine { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; }
+
+/* Agent detail header */
+.dHead { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 0 0 var(--space-3); }
+.dHead .who { flex: 1; min-width: 12rem; }
+.dHead h1 { margin: 0; font-size: clamp(1.35rem, 2.2vw, 1.8rem); color: var(--color-forest); line-height: 1.15; overflow-wrap: anywhere; }
+.dMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px; color: #46564c; font-size: 0.92rem; }
+.dMeta span { display: inline-flex; align-items: center; gap: 6px; }
+.dActions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 639px) { .dActions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .dActions > * { justify-content: center; min-width: 0; text-align: center; } .dActions > *:last-child { grid-column: 1 / -1; } }
+.warn { border-color: #e7c76a !important; color: #8a5a00 !important; background: #fffaf0 !important; }
+.danger { border-color: #e2a3a0 !important; color: #b3261e !important; background: #fff6f5 !important; }
+.qaGrid { display: grid; gap: var(--space-2); }
+@media (min-width: 900px) { .qaGrid { grid-template-columns: 1fr 1fr; } }
+.qa { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.qa button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--color-brand); border-radius: 10px; background: #fff; color: var(--color-brand-dark); font: inherit; font-weight: 700; cursor: pointer; }
+.qa button:hover { background: var(--color-brand-soft); }
+.qa button.danger { border-color: #e2a3a0; color: #b3261e; }
+@media (max-width: 639px) { .qa button { flex: 1 1 100%; justify-content: center; } }
+.personCard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--color-line); border-radius: 12px; background: #fff; }
+.personCard > div { flex: 1 1 9rem; min-width: 0; }
+.personCard strong { display: block; overflow-wrap: anywhere; }
+.personCard small { display: block; color: #5d6b63; font-size: 0.8rem; }
+.search { position: relative; margin: 10px 0 0; }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #6a7a70; pointer-events: none; }
+.search input { width: 100%; min-height: 44px; padding: 8px 12px 8px 38px; border: 1px solid var(--color-line); border-radius: 10px; font: inherit; }
+
+
+/* Toolbar: search, status, the two dates, Reset, Apply Filters in one row from 1100px */
+@media (min-width: 1100px) { .toolbarA.toolbarA { grid-template-columns: minmax(0, 2fr) 11rem minmax(0, 2.2fr) auto auto; align-items: end; } .toolbarA .dates { grid-column: auto; } }
+@media (max-width: 1099px) { .apply { grid-column: 1 / -1; } }

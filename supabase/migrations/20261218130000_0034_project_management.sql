@@ -169,6 +169,20 @@ begin
   end if;
 end $$;
 
+-- Helpers used by the Storage policies below (moved here so they exist when the policies are created).
+create function private.can_see_projects() returns boolean language sql stable security definer set search_path = '' as $$
+  select private.has_permission('projects.view') or private.has_permission('projects.manage') or private.has_permission('projects.assign') or private.has_permission('projects.publish')
+$$;
+revoke all on function private.can_see_projects() from public, anon, authenticated;
+grant execute on function private.can_see_projects() to authenticated;      -- used by a Storage policy, which runs with the caller's rights (same pattern as private.has_permission, 0003)
+
+create function private.project_exists(p_id text) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.projects where id::text = p_id)
+$$;
+revoke all on function private.project_exists(text) from public, anon, authenticated;
+grant execute on function private.project_exists(text) to authenticated;    -- used by the Storage upload policy
+
+-- Allowed combinations of status and stage (see the matrix at the top).
 create policy project_docs_staff_read on storage.objects for select to authenticated
   using (bucket_id = 'project-documents' and (select private.can_see_projects()));
 -- Upload: projects.manage, only as <existing project id>/<uuid>.pdf|docx. The folder must be a real project, so files cannot be parked anywhere else.
@@ -184,19 +198,6 @@ create policy project_docs_staff_insert on storage.objects for insert to authent
 --                      assign = change owner/team, assign a follow-up to a person.   publish = publish/unpublish projects and progress updates.
 --    Funding verification stays with funding.manage / funding.verify (0027); NOTHING here can record, verify or change money.
 -- ============================================================================
-create function private.can_see_projects() returns boolean language sql stable security definer set search_path = '' as $$
-  select private.has_permission('projects.view') or private.has_permission('projects.manage') or private.has_permission('projects.assign') or private.has_permission('projects.publish')
-$$;
-revoke all on function private.can_see_projects() from public, anon, authenticated;
-grant execute on function private.can_see_projects() to authenticated;      -- used by a Storage policy, which runs with the caller's rights (same pattern as private.has_permission, 0003)
-
-create function private.project_exists(p_id text) returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.projects where id::text = p_id)
-$$;
-revoke all on function private.project_exists(text) from public, anon, authenticated;
-grant execute on function private.project_exists(text) to authenticated;    -- used by the Storage upload policy
-
--- Allowed combinations of status and stage (see the matrix at the top).
 create function private.project_state_ok(p_status text, p_stage text) returns boolean language sql immutable set search_path = '' as $$
   select (p_status = 'planned' and p_stage in ('proposal', 'review', 'approved'))
       or (p_status = 'ongoing' and p_stage in ('approved', 'running'))

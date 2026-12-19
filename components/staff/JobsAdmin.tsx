@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { Archive, Briefcase, CheckCircle2, Eye, FileEdit, Lock, Pencil, Plus } from "lucide-react";
 import { shortDate } from "@/components/member/membership/format";
 import { createClient } from "@/lib/supabase/client";
+import { DEMO_APPLICATIONS, DEMO_EMPLOYERS, fmtDate, previewText } from "@/lib/staff/preview";
+import { DataList } from "./preview/DataList";
+import { Badge } from "./preview/Visuals";
+import pv from "./preview/Preview.module.css";
 import type { StaffVacancy } from "@/lib/data/staff";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import type { Locale } from "@/lib/i18n/config";
@@ -39,7 +43,7 @@ const fromRow = (r: StaffVacancy): Form => ({
 });
 
 /** Create or edit one vacancy. Required fields and the closing date are checked here for a clear message; the database checks them again and enforces the permission. */
-function VacancyForm({ id, initial, d, jp, onSaved }: { id: string | null; initial: Form; d: Dict; jp: JP; onSaved: (message: string) => void }) {
+function VacancyForm({ lang, id, initial, d, jp, onSaved, preview = false }: { lang: Locale; id: string | null; initial: Form; d: Dict; jp: JP; onSaved: (message: string) => void; preview?: boolean }) {
   const router = useRouter();
   const [v, setV] = useState<Form>(initial);
   const [busy, setBusy] = useState(false);
@@ -53,6 +57,7 @@ function VacancyForm({ id, initial, d, jp, onSaved }: { id: string | null; initi
     if (required.some((x) => !x.trim())) return setMessage({ tone: "bad", text: d.missing });
     if (v.closes_on < today) return setMessage({ tone: "bad", text: d.badDate });
     if (v.apply_url.trim() && !/^https:\/\/\S+$/.test(v.apply_url.trim())) return setMessage({ tone: "bad", text: d.badUrl });
+    if (preview) return setMessage({ tone: "ok", text: previewText(lang).jobs.previewOnly });
     setBusy(true);
     const { error } = await createClient().rpc("staff_save_job_vacancy" as never, { p_id: id, p_data: { ...v, openings: Math.max(1, Number(v.openings) || 1) } } as never);
     setBusy(false);
@@ -103,7 +108,7 @@ function VacancyForm({ id, initial, d, jp, onSaved }: { id: string | null; initi
 }
 
 /** One vacancy: its facts, edit, and the status moves allowed from where it is. Publishing, closing and archiving each ask first. */
-function VacancyDetail({ row, lang, d, c, jp, startEditing = false }: { row: StaffVacancy; lang: Locale; d: Dict; c: Common; jp: JP; startEditing?: boolean }) {
+function VacancyDetail({ row, lang, d, c, jp, startEditing = false, preview = false }: { row: StaffVacancy; lang: Locale; d: Dict; c: Common; jp: JP; startEditing?: boolean; preview?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(startEditing);
   const [asking, setAsking] = useState<"published" | "closed" | "archived" | null>(null);
@@ -111,7 +116,9 @@ function VacancyDetail({ row, lang, d, c, jp, startEditing = false }: { row: Sta
   const [message, setMessage] = useState<Message>(null);
   const day = (iso: string) => (iso ? shortDate(lang, `${iso.slice(0, 10)}T00:00:00Z`) : "-");
   const change = async (status: "published" | "closed" | "archived") => {
-    setAsking(null); setBusy(true); setMessage(null);
+    setAsking(null); setMessage(null);
+    if (preview) return setMessage({ tone: "ok", text: previewText(lang).jobs.previewOnly });
+    setBusy(true);
     const { error } = await createClient().rpc("staff_set_job_vacancy_status" as never, { p_id: row.id, p_status: status } as never);
     setBusy(false);
     if (error) return setMessage({ tone: "bad", text: d.failed });
@@ -119,7 +126,7 @@ function VacancyDetail({ row, lang, d, c, jp, startEditing = false }: { row: Sta
     router.refresh();
   };
   const confirmText = { published: [d.confirmPublishTitle, d.confirmPublishText], closed: [d.confirmCloseTitle, d.confirmCloseText], archived: [d.confirmArchiveTitle, d.confirmArchiveText] } as const;
-  if (editing) return <VacancyForm id={row.id} initial={fromRow(row)} d={d} jp={jp} onSaved={(t) => { setEditing(false); setMessage({ tone: "ok", text: t }); }} />;
+  if (editing) return <VacancyForm lang={lang} preview={preview} id={row.id} initial={fromRow(row)} d={d} jp={jp} onSaved={(t) => { setEditing(false); setMessage({ tone: "ok", text: t }); }} />;
   const title = lang === "sw" ? row.titleSw : row.titleEn;
   const summary = lang === "sw" ? row.summarySw : row.summaryEn;
   return (
@@ -195,7 +202,9 @@ function JobsOverview({ rows, lang, d, onAll, onOpen }: { rows: StaffVacancy[]; 
   );
 }
 
-export function JobsAdmin({ lang, d, c, labels, rows, jp }: { lang: Locale; d: Dict; c: Common; labels: DataLabels; rows: StaffVacancy[]; jp: JP }) {
+export function JobsAdmin({ lang, d, c, labels, rows, jp, preview = false }: { lang: Locale; d: Dict; c: Common; labels: DataLabels; rows: StaffVacancy[]; jp: JP; preview?: boolean }) {
+  const pt = previewText(lang);
+  const [demo, setDemo] = useState<{ title: string; rows: string[][] } | null>(null);
   const [tab, setTab] = useState<"overview" | "all" | "employers" | "applications">("overview");
   const [detail, setDetail] = useState<{ id: string; edit: boolean } | null>(null);
   const [creating, setCreating] = useState(false);
@@ -205,17 +214,35 @@ export function JobsAdmin({ lang, d, c, labels, rows, jp }: { lang: Locale; d: D
   const data = rows.map((r) => ({ id: r.id, filter: r.status, status: { label: closingSoon(r) ? d.statusLabels.closingSoon : d.statusLabels[r.status], tone: closingSoon(r) ? "wait" as const : tone(r.status) }, cells: { title: title(r), employer: r.employer, region: r.region, closes: day(r.closesOn) } }));
   return (
     <>
-      <div className={styles.toolbar}>
+      {preview && <p className={pv.demo} role="note">{pt.jobs.demo}</p>}
+      <div className={styles.tabsRow}>
+        <div role="tablist" aria-label={d.tabs.label} className={styles.tabs}>
+          {(["overview", "all", "employers", "applications"] as const).map((t) => <button key={t} type="button" role="tab" id={`jobs-tab-${t}`} aria-selected={tab === t} aria-controls="jobs-panel" className={styles.tab} onClick={() => setTab(t)}>{d.tabs[t]}</button>)}
+        </div>
         <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} aria-haspopup="dialog" onClick={() => { setDone(null); setCreating(true); }}><Plus size={18} aria-hidden="true" /> {d.newVacancy}</button>
-      </div>
-      <div role="tablist" aria-label={d.tabs.label} className={styles.tabs}>
-        {(["overview", "all", "employers", "applications"] as const).map((t) => <button key={t} type="button" role="tab" id={`jobs-tab-${t}`} aria-selected={tab === t} aria-controls="jobs-panel" className={styles.tab} onClick={() => setTab(t)}>{d.tabs[t]}</button>)}
       </div>
       <p className={styles.muted}>{d.note}</p>
       {done && <p role="status" className={styles.banner} data-tone="ok">{done}</p>}
       <div id="jobs-panel" role="tabpanel" aria-labelledby={`jobs-tab-${tab}`}>
       {tab === "overview" ? <JobsOverview rows={rows} lang={lang} d={d} onAll={() => setTab("all")} onOpen={(id, edit) => setDetail({ id, edit })} />
-      : tab === "employers" || tab === "applications" ? <p className={styles.callout}>{d.pending[tab]}</p>
+      : tab === "employers" ? (
+        <section className={pv.card}>
+          <p className={pv.demo} role="note">{pt.jobs.demo}</p>
+          <DataList rows={DEMO_EMPLOYERS.map((e) => ({ ...e }))} caption={pt.jobs.employers} empty={pt.none} cols={[
+            { key: "name", label: pt.jobs.employer, render: (e) => <b>{e.name}</b> }, { key: "org", label: pt.jobs.org, render: (e) => e.org }, { key: "contact", label: pt.jobs.contact, render: (e) => e.contact },
+            { key: "region", label: pt.jobs.location, render: (e) => e.region }, { key: "n", label: pt.jobs.count, render: (e) => e.vacancies },
+            { key: "status", label: pt.jobs.status, render: (e) => <Badge tone={e.status === "active" ? "green" : "gray"}>{e.status === "active" ? pt.jobs.active : pt.jobs.inactive}</Badge> },
+          ]} actions={(e) => <button type="button" className={pv.icon} aria-label={`${pt.view}: ${e.name}`} onClick={() => setDemo({ title: e.name, rows: [[pt.jobs.employer, e.name], [pt.jobs.org, e.org], [pt.jobs.contact, e.contact], [pt.jobs.location, e.region], [pt.jobs.count, String(e.vacancies)], [pt.jobs.status, e.status === "active" ? pt.jobs.active : pt.jobs.inactive]] })}><Eye size={18} aria-hidden="true" /></button>} />
+        </section>
+      ) : tab === "applications" ? (
+        <section className={pv.card}>
+          <p className={pv.demo} role="note">{pt.jobs.demo}</p>
+          <DataList rows={DEMO_APPLICATIONS.map((a) => ({ ...a }))} caption={pt.jobs.applications} empty={pt.none} cols={[
+            { key: "who", label: pt.jobs.applicant, render: (a) => <b>{a.applicant}</b> }, { key: "vac", label: pt.jobs.vacancy, render: (a) => a.vacancy }, { key: "date", label: pt.jobs.date, render: (a) => fmtDate(lang, a.date) },
+            { key: "status", label: pt.jobs.status, render: (a) => <Badge tone={a.status === "shortlisted" ? "green" : a.status === "declined" ? "red" : a.status === "reviewing" ? "gold" : "blue"}>{pt.jobs.app[a.status]}</Badge> },
+          ]} actions={(a) => <button type="button" className={pv.icon} aria-label={`${pt.view}: ${a.applicant}`} onClick={() => setDemo({ title: a.applicant, rows: [[pt.jobs.applicant, a.applicant], [pt.jobs.vacancy, a.vacancy], [pt.jobs.date, fmtDate(lang, a.date)], [pt.jobs.status, pt.jobs.app[a.status]]] })}><Eye size={18} aria-hidden="true" /></button>} />
+        </section>
+      )
       : rows.length === 0 ? <p className={styles.empty}>{d.empty}</p> : (
         <AdminDataTable
           columns={(["title", "employer", "region", "closes"] as const).map((key) => ({ key, label: d.cols[key] }))}
@@ -223,15 +250,18 @@ export function JobsAdmin({ lang, d, c, labels, rows, jp }: { lang: Locale; d: D
           labels={labels}
           filters={(["draft", "published", "closed", "archived"] as const).map((value) => ({ value, label: d.statusLabels[value] }))}
           modalTitle={(id) => { const r = rows.find((x) => x.id === id); return r ? title(r) : d.editTitle; }}
-          renderActions={(id) => { const r = rows.find((x) => x.id === id); return r ? <VacancyDetail row={r} lang={lang} d={d} c={c} jp={jp} /> : null; }}
+          renderActions={(id) => { const r = rows.find((x) => x.id === id); return r ? <VacancyDetail row={r} lang={lang} d={d} c={c} jp={jp} preview={preview} /> : null; }}
         />
       )}
       </div>
       <AdminModal open={detail !== null} title={(() => { const r = rows.find((x) => x.id === detail?.id); return r ? title(r) : d.editTitle; })()} closeLabel={labels.close} onClose={() => setDetail(null)}>
-        {detail && rows.find((x) => x.id === detail.id) && <VacancyDetail key={`${detail.id}-${detail.edit}`} row={rows.find((x) => x.id === detail.id)!} lang={lang} d={d} c={c} jp={jp} startEditing={detail.edit} />}
+        {detail && rows.find((x) => x.id === detail.id) && <VacancyDetail key={`${detail.id}-${detail.edit}`} row={rows.find((x) => x.id === detail.id)!} lang={lang} d={d} c={c} jp={jp} startEditing={detail.edit} preview={preview} />}
+      </AdminModal>
+      <AdminModal open={demo !== null} title={demo?.title ?? ""} closeLabel={labels.close} onClose={() => setDemo(null)}>
+        {demo && <><p className={pv.demo} role="note">{pt.jobs.demo}</p><dl className={styles.facts}>{demo.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
       </AdminModal>
       <AdminModal open={creating} title={d.newTitle} closeLabel={labels.close} onClose={() => setCreating(false)}>
-        <VacancyForm id={null} initial={EMPTY} d={d} jp={jp} onSaved={(t) => { setCreating(false); setDone(t); }} />
+        <VacancyForm lang={lang} preview={preview} id={null} initial={EMPTY} d={d} jp={jp} onSaved={(t) => { setCreating(false); setDone(t); }} />
       </AdminModal>
     </>
   );

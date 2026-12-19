@@ -8,6 +8,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { isPreview } from "@/lib/preview";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import "flag-icons/css/flag-icons.min.css";
 import "../globals.css";
 import styles from "./layout.module.css";
 
