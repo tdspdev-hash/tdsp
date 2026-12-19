@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
+import { StaffFooter } from "@/components/staff/shell/StaffFooter";
+import { StaffSearch } from "@/components/staff/shell/StaffSearch";
 import { StaffBottomNav } from "@/components/staff/StaffBottomNav";
 import { DrawerToggle } from "@/components/member/layout/DrawerToggle";
 import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
@@ -62,6 +64,7 @@ export default async function StaffLayout({ children, params }: Props) {
             <Image src="/tdsp-logo.png" alt="" width={44} height={44} className={styles.logo} priority />
             <span className={styles.brandText}><strong>TDSP</strong><small>{s.title}</small></span>
           </Link>
+          <StaffSearch items={items.map(({ key, href, label }) => ({ key, href, label }))} label={s.panel.shell.searchLabel} placeholder={s.panel.shell.searchPlaceholder} none={s.panel.shell.noResults} />
           <div className={styles.tools}>
             <p className={styles.who}><small>{d.welcome}</small><strong>{name}</strong></p>
             <LanguageSwitcher lang={lang} label={dict.nav.language} variant="compact" />
@@ -92,12 +95,7 @@ export default async function StaffLayout({ children, params }: Props) {
           <div className={`containerWide ${styles.shell}`}>
             <main id="main" className={styles.body}>{children}</main>
           </div>
-          <footer className={styles.footer}>
-            <div className={`containerWide ${styles.footerInner}`}>
-              <p>{dict.meta.orgName} &middot; &copy; {dict.footer.rights}</p>
-              <Link href={`/${lang}`}>{d.backToSite}</Link>
-            </div>
-          </footer>
+          <StaffFooter lang={lang} copyright={`${dict.meta.orgName} · © ${dict.footer.rights}`} privacy={dict.footer.privacy} terms={dict.footer.terms} contact={dict.nav.contact} back={d.backToSite} label={s.panel.shell.footerLabel} />
         </div>
       </div>
       <StaffBottomNav lang={lang} nav={dict.nav} items={items.map(({ key, href, label }) => ({ key, href, label }))} label={s.panel.bottomNav.label} shortProjects={s.panel.bottomNav.projects} more={d.more} logoutLabel={d.sidebar.logout} />
