@@ -139,12 +139,12 @@ export const listMarketListings = cache(async (): Promise<StaffList<StaffListing
   return { kind: "allowed", rows: rows.map((r) => ({ id: String(r.id), listerId: String(r.lister_id), phone: people.get(String(r.lister_id))?.phone ?? "", lister: people.get(String(r.lister_id))?.name || "-", produce: s(r.produce) ?? "", quantity: s(r.quantity_note), from: s(r.available_from), until: s(r.available_until), status: s(r.status) ?? "", note: s(r.review_note), createdAt: s(r.created_at) ?? "" })) };
 });
 
-export type StaffProvider = { id: string; name: string; category: string; descSw: string; descEn: string; region: number | null; district: number | null; phone: string; email: string; contactPublic: boolean; verification: string; publication: string };
+export type StaffProvider = { id: string; name: string; category: string; descSw: string; descEn: string; region: number | null; district: number | null; phone: string; email: string; contactPublic: boolean; verification: string; publication: string; createdAt: string; isSample: boolean };
 export const listProviders = cache(async (): Promise<StaffList<StaffProvider>> => {
   const { data, error } = await (await createClient()).rpc("staff_list_providers", { p_limit: 100, p_offset: 0 });
   if (error) return failed(error.code);
   const num = (v: unknown) => (typeof v === "number" ? v : null);
-  return { kind: "allowed", rows: ((data as Row[] | null) ?? []).map((r) => ({ id: String(r.id), name: s(r.name) ?? "", category: s(r.category_key) ?? "", descSw: s(r.description_sw) ?? "", descEn: s(r.description_en) ?? "", region: num(r.region_id), district: num(r.district_id), phone: s(r.contact_phone) ?? "", email: s(r.contact_email) ?? "", contactPublic: r.contact_public === true, verification: s(r.verification_status) ?? "", publication: s(r.publication_status) ?? "" })) };
+  return { kind: "allowed", rows: ((data as Row[] | null) ?? []).map((r) => ({ id: String(r.id), name: s(r.name) ?? "", category: s(r.category_key) ?? "", descSw: s(r.description_sw) ?? "", descEn: s(r.description_en) ?? "", region: num(r.region_id), district: num(r.district_id), phone: s(r.contact_phone) ?? "", email: s(r.contact_email) ?? "", contactPublic: r.contact_public === true, verification: s(r.verification_status) ?? "", publication: s(r.publication_status) ?? "", createdAt: s(r.created_at) ?? "", isSample: r.is_sample === true })) };
 });
 
 export type ProviderCategory = { key: string; nameSw: string; nameEn: string };
@@ -292,4 +292,27 @@ export const canViewReports = cache(async (): Promise<boolean> => {
 export const canManageDocuments = cache(async (): Promise<boolean> => {
   const { error } = await (await createClient()).rpc("staff_set_document_status", { p_id: "00000000-0000-0000-0000-000000000000", p_status: "probe" });
   return !!error && error.code !== "42501";
+});
+
+
+/** One vacancy as staff see it: both languages, every status. The database (migration 0033) refuses anyone without a jobs permission. */
+export type StaffVacancy = {
+  id: string; category: string; type: string; level: string; region: string; employer: string; openings: number; salary: string; skills: string;
+  titleSw: string; titleEn: string; summarySw: string; summaryEn: string; dutiesSw: string; dutiesEn: string; requirementsSw: string; requirementsEn: string;
+  employerInfoSw: string; employerInfoEn: string; instructionsSw: string; instructionsEn: string; applyUrl: string;
+  closesOn: string; status: "draft" | "published" | "closed" | "archived"; publishedAt: string; createdAt: string; createdBy: string;
+};
+export const listJobVacancies = cache(async (): Promise<StaffList<StaffVacancy>> => {
+  const { data, error } = await (await createClient()).rpc("staff_list_job_vacancies" as never);
+  if (error) return failed(error.code);
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  return { kind: "allowed", rows: (Array.isArray(data) ? (data as Row[]) : []).map((r) => ({
+    id: text(r.id), category: text(r.category), type: text(r.job_type), level: text(r.level), region: text(r.region), employer: text(r.employer_name),
+    openings: typeof r.openings === "number" ? r.openings : 1, salary: text(r.salary), skills: text(r.skills),
+    titleSw: text(r.title_sw), titleEn: text(r.title_en), summarySw: text(r.summary_sw), summaryEn: text(r.summary_en),
+    dutiesSw: text(r.duties_sw), dutiesEn: text(r.duties_en), requirementsSw: text(r.requirements_sw), requirementsEn: text(r.requirements_en),
+    employerInfoSw: text(r.employer_info_sw), employerInfoEn: text(r.employer_info_en), instructionsSw: text(r.instructions_sw), instructionsEn: text(r.instructions_en),
+    applyUrl: text(r.apply_url), closesOn: text(r.closes_on).slice(0, 10), status: text(r.status) as StaffVacancy["status"],
+    publishedAt: text(r.published_at), createdAt: text(r.created_at), createdBy: text(r.created_by_name),
+  })) };
 });

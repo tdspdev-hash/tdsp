@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import styles from "@/components/staff/Staff.module.css";
 import { AdminErrorState, AdminPageHeader } from "@/components/staff/ui";
-import { PaymentsLedger } from "@/components/staff/PaymentsLedger";
+import { PaymentsView } from "@/components/staff/payments/PaymentsView";
+import { PaymentsInfo } from "@/components/staff/payments/PaymentsInfo";
 import { listMembershipPayments } from "@/lib/data/staff";
 import { getPaymentMethods } from "@/lib/membership/payment-details";
 import { staffPath } from "@/lib/staff/config";
@@ -19,7 +18,6 @@ export const dynamic = "force-dynamic";
 export default async function StaffPayments({ params }: Props) {
   const { lang, p, s, dict, header } = await staffPage(params, "payments");
   const d = p.payments;
-  const labels = dict.accountPage.member.payment.payTo;
   const methods = getPaymentMethods();
   const list = await listMembershipPayments();
   return (
@@ -27,26 +25,8 @@ export default async function StaffPayments({ params }: Props) {
       <AdminPageHeader {...header} />
       {list.kind === "forbidden" ? <p className={styles.empty} role="alert">{d.noPermission}</p>
         : list.kind === "error" ? <AdminErrorState text={d.loadError} retry={s.retry} />
-        : <PaymentsLedger rows={list.rows} history={list.history} lang={lang} d={d} pd={s.membership.payment} labels={p.table} />}
-      <section className={styles.section} aria-label={d.methodsTitle} data-testid="staff-payment-methods">
-        <h2>{d.methodsTitle}</h2>
-        <p>{d.methodsNote}</p>
-        {methods.length === 0 ? (
-          <p role="status">{d.notConfigured}</p>
-        ) : (
-          methods.map((m) => (
-            <dl key={m.kind}>
-              {m.rows.map((r) => (<span key={r.key} style={{ display: "contents" }}><dt>{labels[r.key]}</dt><dd>{r.value}</dd></span>))}
-            </dl>
-          ))
-        )}
-        <p>{d.outsideNote}</p>
-        <p><Link href={staffPath(lang, "funding")} className={styles.btn}>{d.fundingLink} <ArrowRight size={16} aria-hidden="true" /></Link> <span className={styles.muted}>{d.projectNote}</span></p>
-      </section>
-      <section className={styles.section}>
-        <h2>{d.flowTitle}</h2>
-        <ol className={styles.steps}>{Object.values(d.flow).map((step) => <li key={step}>{step}</li>)}</ol>
-      </section>
+        : <PaymentsView rows={list.rows} history={list.history} lang={lang} p={d} pd={s.membership.payment} />}
+      <PaymentsInfo methods={methods} labels={dict.accountPage.member.payment.payTo} p={d} fundingHref={staffPath(lang, "funding")} />
     </>
   );
 }

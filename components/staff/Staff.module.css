@@ -74,10 +74,12 @@ a.stat:hover { border-color: var(--color-brand); }
 .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 6px; }
 @media (min-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1200px) { .stats { grid-template-columns: repeat(4, 1fr); } }
-.dialog { width: min(30rem, 92vw); border: 0; border-radius: 16px; padding: var(--space-4); box-shadow: 0 20px 60px rgb(11 61 34 / 30%); }
+.dialog { width: min(30rem, 92vw); max-height: 90dvh; overflow-y: auto; border: 0; border-radius: 16px; padding: var(--space-4); box-shadow: 0 20px 60px rgb(11 61 34 / 30%); }
+.dialog p { margin: 0; color: #46564c; line-height: 1.5; overflow-wrap: anywhere; }
 .dialog::backdrop { background: rgb(8 30 18 / 55%); }
 .dialog h2 { margin: 0 0 var(--space-2); font-size: 1.2rem; color: var(--color-forest); }
 .dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+@media (max-width: 479px) { .dialogActions { display: grid; grid-template-columns: 1fr 1fr; } .dialogActions > * { min-width: 0; } }
 .private { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
 .private dt { color: var(--color-muted); }
 .private dd { margin: 0; }
@@ -164,3 +166,61 @@ a.stat:hover { border-color: var(--color-brand); }
 .reviewGrid dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .reviewGrid dl { grid-template-columns: max-content 1fr; }
 @media (min-width: 1100px) { .reviewGrid .wide dl { grid-template-columns: max-content 1fr max-content 1fr; } }
+
+/* Payment detail inside the modal: summary strip, divided facts, callout, result banner. */
+.payCard { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: 14px; background: #fff; }
+.payCard h3 { margin: 0; }
+.paySummary { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-line); }
+.paySummary div { display: grid; gap: 2px; }
+.paySummary small { color: var(--color-muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.paySummary strong { font-size: 1.7rem; line-height: 1.1; color: var(--color-forest); }
+.paySummary span:not(.badge) { color: var(--color-muted); font-weight: 600; }
+.facts { margin: 0; display: grid; }
+.facts > div { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: var(--space-3); padding: 10px 0; border-bottom: 1px solid var(--color-line); }
+.facts > div:last-child { border-bottom: 0; }
+.facts dt { color: var(--color-muted); font-size: 0.92rem; }
+.facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.callout { margin: 0; padding: 12px 14px; border-radius: 10px; border-left: 4px solid var(--color-brand); background: var(--color-brand-soft); color: var(--color-forest); font-size: 0.92rem; }
+.banner { margin: 0; padding: 12px 16px; border-radius: 10px; font-weight: 750; background: #dff3e6; color: #14532d; border: 1px solid #b9e3c7; }
+.banner[data-tone="bad"] { background: #fde2e2; color: #7f1d1d; border-color: #f5bcbc; }
+.actionRow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.modalFoot { margin: 0; display: flex; justify-content: flex-end; }
+@media (max-width: 520px) { .facts > div { grid-template-columns: 1fr; gap: 2px; } }
+.modalBody .payCard.form { padding: var(--space-4); border: 1px solid var(--color-line); border-radius: 14px; background: #fff; margin-top: 0; }
+.modalBody .payCard.form textarea { width: 100%; }
+
+/* Tabs and overview blocks for admin modules (Job Vacancies first). */
+.tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--color-line); overflow-x: auto;
+  background:
+    linear-gradient(90deg, #fff 30%, rgba(255,255,255,0)) left center / 36px 100% no-repeat local,
+    linear-gradient(270deg, #fff 30%, rgba(255,255,255,0)) right center / 36px 100% no-repeat local,
+    linear-gradient(90deg, rgba(6,75,42,0.22), rgba(6,75,42,0)) left center / 14px 100% no-repeat scroll,
+    linear-gradient(270deg, rgba(6,75,42,0.22), rgba(6,75,42,0)) right center / 14px 100% no-repeat scroll; }
+.tab { flex: none; min-height: 44px; padding: 8px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--color-muted); font: inherit; font-weight: 700; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--color-forest); border-bottom-color: var(--color-brand); }
+.tab:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.overview { display: grid; gap: var(--space-4); }
+.overviewGrid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.compactList { list-style: none; margin: 0; padding: 0; display: grid; }
+.compactList li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: 10px 0; border-bottom: 1px solid var(--color-line); }
+.compactList li:last-child { border-bottom: 0; }
+.compactList span:first-child { display: grid; min-width: 0; }
+.compactList strong { overflow-wrap: anywhere; }
+.compactList small { color: var(--color-muted); }
+
+.cardHead { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.linkBtn { border: 0; background: transparent; color: var(--color-brand); font: inherit; font-weight: 750; cursor: pointer; min-height: 44px; padding: 0 4px; }
+.tableScroll { overflow-x: auto; }
+.miniTable { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.miniTable th { text-align: left; padding: 8px 10px; font-size: 0.78rem; color: var(--color-muted); font-weight: 750; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+.miniTable td { padding: 12px 10px; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
+.miniTable tbody tr:hover { background: var(--color-brand-soft); }
+.miniTable tbody tr:last-child td { border-bottom: 0; }
+.rowIcons { white-space: nowrap; }
+.iconBtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--color-forest); cursor: pointer; }
+.iconBtn:hover { background: var(--color-brand-soft); }
+.iconBtn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+
+/* Jobs: Create button sits on the tabs row (reference design); on a phone it wraps under the tabs */
+.tabsRow { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.tabsRow .tabs { flex: 1 1 18rem; min-width: 0; margin-bottom: 0; }

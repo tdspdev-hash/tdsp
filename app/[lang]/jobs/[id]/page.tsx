@@ -10,7 +10,7 @@ type Props = { params: Promise<{ lang: string; id: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, id } = await params;
   if (!isLocale(lang)) return {};
-  return { title: getJob(lang, id)?.title ?? getDictionary(lang).jobsPage.detailCrumb };
+  return { title: (await getJob(lang, id))?.title ?? getDictionary(lang).jobsPage.detailCrumb };
 }
 
 /** Public Maelezo ya Kazi for "en" (the other language redirects to its own address). */

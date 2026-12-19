@@ -573,7 +573,7 @@ export const en: Dictionary = {
     },
   },
   providersPage: {
-    list: { title: "Published service providers", intro: "TDSP only connects; it does not guarantee quality, price or availability.", verified: "Verified by TDSP", unverified: "Not verified" },
+    list: { title: "Published Service Providers", intro: "TDSP only connects; it does not guarantee quality, price or availability.", verified: "Verified by TDSP", unverified: "Not verified", subtitle: "Discover service providers supporting farmers and agricultural activities across the value chain.", search: "Search by provider name", allCategories: "All service types", category: "Service type", clear: "Clear filters", count: "{n} providers match", countOne: "1 provider matches", none: "No providers match your search. Try another name or service type.", view: "View details", details: "Provider Details", close: "Close", about: "About this provider", serviceCategory: "Service category", noDescription: "No description has been provided yet.", contactTitle: "Contact information", noContact: "This provider has not agreed to show contact details publicly. Use the button below to ask TDSP for information.", ask: "Ask TDSP for information", disclaimer: "TDSP only connects; it does not guarantee quality, price or availability." },
     title: "Service Providers",
     breadcrumbLabel: "Breadcrumb",
     hero: {

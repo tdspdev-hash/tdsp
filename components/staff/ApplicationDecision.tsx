@@ -2,31 +2,41 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { sendApprovalNotice } from "@/app/actions/approval";
 import { createClient } from "@/lib/supabase/client";
 import { CATEGORIES } from "@/lib/staff/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { failure, type Result } from "./MembershipView";
-import styles from "./Staff.module.css";
+import styles from "./membership/Membership.module.css";
 
 type Dict = Dictionary["staff"]["membership"];
+type Decision = "approved" | "rejected" | "needs_correction";
 
-/** The decision on one application (approve, ask for a correction, reject). The same database function and checks as before; only where it lives changed. */
-export function ApplicationDecision({ id, requestedCategory, d, decided }: { id: string; requestedCategory: string | null; d: Dict; /** The application is no longer waiting. The message of a decision just made stays on screen. */ decided: boolean }) {
+/** The decision on one application (approve, reject, send back). The same database function and checks as before; the choice is now radio buttons and a consequential action asks for one more confirmation. */
+export function ApplicationDecision({ id, requestedCategory, d, decided, onCancel }: { id: string; requestedCategory: string | null; d: Dict; /** The application is no longer waiting. The message of a decision just made stays on screen. */ decided: boolean; onCancel?: () => void }) {
   const router = useRouter();
-  const [decision, setDecision] = useState("approved");
+  const u = d.ui;
+  const [decision, setDecision] = useState<Decision>("approved");
   const [category, setCategory] = useState("");
   const [note, setNote] = useState("");
   const [paid, setPaid] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>(null);
   const cat = (c: string) => d.categories[c as keyof typeof d.categories] ?? c;
 
-  async function apply() {
+  // Validation first (same rules as before), then the confirmation step.
+  function ask() {
     if (decision === "approved" && !paid) return setResult({ tone: "bad", text: d.errors.paymentRequired });
     if (decision !== "approved" && !note.trim()) return setResult({ tone: "bad", text: d.errors.noteRequired });
+    setResult(null); setConfirming(true);
+  }
+
+  async function apply() {
     setBusy(true); setResult(null);
     const { data, error } = await createClient().rpc("review_membership_application", { p_id: id, p_decision: decision, p_note: note.trim() || undefined, p_category: decision === "approved" && category ? category : undefined });
+    setConfirming(false);
     if (error) { setBusy(false); return setResult({ tone: "bad", text: failure(d, error.code, error.message) }); }
     let text = d.doneSaved;
     if (decision === "approved") {
@@ -38,14 +48,50 @@ export function ApplicationDecision({ id, requestedCategory, d, decided }: { id:
     router.refresh();
   }
 
-  if (decided) return <div role="group" aria-label={d.review}>{result ? <p role="status" className={styles.msg} data-tone={result.tone}>{result.text}</p> : <p>{d.reviewPage.decided}</p>}</div>;
+  if (decided) return <div className={styles.decision} role="group" aria-label={u.decisionTitle}><h3>{u.decisionTitle}</h3>{result ? <p role="status" className={styles.msg} data-tone={result.tone}>{result.text}</p> : <p className={styles.muted}>{d.reviewPage.decided}</p>}</div>;
+
+  const opts: { key: Decision; label: string; help: string }[] = [
+    { key: "approved", label: u.approve, help: u.approveHelp },
+    { key: "rejected", label: u.reject, help: u.rejectHelp },
+    { key: "needs_correction", label: u.correct, help: u.correctHelp },
+  ];
+  const confirmText = decision === "approved" ? u.confirmApprove : decision === "rejected" ? u.confirmReject : u.confirmCorrect;
+  const goLabel = decision === "approved" ? u.approve : decision === "rejected" ? u.reject : u.correct;
+
   return (
-    <div className={styles.form} role="group" aria-label={d.review}>
-      <label>{d.decision}<select value={decision} onChange={(e) => setDecision(e.target.value)}>{(["approved", "needs_correction", "rejected"] as const).map((k) => <option key={k} value={k}>{d.decisions[k]}</option>)}</select></label>
-      {decision === "approved" && <label>{d.categoryLabel}<select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">{d.keepRequested}{requestedCategory ? ` (${cat(requestedCategory)})` : ""}</option>{CATEGORIES.map((c) => <option key={c} value={c}>{cat(c)}</option>)}</select></label>}
-      <label>{d.noteLabel}<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
+    <div className={styles.decision} role="group" aria-label={u.decisionTitle}>
+      <h3>{u.decisionTitle}</h3>
+      <div role="radiogroup" aria-label={d.decision} style={{ display: "grid", gap: 8 }}>
+        {opts.map((o) => (
+          <label key={o.key} className={styles.opt}>
+            <input type="radio" name={`decision-${id}`} checked={decision === o.key} onChange={() => { setDecision(o.key); setResult(null); setConfirming(false); }} />
+            <strong>{o.label}</strong><small>{o.help}</small>
+          </label>
+        ))}
+      </div>
+      {decision === "approved" && (
+        <label className={styles.field}>{d.categoryLabel}
+          <select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">{d.keepRequested}{requestedCategory ? ` (${cat(requestedCategory)})` : ""}</option>{CATEGORIES.map((c) => <option key={c} value={c}>{cat(c)}</option>)}</select>
+        </label>
+      )}
+      <label className={styles.field}>{decision === "approved" ? u.reasonApprove : u.reasonReject}
+        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={decision === "approved" ? u.reasonPlaceholderApprove : u.reasonPlaceholderReject} />
+      </label>
       {decision === "approved" && <label className={styles.check}><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /><span>{d.paymentCheck}</span></label>}
-      <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} disabled={busy} onClick={apply}>{busy ? d.applying : d.apply}</button>
+      {confirming ? (
+        <div className={styles.confirm} role="alertdialog" aria-label={u.confirmTitle}>
+          <strong>{u.confirmTitle}</strong><span>{confirmText}</span>
+          <div className={styles.btnRow}>
+            <button type="button" className={`${styles.go} ${decision === "rejected" ? styles.danger : ""}`} disabled={busy} onClick={apply}>{busy ? d.applying : u.confirmYes}</button>
+            <button type="button" className={styles.stop} disabled={busy} onClick={() => setConfirming(false)}>{u.confirmBack}</button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.btnRow}>
+          <button type="button" className={`${styles.go} ${decision === "rejected" ? styles.danger : ""}`} disabled={busy} onClick={ask}><Check size={18} aria-hidden="true" />{goLabel}</button>
+          {onCancel && <button type="button" className={styles.stop} onClick={onCancel}>{u.cancel}</button>}
+        </div>
+      )}
       {result && <p role="status" className={styles.msg} data-tone={result.tone}>{result.text}</p>}
     </div>
   );

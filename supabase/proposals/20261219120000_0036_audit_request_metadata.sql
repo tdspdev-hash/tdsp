@@ -1,0 +1,24 @@
+-- 0036_audit_request_metadata -- PROPOSED, NOT APPLIED. For review only; nothing here has been run on DEV or PROD.
+--
+-- Goal: new audit entries can carry the country, city, region, device, operating system and browser of the request (and the IP, admins only).
+-- Today audit_log has only: id, actor_id, action, entity_type, entity_id, details, created_at. Older rows get NULL and the page shows "Not recorded".
+--
+-- Capture approach (the browser is never trusted):
+--   1. The Next.js SERVER reads Vercel's own headers (x-vercel-ip-country, x-vercel-ip-city, x-vercel-ip-country-region, user-agent; the IP from
+--      x-forwarded-for) and parses user-agent into device / os / browser. Latitude and longitude are NOT collected (data minimisation).
+--   2. The server passes them to the audit-writing RPCs through a trusted server-only channel. Because the Supabase anon key is public, a request made
+--      directly to Supabase could forge any header, so the values must be signed: the server adds an HMAC (shared secret kept in a server environment
+--      variable and in Vault, never in browser code) and the database function stores the metadata only if the signature verifies.
+--   3. Local development has no Vercel geo headers: the server stores nothing and the page shows "Not recorded".
+-- Privacy: IP and location are personal data. Retain for a limited period (suggest 12 months, then null the columns), show IP to admins only (already the
+-- case: only admins can read audit_log), and mention it in TDSP's privacy notice before turning capture on.
+-- Backward compatible: additive nullable column; private.log_audit keeps its current signature and behaviour for existing callers.
+--
+-- begin;
+-- alter table public.audit_log add column request_meta jsonb;   -- {country, country_name, city, region, device, os, browser, ip}
+-- comment on column public.audit_log.request_meta is 'Server-captured request details, signed by the app server. NULL for entries written before this column existed.';
+-- -- New overload private.log_audit(p_action text, p_entity_type text, p_entity_id uuid, p_details jsonb, p_meta jsonb, p_signature text)
+-- -- verifies hmac_sha256(p_meta::text, <secret from vault>) and stores p_meta only when it matches; the existing 4-argument function is unchanged.
+-- -- The front end (lib/data/activities.ts) then reads request_meta instead of details->'client'.
+-- commit;
+-- Rollback: alter table public.audit_log drop column request_meta; drop the new overload.

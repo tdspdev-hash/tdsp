@@ -7,19 +7,17 @@ import type { ProviderCategory, StaffProvider } from "@/lib/data/staff";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import type { Locale } from "@/lib/i18n/config";
 import { AdminConfirmDialog } from "./ConfirmDialog";
-import { AdminDataTable, type DataLabels } from "./DataTable";
-import { AdminModal } from "./Modal";
 import styles from "./Staff.module.css";
 
-type Dict = Dictionary["staff"]["panel"]["providers"];
-type Common = Dictionary["staff"]["panel"]["confirm"];
+export type Dict = Dictionary["staff"]["panel"]["providers"];
+export type Common = Dictionary["staff"]["panel"]["confirm"];
 type Message = { tone: "ok" | "bad"; text: string } | null;
 const VERIFICATIONS = ["unverified", "verified", "suspended"] as const;
 const PUBLICATIONS = ["draft", "published", "archived"] as const;
-const BLANK: StaffProvider = { id: "", name: "", category: "", descSw: "", descEn: "", region: null, district: null, phone: "", email: "", contactPublic: false, verification: "unverified", publication: "draft" };
+const BLANK: StaffProvider = { id: "", name: "", category: "", descSw: "", descEn: "", region: null, district: null, phone: "", email: "", contactPublic: false, verification: "unverified", publication: "draft", createdAt: "", isSample: false };
 
 /** Adds a provider, or edits one. Region and district are kept as stored: those lists are not filled in yet. */
-function DetailsForm({ row, d, categories, lang }: { row: StaffProvider; d: Dict; categories: ProviderCategory[]; lang: Locale }) {
+export function DetailsForm({ row, d, categories, lang }: { row: StaffProvider; d: Dict; categories: ProviderCategory[]; lang: Locale }) {
   const router = useRouter();
   const [value, setValue] = useState(row);
   const [busy, setBusy] = useState(false);
@@ -57,7 +55,7 @@ function DetailsForm({ row, d, categories, lang }: { row: StaffProvider; d: Dict
 }
 
 /** Verification and publication are separate decisions; publishing asks first. */
-function StatusForm({ row, d, c }: { row: StaffProvider; d: Dict; c: Common }) {
+export function StatusForm({ row, d, c }: { row: StaffProvider; d: Dict; c: Common }) {
   const router = useRouter();
   const [verification, setVerification] = useState(row.verification);
   const [publication, setPublication] = useState(row.publication);
@@ -87,33 +85,5 @@ function StatusForm({ row, d, c }: { row: StaffProvider; d: Dict; c: Common }) {
       {message && <p role="status" className={styles.msg} data-tone={message.tone}>{message.text}</p>}
       <AdminConfirmDialog open={asking} title={d.confirmTitle} text={d.confirmText} yes={c.yes} no={c.no} onYes={run} onNo={() => setAsking(false)} />
     </div>
-  );
-}
-
-export function ProvidersAdmin({ lang, d, c, labels, rows, categories }: { lang: Locale; d: Dict; c: Common; labels: DataLabels; rows: StaffProvider[]; categories: ProviderCategory[] }) {
-  const [adding, setAdding] = useState(false);
-  const columns = (["name", "category", "verification", "contact"] as const).map((key) => ({ key, label: d.cols[key] }));
-  const categoryName = (key: string) => { const found = categories.find((x) => x.key === key); return found ? (lang === "sw" ? found.nameSw : found.nameEn) : key; };
-  const data = rows.map((r) => ({
-    id: r.id,
-    filter: r.publication,
-    status: { label: d.publication[r.publication as keyof Dict["publication"]] ?? r.publication, tone: (r.publication === "published" ? "ok" : r.publication === "draft" ? "wait" : "bad") as "ok" | "bad" | "wait" },
-    cells: { name: r.name, category: categoryName(r.category), verification: d.verification[r.verification as keyof Dict["verification"]] ?? r.verification, contact: r.phone || r.email || "-" },
-  }));
-  return (
-    <>
-      <div className={styles.toolbar}>
-        {categories.length === 0 ? <p className={styles.empty} data-testid="no-categories">{d.noCategories}</p>
-          : <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} aria-haspopup="dialog" onClick={() => setAdding(true)}>{d.add}</button>}
-      </div>
-      {rows.length === 0 ? <p className={styles.empty}>{d.empty}</p> : (
-        <AdminDataTable columns={columns} rows={data} labels={labels} filters={PUBLICATIONS.map((v) => ({ value: v, label: d.publication[v] }))}
-          modalTitle={(id) => rows.find((r) => r.id === id)?.name ?? ""}
-          renderActions={(id) => { const row = rows.find((r) => r.id === id)!; return <><section><h3>{d.verificationLabel} / {d.publicationLabel}</h3><StatusForm row={row} d={d} c={c} /></section><section><h3>{d.edit}</h3><DetailsForm row={row} d={d} categories={categories} lang={lang} /></section></>; }} />
-      )}
-      <AdminModal open={adding} title={d.add} closeLabel={labels.close} onClose={() => setAdding(false)}>
-        <DetailsForm row={BLANK} d={d} categories={categories} lang={lang} />
-      </AdminModal>
-    </>
   );
 }

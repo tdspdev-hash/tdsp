@@ -1,0 +1,4 @@
+.wrap { display: inline-flex; align-items: center; gap: 0.4rem; vertical-align: middle; }
+.flag { flex: none; height: var(--flag-h, 14px); width: calc(var(--flag-h, 14px) * 4 / 3); line-height: 1; border-radius: 2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); background-size: cover; }
+.flag:global(.fis) { width: var(--flag-h, 14px); }
+.none { color: var(--muted, #6b7280); }

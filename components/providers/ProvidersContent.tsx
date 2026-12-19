@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { getPublishedProviders } from "@/lib/data/providers";
 import { contactPath } from "@/lib/navigation";
 import { PageHero } from "../PageHero";
+import { PublishedProviders } from "./PublishedProviders";
 import { ClosingBanner } from "../membership/ClosingBanner";
 // Shared card, strip, step and button styles from Masoko and Elimu & Ujuzi (reused, not copied).
 import mk from "../masoko/MasokoContent.module.css";
@@ -123,20 +124,8 @@ export async function ProvidersContent({ lang }: { lang: Locale }) {
       {providers.length > 0 && (
         <section className={`containerWide ${mk.section}`} aria-labelledby="sp-list">
           <h2 id="sp-list" className={mk.h}>{d.list.title}</h2>
-          <p>{d.list.intro}</p>
-          <ul className={el.cards} data-testid="providers">
-            {providers.map((p) => (
-              <li key={p.id} className={el.card}>
-                <div className={el.body}>
-                  <h3>{p.name}</h3>
-                  <p><strong>{p.category}</strong> · {p.verified ? d.list.verified : d.list.unverified}</p>
-                  {p.description && <p>{p.description}</p>}
-                  {p.phone && <p><a href={`tel:${p.phone}`}>{p.phone}</a></p>}
-                  {p.email && <p><a href={`mailto:${p.email}`}>{p.email}</a></p>}
-                </div>
-              </li>
-            ))}
-          </ul>
+          <p>{d.list.subtitle}</p>
+          <PublishedProviders providers={providers} labels={d.list} contactHref={contact} />
         </section>
       )}
 

@@ -1,0 +1,55 @@
+/* Farmers & Groups overview: heading, data-quality notice, bars and the closing "Important" panel. Tables, cards, filters and dialogs reuse Membership.module.css. */
+.heading { display: flex; align-items: flex-start; gap: 14px; margin: 0 0 var(--space-3); }
+.heading .icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: #e6f3ea; color: var(--color-brand); }
+.heading h1 { margin: 0; font-size: clamp(1.6rem, 2.4vw, 2rem); color: var(--color-forest); line-height: 1.15; }
+.heading p { margin: 4px 0 0; color: #46564c; max-width: 52rem; }
+@media (max-width: 479px) { .heading .icon { width: 44px; height: 44px; } }
+
+.notice { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 var(--space-4); padding: 14px 16px; border: 1px solid #f1dc9b; border-radius: 12px; background: #fff7dd; color: #5b4300; }
+.notice svg { flex: none; margin-top: 2px; color: #b57f00; }
+.notice strong { display: block; margin-bottom: 2px; color: #4a3600; }
+.notice p { margin: 0; font-size: 0.95rem; line-height: 1.45; }
+
+.stats { margin: 0 0 var(--space-4); }
+.layout { display: grid; gap: var(--space-3); align-items: start; margin-bottom: var(--space-4); }
+@media (min-width: 1400px) { .layout { grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); } }
+.panel .act { white-space: nowrap; }
+.panel :global(table) th { white-space: nowrap; }
+.panel { padding: 18px; border: 1px solid var(--color-line); border-radius: 14px; background: #fff; }
+.panel h2 { margin: 0; font-size: 1.15rem; color: var(--color-forest); }
+.lead { margin: 4px 0 14px; color: #46564c; font-size: 0.92rem; }
+.searchRow { position: relative; margin-bottom: 10px; }
+.searchRow svg.mag { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #6a7a70; pointer-events: none; }
+.searchRow input { width: 100%; min-height: 44px; padding: 8px 40px 8px 38px; border: 1px solid var(--color-line); border-radius: 10px; font: inherit; }
+.searchRow input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.searchRow button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: #46564c; cursor: pointer; }
+.pinCell { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.pin { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #e6f3ea; color: var(--color-brand); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Region cards on phones and tablets */
+.cardStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; text-align: center; }
+.cardStats dt { color: #5d6b63; font-size: 0.75rem; }
+.cardStats dd { margin: 0; font-weight: 800; font-size: 1.05rem; }
+@media (max-width: 379px) { .cardStats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Bars: width = active farmers of the region / active farmers of the biggest region. */
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.bar > div:first-child { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+.track { height: 10px; border-radius: 999px; background: #e9efeb; overflow: hidden; }
+.fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0a7a2f, #26a852); }
+
+.important { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border: 1px solid #cfe3d5; border-radius: 12px; background: #eaf6ee; color: var(--color-forest); }
+.important svg { flex: none; margin-top: 2px; color: var(--color-brand); }
+.important strong { display: block; margin-bottom: 4px; }
+.important ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.95rem; }
+
+.modalTable { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.modalTable th { padding: 10px 12px; background: #e6f3ea; text-align: left; color: var(--color-forest); font-size: 0.82rem; }
+.modalTable td { padding: 10px 12px; border-top: 1px solid #e6ede8; }
+.modalTable th:not(:first-child), .modalTable td:not(:first-child) { text-align: right; }
+.modalScroll { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 10px; }
+
+/* Region table: slightly tighter cells so all six columns fit beside the bars card at 1100-1500px. */
+.panel :global(table) th, .panel :global(table) td { padding-inline: 10px; }
+.panel :global(div[class*="tableCard"]) { overflow-x: auto; }

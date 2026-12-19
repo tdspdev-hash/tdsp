@@ -6,10 +6,10 @@ import { AjiraBoard } from "./AjiraBoard";
 import styles from "./Jobs.module.css";
 
 /** Public Ajira list (/sw/ajira, /en/jobs). Demo vacancies come from the data-access boundary; without them an honest empty state shows. */
-export function JobsPublicContent({ lang }: { lang: Locale }) {
+export async function JobsPublicContent({ lang }: { lang: Locale }) {
   const dict = getDictionary(lang);
   const d = dict.jobsPage;
-  const state = getJobs(lang);
+  const state = await getJobs(lang);
   if (state.kind === "unavailable") {
     return <div className="containerWide" style={{ paddingBlock: "var(--space-6)" }}><h1>{d.title}</h1><div className={styles.empty} role="status"><strong>{d.unavailableTitle}</strong><p>{d.unavailable}</p></div></div>;
   }
