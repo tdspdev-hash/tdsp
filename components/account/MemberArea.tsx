@@ -18,6 +18,8 @@ import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
 import { FreeDashboard } from "./FreeDashboard";
 import { MembershipSteps, type StepKey } from "./MembershipSteps";
+import { OrganisationCard } from "../shared/OrganisationCard";
+import { getOwnOrganisationMissing } from "@/lib/data/organisation";
 import { PaymentCard } from "./PaymentCard";
 import { AutoSubmitApplication } from "./AutoSubmitApplication";
 import { SavedDetails } from "./SavedDetails";
@@ -62,7 +64,14 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
   const applicantStatus = showApplicant ? await getOwnApplicantStatus() : null;
   const detailsComplete = !!applicantStatus && applicantStatus.dob && applicantStatus.id && applicantStatus.photo && applicantStatus.idDoc;
   const avatar = await getOwnAvatar(user.id);
-  const detailsCard = showApplicant && !detailsComplete && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification)
+  // Groups and NGOs (and institutions, which may be an NGO) add their organisation and representatives once.
+  const applicantType = application?.kind === "found" ? application.applicantType : application?.kind === "none" ? user.user_metadata?.applicant_type : null;
+  const organisationCard = membership.kind === "none" && (applicantType === "group" || applicantType === "company_institution") && (await getOwnOrganisationMissing())
+    ? <OrganisationCard defaultType={applicantType === "company_institution" ? "ngo" : "group"} /> : null;
+  // Details lock when the application is submitted, so asking for them afterwards (submitted, approved, active member)
+  // can never succeed. Ask only before submission, or when TDSP sent the application back for correction.
+  const detailsEditable = membership.kind === "none" && (application?.kind !== "found" || application.status === "needs_correction");
+  const detailsCard = showApplicant && detailsEditable && !detailsComplete && (MEMBERSHIP_FEATURES.photograph || MEMBERSHIP_FEATURES.dateOfBirth || MEMBERSHIP_FEATURES.identification)
     ? <ApplicantDetails dict={{ details: dict.join.details, errors: dict.join.errors }} /> : null;
 
   return (
@@ -109,6 +118,7 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
       )}
 
       {application?.kind === "none" && detailsCard}
+      {organisationCard}
       {application?.kind === "none" && detailsComplete && emailVerified !== false && <AutoSubmitApplication />}
 
       {application && (

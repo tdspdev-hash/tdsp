@@ -4,11 +4,13 @@ import { randomUUID } from "node:crypto";
 import { getCurrentUser } from "@/lib/auth/server";
 import { isPersonId } from "@/lib/agent/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { ID_DOC_TYPES, idDocExtension } from "@/lib/membership/idDocument";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { PHOTO_BUCKET, PHOTO_TYPES, photoExtension } from "@/lib/membership/photo";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { createRegisterSchema, type RegisterValues } from "@/lib/validation/auth";
+import { ORGANISATION_BUCKET } from "@/lib/validation/organisation";
 
 /**
  * Agent-assisted registration. Creating an account needs the Auth admin API, so it happens here on the server, and
@@ -75,4 +77,15 @@ export async function personPhotoSavedAction(personId: string, path: string): Pr
   if (!user || !admin || !isPersonId(personId)) return false;
   const { error } = await admin.rpc("agent_register_client_photo", { p_agent: user.id, p_client: personId, p_path: path });
   return !error;
+}
+
+/** A one-off upload address for a group/NGO certificate or representative photo, for an assigned person only. */
+export async function organisationUploadAction(personId: string, type: string): Promise<{ path: string; token: string } | null> {
+  if (!isPersonId(personId) || !(ID_DOC_TYPES as readonly string[]).includes(type)) return null;
+  const owns = await (await createClient()).rpc("agent_owns_client", { p_client: personId });
+  const admin = getAdminClient();
+  if (owns.error || owns.data !== true || !admin) return null;
+  const path = `${personId}/${randomUUID()}.${idDocExtension(type)}`;
+  const { data, error } = await admin.storage.from(ORGANISATION_BUCKET).createSignedUploadUrl(path);
+  return error || !data ? null : { path, token: data.token };
 }

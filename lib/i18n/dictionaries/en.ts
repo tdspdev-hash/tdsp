@@ -1441,7 +1441,7 @@ export const en: Dictionary = {
       fisher: "Fisher",
       entrepreneur: "Entrepreneur",
       group: "Group",
-      company_institution: "Company/Institution",
+      company_institution: "NGO/Company/Institution",
       other: "Other",
     },
     review: {

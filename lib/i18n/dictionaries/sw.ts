@@ -1451,7 +1451,7 @@ export const sw = {
       fisher: "Mvuvi",
       entrepreneur: "Mjasiriamali",
       group: "Kikundi",
-      company_institution: "Kampuni/Taasisi",
+      company_institution: "NGO/Kampuni/Taasisi",
       other: "Nyingine",
     },
     review: {
