@@ -15,6 +15,11 @@ import { Alert } from "../forms/Alert";
 import { uploadApplicantPhoto, uploadIdDocument } from "@/lib/auth/applicantDetails";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
 import { OtpForm } from "./OtpForm";
+import { organisationDict } from "@/lib/i18n/organisation";
+import { saveOrganisation } from "@/lib/membership/organisationSave";
+import { createOrganisationSchema } from "@/lib/validation/organisation";
+import { EMPTY_ORGANISATION, OrganisationFields, type OrganisationInput, type OrganisationValues } from "../shared/OrganisationFields";
+import { AccountKindStep, accountKind } from "../membership/join/AccountKindStep";
 import { CategoryStep } from "../membership/join/CategoryStep";
 import { FeesStep } from "../membership/join/FeesStep";
 import { IdentityLocationStep } from "../membership/join/IdentityLocationStep";
@@ -79,6 +84,18 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
   });
   const { handleSubmit, trigger, getValues, setError, clearErrors, formState: { isSubmitting } } = methods;
   const entered = useWatch({ control: methods.control });
+  // Group/NGO details live in their own form (files are never kept in the browser draft).
+  const od = organisationDict(lang);
+  const orgSchema = useMemo(() => createOrganisationSchema(od.errors), [od.errors]);
+  const orgForm = useForm<OrganisationInput, unknown, OrganisationValues>({ resolver: zodResolver(orgSchema), defaultValues: EMPTY_ORGANISATION });
+  const kind = accountKind(entered.applicantType ?? "");
+  /** True for an individual, or when the group/NGO details are complete. */
+  const orgComplete = async () => {
+    const k = accountKind(getValues("applicantType"));
+    if (k === "individual") return true;
+    orgForm.setValue("orgType", k);
+    return orgForm.trigger();
+  };
   useEffect(() => { saveDraft(step, entered as Partial<RegisterValues>); }, [step, entered]);
 
   // Move focus to the new step's heading so keyboard and screen-reader users land at the start of it.
@@ -93,6 +110,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
     // trigger([]) would validate the WHOLE form, so informational steps (no fields) skip it.
     const fields = STEP_FIELDS[step];
     if (fields.length > 0 && !(await trigger(fields))) return;
+    if (step === 3 && !(await orgComplete())) return;
     if (step === 1 && getValues("password") !== getValues("confirmPassword")) {
       setError("confirmPassword", { message: join.errors.passwordMismatch });
       return;
@@ -100,12 +118,17 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
     setStep((s) => Math.min(s + 1, LAST));
   };
 
-  const [files, setFiles] = useState<{ photo: "saving" | "saved" | "failed"; idDoc: "saving" | "saved" | "failed" }>({ photo: "saving", idDoc: "saving" });
+  const [files, setFiles] = useState<{ photo: "saving" | "saved" | "failed"; idDoc: "saving" | "saved" | "failed"; org: "saving" | "saved" | "failed" }>({ photo: "saving", idDoc: "saving", org: "saving" });
   /** Saves each chosen file once. A file already saved is never uploaded again, so a retry cannot leave a second copy. */
   const saveFiles = async () => {
     const photo = MEMBERSHIP_FEATURES.photograph ? getValues("photo") : null;
     const doc = MEMBERSHIP_FEATURES.identification ? getValues("idDocument") : null;
-    setFiles((f) => ({ photo: f.photo === "saved" ? "saved" : "saving", idDoc: f.idDoc === "saved" ? "saved" : "saving" }));
+    setFiles((f) => ({ photo: f.photo === "saved" ? "saved" : "saving", idDoc: f.idDoc === "saved" ? "saved" : "saving", org: f.org === "saved" ? "saved" : "saving" }));
+    // First, so it is stored before the code step submits the application.
+    if (files.org !== "saved") {
+      const ok = accountKind(getValues("applicantType")) === "individual" || (await saveOrganisation(orgSchema.parse(orgForm.getValues()))) === "ok";
+      setFiles((f) => ({ ...f, org: ok ? "saved" : "failed" }));
+    }
     if (files.photo !== "saved") {
       const ok = !photo || (await uploadApplicantPhoto(photo)) === "ok";
       setFiles((f) => ({ ...f, photo: ok ? "saved" : "failed" }));
@@ -118,6 +141,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
 
   const onSubmit = async (v: RegisterValues) => {
     setResult(null);
+    if (!(await orgComplete())) return setStep(3);
     const res = await registerMember(v, lang);
     if (res.status === "ok") clearDraft();
     // Sign-up already signed the person in, so their photograph and identification document are saved on TDSP's private
@@ -130,14 +154,16 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
 
   if (codeEmail) {
     const d = join.details;
-    const failed = files.photo === "failed" || files.idDoc === "failed";
-    const saving = files.photo === "saving" || files.idDoc === "saving";
+    const failed = files.photo === "failed" || files.idDoc === "failed" || files.org === "failed";
+    const saving = files.photo === "saving" || files.idDoc === "saving" || files.org === "saving";
     return (
       <>
       <div role="status" className={styles.done} data-testid="file-status">
         {saving && <p>{d.savingFiles}</p>}
         {files.photo === "saved" && getValues("photo") && <p>{d.uploaded}</p>}
         {files.idDoc === "saved" && getValues("idDocument") && <p>{d.idDocUploaded}</p>}
+        {files.org === "saved" && kind !== "individual" && <p>{od.saved}</p>}
+        {files.org === "failed" && <Alert kind="error">{od.later}</Alert>}
         {files.photo === "failed" && <Alert kind="error">{d.failed}</Alert>}
         {files.idDoc === "failed" && <Alert kind="error">{d.idDocFailed}</Alert>}
         {failed && !saving && <button type="button" className={lg.submit} onClick={() => void saveFiles()}>{d.retryUpload}</button>}
@@ -176,6 +202,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
         )}
         <p>{result.reference ? join.done.review : join.done.next}</p>
         {result.photo === "pending" && <p>{join.details.pending}</p>}
+        {kind !== "individual" && <Alert kind="error">{od.afterLogin}</Alert>}
         {result.photo === "uploaded" && <p>{join.details.uploaded}</p>}
         {result.idDocument === "uploaded" && <p>{join.details.idDocUploaded}</p>}
         {result.idDocument === "failed" && <p>{join.details.idDocFailed} {join.details.idDocPending}</p>}
@@ -203,9 +230,9 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
           <p>{heading.text}</p>
         </div>
 
-        {pane(1, <PersonalStep dict={dict} />)}
+        {pane(1, <><AccountKindStep d={od} /><PersonalStep dict={dict} /></>)}
         {pane(2, <IdentityLocationStep dict={dict} />)}
-        {pane(3, <WorkStep dict={dict} />)}
+        {pane(3, <><WorkStep dict={dict} kindChosen />{kind !== "individual" && <div><h3>{od.title}</h3><p>{od.text}</p><OrganisationFields form={orgForm} d={od} fixedType /></div>}</>)}
         {pane(4, <CategoryStep lang={lang} dict={dict} />)}
         {pane(5, <FeesStep lang={lang} dict={dict} />)}
         {pane(6, <ReviewStep lang={lang} dict={dict} onEdit={setStep} />)}

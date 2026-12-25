@@ -8,6 +8,7 @@ import type { StaffApplication } from "@/lib/data/staff";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { ApplicationDecision } from "../ApplicationDecision";
+import { OrganisationDetails } from "../OrganisationDetails";
 import { PaymentReview } from "../PaymentReview";
 import { PrivateDetails } from "../PrivateDetails";
 import styles from "./Membership.module.css";
@@ -101,6 +102,7 @@ export function ApplicationReview({ row, lang, d, privateDict, onClose }: { row:
               <h3>{u.docsTitle}</h3>
               <p className={styles.muted}>{u.docsLead}</p>
               {det?.userId ? <PrivateDetails userId={det.userId} d={privateDict} /> : load.state === "loading" ? <div className={styles.skeleton} aria-label={u.loading} /> : <p className={styles.muted} role="status">{d.reviewPage.needsUpdate}</p>}
+              {det?.userId && (row.applicantType === "group" || row.applicantType === "company_institution") && <OrganisationDetails userId={det.userId} />}
               <h3 style={{ marginTop: 16 }}>{d.reviewPage.receipts}</h3>
               <PaymentReview applicationId={row.id} dict={d.payment} />
             </section>

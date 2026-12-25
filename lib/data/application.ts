@@ -9,6 +9,7 @@ export type ApplicationState =
       status: "submitted" | "needs_correction" | "approved" | "rejected";
       note: string | null;
       createdAt: string;
+      applicantType: string;
     }
   | { kind: "none" }
   | { kind: "error" };
@@ -23,12 +24,12 @@ const NO_TABLE = ["PGRST205", "42P01"];
 export const getOwnApplication = cache(async (userId: string): Promise<ApplicationState> => {
   const { data, error } = await (await createClient())
     .from("membership_applications")
-    .select("reference, status, review_note, created_at")
+    .select("reference, status, review_note, created_at, applicant_type")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) return NO_TABLE.includes(error.code) ? { kind: "none" } : { kind: "error" };
   if (!data) return { kind: "none" };
-  return { kind: "found", reference: data.reference, status: data.status, note: data.review_note, createdAt: data.created_at };
+  return { kind: "found", reference: data.reference, status: data.status, note: data.review_note, createdAt: data.created_at, applicantType: data.applicant_type };
 });

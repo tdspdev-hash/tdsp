@@ -1,0 +1,3 @@
+/* A fieldset and a file input both keep their content width by default, which pushes small phones sideways. */
+.rep { min-width: 0; margin: 0; }
+.rep input[type="file"], .file { width: 100%; min-width: 0; max-width: 100%; }
