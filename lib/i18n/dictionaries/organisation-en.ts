@@ -26,6 +26,7 @@ export const organisationEn: OrganisationDictionary = {
   idType: "Identification type",
   idTypes: { nida: "NIDA", voter_id: "Voter ID", driving_licence: "Driving licence" },
   idNumber: "Identification number",
+  idDocument: "Copy of the identification document (PDF, JPG or PNG, up to 5 MB)",
   photo: "Passport-size photo (JPG or PNG, up to 5 MB)",
   add: "Add a representative",
   remove: "Remove representative",
@@ -51,6 +52,7 @@ export const organisationEn: OrganisationDictionary = {
     denied: "You do not have permission, or the details could not be loaded.",
     certificate: "Open certificate",
     photo: "Open photo",
+    idDocument: "Open ID document",
     warn: "Every view is logged.",
   },
 };

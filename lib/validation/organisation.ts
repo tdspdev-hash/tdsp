@@ -25,6 +25,7 @@ export function createOrganisationSchema(e: OrganisationDictionary["errors"]) {
       idType: z.enum(ID_TYPE_KEYS, e.required),
       idNumber: z.string().trim().refine(isValidIdNumber, e.idNumber),
       photo: file((f) => checkPhoto(f) === "ok"),
+      idDocument: file((f) => checkIdDocument(f) === "ok"),
     })).min(MIN_REPRESENTATIVES).max(MAX_REPRESENTATIVES),
     consent: z.literal(true, e.consent),
   });

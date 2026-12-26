@@ -25,6 +25,7 @@ export const organisationSw = {
   idType: "Aina ya kitambulisho",
   idTypes: { nida: "NIDA", voter_id: "Kitambulisho cha mpiga kura", driving_licence: "Leseni ya udereva" },
   idNumber: "Namba ya kitambulisho",
+  idDocument: "Nakala ya kitambulisho (PDF, JPG au PNG, hadi 5 MB)",
   photo: "Picha ndogo (JPG au PNG, hadi 5 MB)",
   add: "Ongeza mwakilishi",
   remove: "Ondoa mwakilishi",
@@ -50,6 +51,7 @@ export const organisationSw = {
     denied: "Huna ruhusa, au taarifa hazikupatikana.",
     certificate: "Fungua cheti",
     photo: "Fungua picha",
+    idDocument: "Fungua kitambulisho",
     warn: "Kila utazamaji unarekodiwa.",
   },
 };

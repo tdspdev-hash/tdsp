@@ -16,7 +16,7 @@ export type OrganisationInput = z.input<ReturnType<typeof createOrganisationSche
 export type OrganisationValues = z.output<ReturnType<typeof createOrganisationSchema>>;
 export type OrganisationForm = UseFormReturn<OrganisationInput, unknown, OrganisationValues>;
 
-const emptyRep = { fullName: "", role: "", phone: "", idType: "" as never, idNumber: "", photo: null as never };
+const emptyRep = { fullName: "", role: "", phone: "", idType: "" as never, idNumber: "", photo: null as never, idDocument: null as never };
 export const EMPTY_ORGANISATION: OrganisationInput = { orgType: "group", name: "", registrationNumber: "", registeredOn: "", certificate: null as never, representatives: Array.from({ length: MIN_REPRESENTATIVES }, () => ({ ...emptyRep })), consent: false as never };
 
 /** The organisation and its two or three representatives. No <form> element here, so it can sit inside another form. */
@@ -31,7 +31,7 @@ export function OrganisationFields({ form, d, fixedType = false }: { form: Organ
       {error && <p role="alert" className={lg.error}>{error.message}</p>}
     </div>
   );
-  const fileProps = (name: "certificate" | `representatives.${number}.photo`, id: string, accept: readonly string[]) => ({
+  const fileProps = (name: "certificate" | `representatives.${number}.photo` | `representatives.${number}.idDocument`, id: string, accept: readonly string[]) => ({
     id, type: "file", className: own.file, accept: accept.join(","), onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValue(name, e.target.files?.[0] as File, { shouldValidate: true }),
   });
 
@@ -53,6 +53,7 @@ export function OrganisationFields({ form, d, fixedType = false }: { form: Organ
               {field(id("phone"), d.phone, err?.phone, <input id={id("phone")} inputMode="tel" maxLength={12} {...register(`representatives.${i}.phone`)} />)}
               {field(id("idtype"), d.idType, err?.idType, <select id={id("idtype")} {...register(`representatives.${i}.idType`)}><option value="" />{ID_TYPE_KEYS.map((k) => <option key={k} value={k}>{d.idTypes[k]}</option>)}</select>)}
               {field(id("idno"), d.idNumber, err?.idNumber, <input id={id("idno")} autoComplete="off" maxLength={30} {...register(`representatives.${i}.idNumber`)} />)}
+              {field(id("iddoc"), d.idDocument, err?.idDocument as FieldError | undefined, <input {...fileProps(`representatives.${i}.idDocument`, id("iddoc"), ID_DOC_TYPES)} />)}
               {field(id("photo"), d.photo, err?.photo as FieldError | undefined, <input {...fileProps(`representatives.${i}.photo`, id("photo"), PHOTO_TYPES)} />)}
               {reps.fields.length > MIN_REPRESENTATIVES && <button type="button" className={styles.link} onClick={() => reps.remove(i)}>{d.remove}</button>}
             </fieldset>
