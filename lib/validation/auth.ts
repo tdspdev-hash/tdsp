@@ -32,9 +32,12 @@ export const APPLICANT_TYPE_KEYS = [
   "fisher",
   "entrepreneur",
   "group",
+  "ngo",
   "company_institution",
   "other",
 ] as const;
+/** Types that are not one person: they list representatives and pay their own joining fee. */
+export const isOrganisationType = (t: unknown) => t === "group" || t === "ngo" || t === "company_institution";
 
 /** Registration form (Phase A: email + password; phone is the required contact number). Messages come from the active language. */
 /**

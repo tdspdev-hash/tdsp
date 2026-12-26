@@ -16,6 +16,9 @@ export const tsh = (n: number) => `TSh ${n.toLocaleString("en-US")}`;
 
 /** Joining fee shown to people who have not signed in yet. The database fee table (migration 0023) is the authority; change both together. */
 export const JOINING_FEE_TZS = 10_000;
+/** One-time joining fee by applicant type (migration 0041); everyone else pays JOINING_FEE_TZS. Change both together. */
+const ORGANISATION_JOINING_FEES_TZS: Record<string, number> = { group: 30_000, ngo: 50_000, company_institution: 100_000 };
+export const joiningFeeFor = (applicantType: unknown) => ORGANISATION_JOINING_FEES_TZS[String(applicantType)] ?? JOINING_FEE_TZS;
 
 /**
  * Package amounts shown on the join page, before anyone has signed in (the database cannot be read then). The database

@@ -37,7 +37,7 @@ export function OrganisationFields({ form, d, fixedType = false }: { form: Organ
 
   return (
     <div className={styles.stack}>
-        {!fixedType && field("org-type", d.orgType, errors.orgType, <select id="org-type" {...register("orgType")}><option value="group">{d.types.group}</option><option value="ngo">{d.types.ngo}</option></select>)}
+        {!fixedType && field("org-type", d.orgType, errors.orgType, <select id="org-type" {...register("orgType")}><option value="group">{d.types.group}</option><option value="ngo">{d.types.ngo}</option><option value="institution">{d.types.institution}</option></select>)}
         {field("org-name", d.name, errors.name, <input id="org-name" maxLength={200} {...register("name")} />)}
         {field("org-reg", d.registrationNumber, errors.registrationNumber, <input id="org-reg" maxLength={60} {...register("registrationNumber")} />)}
         {field("org-date", d.registeredOn, errors.registeredOn, <input id="org-date" type="date" {...register("registeredOn")} />)}

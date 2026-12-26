@@ -13,7 +13,7 @@ export const ORGANISATION_BUCKET = "organisation-documents";
 export function createOrganisationSchema(e: OrganisationDictionary["errors"]) {
   const file = (ok: (f: File) => boolean) => z.custom<File>((f) => typeof File !== "undefined" && f instanceof File && ok(f), e.file);
   return z.object({
-    orgType: z.enum(["group", "ngo"], e.required),
+    orgType: z.enum(["group", "ngo", "institution"], e.required),
     name: z.string().trim().min(3, e.required).max(200),
     registrationNumber: z.string().trim().min(1, e.required).max(60),
     registeredOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, e.required),

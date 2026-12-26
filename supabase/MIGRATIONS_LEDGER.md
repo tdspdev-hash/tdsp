@@ -97,3 +97,6 @@ Set up on 7 Dec 2026 through the `supabase-prod` MCP, approved by Ecky. The proj
 - `0040_organisation_two_or_three_representatives` (TDSP-CR-2026-004): APPLIED to DEV 26 Dec 2026 on Ecky's approval: a group or NGO lists 2 or 3 representatives. NOT applied to PROD.
 
 - 26 Dec 2026, DEV auth setting (not a migration): "Confirm email" switched OFF (`mailer_autoconfirm` = true) through the Management API, on Ecky's instruction, to match the app's 6-digit code flow. Test accounts created for this remain on DEV. PROD setting not checked.
+
+- **PRODUCTION, 26 Dec 2026** (on Ecky's approval): `0038`, `0039` and `0040` (group and NGO membership) APPLIED to PROD through the `supabase-prod` MCP. Function bodies and execute grants identical to DEV; RLS on, no table grants, private bucket, 2 policies. PROD "Confirm email" is already off. A real save on PROD has not been exercised.
+- `0041_joining_fee_by_applicant_type` (file `20261226150000_0041_joining_fee_by_applicant_type.sql`): PREPARED 26 Dec 2026, rolled-back trial on DEV passed; NOT APPLIED to DEV or PRODUCTION. One-time joining fee by applicant type: individual 10,000, group 30,000, NGO 50,000, institution/company 100,000; adds applicant type `ngo` and organisation type `institution`. Apply before (or together with) deploying the matching screens.

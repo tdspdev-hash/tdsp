@@ -8,7 +8,7 @@ import { ORGANISATION_BUCKET } from "@/lib/validation/organisation";
 import styles from "./Staff.module.css";
 
 type Rep = { full_name: string; role_title: string; phone: string; id_type: string | null; id_number: string | null; photo_path: string | null; photo?: string };
-type Org = { org_type: "group" | "ngo"; name: string; registration_number: string | null; registered_on: string | null; certificate_path: string | null; certificate?: string; representatives: Rep[] };
+type Org = { org_type: "group" | "ngo" | "institution"; name: string; registration_number: string | null; registered_on: string | null; certificate_path: string | null; certificate?: string; representatives: Rep[] };
 
 /** Fetched only when asked. The database requires the private-details permission and logs each view. */
 export function OrganisationDetails({ userId }: { userId: string }) {

@@ -22,6 +22,7 @@ import { EMPTY_ORGANISATION, OrganisationFields, type OrganisationInput, type Or
 import { AccountKindStep, accountKind } from "../membership/join/AccountKindStep";
 import { CategoryStep } from "../membership/join/CategoryStep";
 import { FeesStep } from "../membership/join/FeesStep";
+import { joiningFeeFor, tsh } from "@/lib/membership/fees";
 import { IdentityLocationStep } from "../membership/join/IdentityLocationStep";
 import { JoinStepper } from "../membership/join/JoinStepper";
 import { PersonalStep } from "../membership/join/PersonalStep";
@@ -31,7 +32,7 @@ import { WorkStep } from "../membership/join/WorkStep";
 import lg from "./LoginContent.module.css";
 import styles from "./JoinContent.module.css";
 
-type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form" | "otp"> };
+type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form" | "otp" | "accountPage"> };
 
 const STEP_KEYS = ["basic", "identity", "work", "category", "fees", "confirm"] as const;
 const LAST = STEP_KEYS.length;
@@ -200,7 +201,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
         ) : (
           <p>{join.done.confirmEmail}</p>
         )}
-        <p>{result.reference ? join.done.review : join.done.next}</p>
+        <p>{result.reference ? join.done.review : join.done.next.replace("{fee}", tsh(joiningFeeFor(getValues("applicantType"))))}</p>
         {result.photo === "pending" && <p>{join.details.pending}</p>}
         {kind !== "individual" && <Alert kind="error">{od.afterLogin}</Alert>}
         {result.photo === "uploaded" && <p>{join.details.uploaded}</p>}
