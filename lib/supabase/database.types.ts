@@ -104,7 +104,7 @@ export type Database = {
       // Only the columns the app reads. No client write path exists.
       membership_applications: {
         Row: {
-          applicant_type: "farmer" | "livestock_keeper" | "fisher" | "entrepreneur" | "group" | "company_institution" | "other";
+          applicant_type: "farmer" | "livestock_keeper" | "fisher" | "entrepreneur" | "group" | "ngo" | "company_institution" | "other";
           auth_method: "email" | "phone";
           created_at: string;
           email: string | null;

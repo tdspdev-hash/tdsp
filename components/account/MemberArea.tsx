@@ -17,6 +17,8 @@ import { contactPath } from "@/lib/navigation";
 import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
 import { FreeDashboard } from "./FreeDashboard";
+import { joiningFeeFor, tsh } from "@/lib/membership/fees";
+import { isOrganisationType } from "@/lib/validation/auth";
 import { MembershipSteps, type StepKey } from "./MembershipSteps";
 import { OrganisationCard } from "../shared/OrganisationCard";
 import { getOwnOrganisationMissing } from "@/lib/data/organisation";
@@ -64,10 +66,12 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
   const applicantStatus = showApplicant ? await getOwnApplicantStatus() : null;
   const detailsComplete = !!applicantStatus && applicantStatus.dob && applicantStatus.id && applicantStatus.photo && applicantStatus.idDoc;
   const avatar = await getOwnAvatar(user.id);
-  // Groups and NGOs (and institutions, which may be an NGO) add their organisation and representatives once.
+  // Groups, NGOs and institutions add their organisation and representatives once.
   const applicantType = application?.kind === "found" ? application.applicantType : application?.kind === "none" ? user.user_metadata?.applicant_type : null;
-  const organisationCard = membership.kind === "none" && (applicantType === "group" || applicantType === "company_institution") && (await getOwnOrganisationMissing())
-    ? <OrganisationCard defaultType={applicantType === "company_institution" ? "ngo" : "group"} /> : null;
+  const organisationCard = membership.kind === "none" && isOrganisationType(applicantType) && (await getOwnOrganisationMissing())
+    ? <OrganisationCard type={applicantType === "company_institution" ? "institution" : applicantType === "ngo" ? "ngo" : "group"} /> : null;
+  // The database works out what is owed; before there is an application, show the fee for the type chosen at sign-up.
+  const fee = tsh(billing?.kind === "found" ? billing.billing.joiningAmount : joiningFeeFor(applicantType));
   // Details lock when the application is submitted, so asking for them afterwards (submitted, approved, active member)
   // can never succeed. Ask only before submission, or when TDSP sent the application back for correction.
   const detailsEditable = membership.kind === "none" && (application?.kind !== "found" || application.status === "needs_correction");
@@ -90,7 +94,7 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
 
       {emailVerified === false && user.email && <VerifyEmailCard lang={lang} email={user.email} dict={dict} />}
 
-      {step && <MembershipSteps current={step} dict={m.steps} />}
+      {step && <MembershipSteps current={step} dict={m.steps} fee={fee} />}
 
       {membership.kind === "free" && billing?.kind === "found" ? (
         <FreeDashboard lang={lang} userId={user.id} membership={membership} billing={billing.billing} dict={{ member: m, categories: dict.portal.categories }} />
@@ -110,7 +114,7 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         ) : (
           <>
             <p className={styles.badge}>{m.membership.status}</p>
-            <p>{m.membership.text}</p>
+            <p>{m.membership.text.replace("{fee}", fee)}</p>
           </>
         )}
         <Link href={contactPath(lang)} className={styles.link}>{m.membership.contact}</Link>
