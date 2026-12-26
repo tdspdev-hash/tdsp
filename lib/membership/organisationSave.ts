@@ -29,7 +29,7 @@ export async function saveOrganisation(v: OrganisationValues, personId?: string)
     const org = { org_type: v.orgType, name: v.name, registration_number: v.registrationNumber, registered_on: v.registeredOn, certificate_path: await upload(v.certificate) };
     const reps = [];
     for (const r of v.representatives) {
-      reps.push({ full_name: r.fullName, role_title: r.role, phone: `+255${r.phone}`, id_type: r.idType, id_number: r.idNumber, photo_path: await upload(r.photo) });
+      reps.push({ full_name: r.fullName, role_title: r.role, phone: `+255${r.phone}`, id_type: r.idType, id_number: r.idNumber, photo_path: await upload(r.photo), id_document_path: await upload(r.idDocument) });
     }
     const { error } = personId
       ? await supabase.rpc("agent_save_client_organisation" as never, { p_client: personId, p_org: org, p_reps: reps } as never)

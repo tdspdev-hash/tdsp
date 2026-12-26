@@ -10,7 +10,7 @@ const ORDER: StepKey[] = ["account", "email", "application", "joining", "review"
  * The route from a new account to an active package, with the current step marked. It only reports state that the
  * server already knows; it never marks a payment as received.
  */
-export function MembershipSteps({ current, dict }: { current: StepKey; dict: Dict }) {
+export function MembershipSteps({ current, dict, fee }: { current: StepKey; dict: Dict; /** This person's joining fee, already formatted. */ fee: string }) {
   const at = ORDER.indexOf(current);
   return (
     <section className={styles.card} aria-labelledby="mb-steps">
@@ -25,7 +25,7 @@ export function MembershipSteps({ current, dict }: { current: StepKey; dict: Dic
               <div>
                 <strong>{dict.items[key].t}</strong>
                 <span className={styles.stepTag}>{state === "done" ? dict.done : state === "now" ? (waiting ? dict.waiting : dict.now) : dict.later}</span>
-                {state !== "done" && <p>{dict.items[key].d}</p>}
+                {state !== "done" && <p>{dict.items[key].d.replaceAll("{fee}", fee)}</p>}
               </div>
             </li>
           );
