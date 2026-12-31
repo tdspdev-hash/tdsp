@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { memberPath } from "@/components/member/sections";
 import { shortDate } from "@/components/member/membership/format";
 import { MemberDashboard } from "@/components/member/dashboard/MemberDashboard";
+import { FreeHome } from "@/components/account/FreeHome";
 import { requireMember } from "@/lib/auth/member";
 import { getApprovedMatrix } from "@/lib/data/membership";
 import { getOwnProfile } from "@/lib/data/profile";
@@ -22,7 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DashboardPage({ params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const { user, membership } = await requireMember(lang);
+  const { user, membership } = await requireMember(lang, { allowFree: true });
+  if (membership.kind === "free") return <FreeHome lang={lang} userId={user.id} email={user.email ?? null} membership={membership} />;
   if (membership.kind !== "active") return null; // the layout shows the error
   const matrix = membership.entitlements.length > 0 || membership.category ? await getApprovedMatrix() : null;
   const notifications = await getMyNotifications("all", 3);

@@ -16,7 +16,6 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { contactPath } from "@/lib/navigation";
 import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
-import { FreeDashboard } from "./FreeDashboard";
 import { joiningFeeFor, tsh } from "@/lib/membership/fees";
 import { isOrganisationType } from "@/lib/validation/auth";
 import { MembershipSteps, type StepKey } from "./MembershipSteps";
@@ -40,22 +39,21 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
   const d = dict.accountPage;
   const m = d.member;
   const membership = await getOwnMembership(user.id);
-  if (membership.kind === "active") redirect(memberPath(lang, "dashboard"));
+  if (membership.kind === "active" || membership.kind === "free") redirect(memberPath(lang, "dashboard"));
   const profile = await getOwnProfile(user.id);
   const emailVerified = await getOwnEmailVerified(user.id);
   // A suspended, ended or expired member is not an applicant: no application prompt and no applicant forms.
-  const showApplicant = membership.kind !== "inactive" && membership.kind !== "free";
+  const showApplicant = membership.kind !== "inactive";
   const application = membership.kind === "error" || !showApplicant ? null : await getOwnApplication(user.id);
   const a = m.application;
   const agent = await getAgentState();
-  const wantsBilling = membership.kind === "free" || application?.kind === "found";
+  const wantsBilling = application?.kind === "found";
   const billing = wantsBilling ? await getOwnBilling() : null;
   const joiningFor = m.payment.forJoining;
   const joiningPayment = billing?.kind === "found" ? billing.billing.payment : null;
   // Where this person is on the route. Server facts only; a submitted receipt is "waiting", never "paid".
   const step: StepKey | null =
-    membership.kind === "free" ? "package"
-    : membership.kind !== "none" ? null
+    membership.kind !== "none" ? null
     : emailVerified === false ? "email"
     : application?.kind !== "found" ? "application"
     : application.status === "needs_correction" || application.status === "rejected" ? "application"
@@ -96,9 +94,6 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
 
       {step && <MembershipSteps current={step} dict={m.steps} fee={fee} />}
 
-      {membership.kind === "free" && billing?.kind === "found" ? (
-        <FreeDashboard lang={lang} userId={user.id} membership={membership} billing={billing.billing} dict={{ member: m, categories: dict.portal.categories }} />
-      ) : (
       <section className={styles.card} aria-labelledby="mb-membership">
         <h2 id="mb-membership">
           <IdCard size={26} aria-hidden="true" />
@@ -119,7 +114,6 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
         )}
         <Link href={contactPath(lang)} className={styles.link}>{m.membership.contact}</Link>
       </section>
-      )}
 
       {application?.kind === "none" && detailsCard}
       {organisationCard}

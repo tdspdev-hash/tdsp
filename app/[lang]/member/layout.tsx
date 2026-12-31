@@ -40,7 +40,7 @@ type Props = { children: React.ReactNode; params: Promise<{ lang: string }> };
 export default async function MemberLayout({ children, params }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const { user, membership } = await requireMember(lang);
+  const { user, membership } = await requireMember(lang, { allowFree: true });
   const dict = getDictionary(lang);
   const d = dict.portal;
   const websiteHref = `/${lang}`;
@@ -126,7 +126,7 @@ export default async function MemberLayout({ children, params }: Props) {
         true,
       )}
       <div className={styles.frame}>
-        <MemberSidebar lang={lang} dict={d} name={name} profileHref={memberPath(lang, "profile")} category={membership.kind === "active" && membership.category ? d.dash.categoryNames[membership.category] : null} unread={unread} locked={membership.kind === "active" ? lockedFeatures({ status: "active", entitlements: membership.entitlements }).filter((k) => !DEMO_OPEN.some(([key, f]) => key === k && demoDataOn(f))) : []} logoutLabel={d.sidebar.logout} collapseLabel={d.sidebar.menu} avatarUrl={avatarUrl}>
+        <MemberSidebar lang={lang} dict={d} name={name} profileHref={memberPath(lang, "profile")} category={membership.kind === "active" && membership.category ? d.dash.categoryNames[membership.category] : null} unread={unread} locked={membership.kind === "active" || membership.kind === "free" ? lockedFeatures({ status: "active", entitlements: membership.kind === "active" ? membership.entitlements : [] }).filter((k) => !DEMO_OPEN.some(([key, f]) => key === k && demoDataOn(f))) : []} logoutLabel={d.sidebar.logout} collapseLabel={d.sidebar.menu} avatarUrl={avatarUrl}>
           {agent.status !== "none" && <Link href={agentPath(lang)} className={sb.agentLink}>{dict.agent.accountLink}</Link>}
           <div className={sb.support}><SupportCard dict={d.dash} placement="sidebar" /></div>
         </MemberSidebar>
