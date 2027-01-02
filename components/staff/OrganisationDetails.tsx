@@ -8,7 +8,7 @@ import { ORGANISATION_BUCKET } from "@/lib/validation/organisation";
 import styles from "./Staff.module.css";
 
 type Rep = { full_name: string; role_title: string; phone: string; id_type: string | null; id_number: string | null; photo_path: string | null; photo?: string; id_document_path?: string | null; idDocument?: string };
-type Org = { org_type: "group" | "ngo" | "institution"; name: string; registration_number: string | null; registered_on: string | null; certificate_path: string | null; certificate?: string; representatives: Rep[] };
+type Org = { org_type: "group" | "ngo" | "institution"; name: string; registration_number: string | null; registered_on: string | null; certificate_path: string | null; certificate?: string; authorisation_path?: string | null; authorisation?: string; representatives: Rep[] };
 
 /** Fetched only when asked. The database requires the private-details permission and logs each view. */
 export function OrganisationDetails({ userId }: { userId: string }) {
@@ -25,7 +25,7 @@ export function OrganisationDetails({ userId }: { userId: string }) {
     if (!x) return setOrg("none");
     // Links that last one minute.
     const link = async (path: string | null) => (path ? (await supabase.storage.from(ORGANISATION_BUCKET).createSignedUrl(path, 60)).data?.signedUrl : undefined);
-    setOrg({ ...x, certificate: await link(x.certificate_path), representatives: await Promise.all(x.representatives.map(async (r) => ({ ...r, photo: await link(r.photo_path), idDocument: await link(r.id_document_path ?? null) }))) });
+    setOrg({ ...x, certificate: await link(x.certificate_path), authorisation: await link(x.authorisation_path ?? null), representatives: await Promise.all(x.representatives.map(async (r) => ({ ...r, photo: await link(r.photo_path), idDocument: await link(r.id_document_path ?? null) }))) });
   };
 
   if (org === "loading") return <p role="status" className={styles.muted}>{d.staff.loading}</p>;
@@ -41,6 +41,7 @@ export function OrganisationDetails({ userId }: { userId: string }) {
         <dt>{d.registeredOn}</dt><dd>{org.registered_on ?? "-"}</dd>
       </dl>
       {org.certificate && <a href={org.certificate} target="_blank" rel="noopener noreferrer">{d.staff.certificate}</a>}
+      {org.authorisation && <> <a href={org.authorisation} target="_blank" rel="noopener noreferrer">{d.staff.authorisation}</a></>}
       {org.representatives.map((r, i) => (
         <div key={i}>
           <h4>{d.representative.replace("{n}", String(i + 1))}</h4>
