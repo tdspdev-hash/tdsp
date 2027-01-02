@@ -410,6 +410,18 @@ export type Database = {
       get_my_billing: { Args: Record<PropertyKey, never>; Returns: Json };
       staff_pending_payments: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_payment: { Args: Record<PropertyKey, never>; Returns: Json };
+      staff_payment_receipt: {
+        Args: { p_payment: string }
+        Returns: { receipt_number: string; full_name: string; email: string | null; member_number: string | null; reference: string; amount_tzs: number; joining_tzs: number; plan: "yearly" | "monthly" | null; category: "kawaida" | "hai" | "premium" | null; paid_on: string; verified_at: string }[]
+      }
+      staff_approval_notice: {
+        Args: { p_application: string }
+        Returns: { full_name: string; email: string; member_number: string; approved_at: string }[]
+      }
+      staff_approve_application: {
+        Args: { p_id: string; p_note?: string }
+        Returns: string
+      }
       staff_application_payments: { Args: { p_application: string }; Returns: Json };
       staff_open_receipt: { Args: { p_payment: string }; Returns: string };
       review_membership_payment: { Args: { p_payment: string; p_decision: string; p_reason?: string }; Returns: undefined };

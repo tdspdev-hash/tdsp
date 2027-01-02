@@ -10,7 +10,7 @@ import { MoreSheet } from "./MoreSheet";
 import { MEMBER_SECTIONS, memberPath, type MemberSectionKey } from "./sections";
 
 /** Five items: the daily pages, then "More" for the other member pages. Both lists come from MEMBER_SECTIONS. */
-const MAIN_KEYS: MemberSectionKey[] = ["dashboard", "profile", "membership", "notifications"];
+export const MAIN_KEYS: MemberSectionKey[] = ["dashboard", "profile", "membership", "notifications"];
 const SHEET_ID = "member-more-sheet";
 
 export const isOn = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);

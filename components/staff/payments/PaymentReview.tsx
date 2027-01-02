@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { sendPaymentReceipt } from "@/app/actions/receipt";
 import { CheckCircle2, Clock, CreditCard, FileText, User, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { StaffPayment } from "@/lib/data/staff";
@@ -20,6 +21,7 @@ export type PayFmt = { day: (iso: string) => string; kind: (r: StaffPayment) => 
 export function PaymentReview({ row, p, pd, f, onClose }: { row: StaffPayment; p: P; pd: PD; f: PayFmt; onClose: () => void }) {
   const u = p.ui;
   const router = useRouter();
+  const { lang } = useParams<{ lang: string }>();
   const [receipt, setReceipt] = useState<{ url: string; path: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirm, setConfirm] = useState<"verified" | "rejected" | null>(null);
@@ -49,7 +51,9 @@ export function PaymentReview({ row, p, pd, f, onClose }: { row: StaffPayment; p
     setBusy(false);
     if (err) { setConfirm(null); return setMsg({ tone: "bad", text: err.message.includes("own_") ? pd.own : pd.failed }); }
     setConfirm(null); setReason("");
-    setMsg({ tone: "ok", text: pd.statuses[confirm] });
+    let text: string = pd.statuses[confirm];
+    if (confirm === "verified") text = `${text}. ${(await sendPaymentReceipt(row.id).catch(() => "failed")) === "sent" ? pd.receiptSent : pd.receiptNotSent}`;
+    setMsg({ tone: "ok", text });
     router.refresh();
   }
   const fact = (k: string, v: string) => <div><dt>{k}</dt><dd>{v}</dd></div>;
@@ -79,6 +83,7 @@ export function PaymentReview({ row, p, pd, f, onClose }: { row: StaffPayment; p
         {receipt ? <DocumentPreview url={receipt.url} path={receipt.path} title={u.receiptTitle} openLabel={pd.view} failedLabel={pd.openFailed} />
           : <div className={px.receiptEmpty}><p>{u.receiptNote}</p><button type="button" className={mv.act} disabled={loading} onClick={open}>{loading ? u.loadingReceipt : u.loadReceipt}</button></div>}
       </section>
+      {row.status === "verified" && <p><a className={mv.act} href={`/${lang}/staff/payments/receipt/${row.id}`} download>{pd.downloadReceipt}</a></p>}
       {row.status === "submitted" ? (
         <div className={px.decide}>
           <button type="button" className={px.verify} onClick={() => ask("verified")}><CheckCircle2 size={20} aria-hidden="true" />{u.verify}</button>

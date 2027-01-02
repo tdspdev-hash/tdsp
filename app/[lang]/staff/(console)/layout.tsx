@@ -6,7 +6,9 @@ import { notFound } from "next/navigation";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
-import { StaffFooter } from "@/components/staff/shell/StaffFooter";
+import { PortalFooter } from "@/components/member/PortalFooter";
+import { SupportCard } from "@/components/member/dashboard/SupportCard";
+import sb from "@/components/member/layout/MemberSidebar.module.css";
 import { StaffSearch } from "@/components/staff/shell/StaffSearch";
 import { StaffBottomNav } from "@/components/staff/StaffBottomNav";
 import { DrawerToggle } from "@/components/member/layout/DrawerToggle";
@@ -90,12 +92,14 @@ export default async function StaffLayout({ children, params }: Props) {
         </div>
       </header>
       <div className={styles.frame}>
-        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={roleText} profileHref={staffPath(lang, "settings")} unread={0} logoutLabel={d.sidebar.logout} items={items} accountLabel={labels.account} collapseLabel={s.panel.collapse} avatarUrl={avatarUrl} />
+        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={roleText} profileHref={staffPath(lang, "settings")} unread={0} logoutLabel={d.sidebar.logout} items={items} accountLabel={labels.account} collapseLabel={s.panel.collapse} avatarUrl={avatarUrl}>
+          <div className={sb.support}><SupportCard dict={d.dash} placement="sidebar" /></div>
+        </MemberSidebar>
         <div className={styles.content}>
           <div className={`containerWide ${styles.shell}`}>
             <main id="main" className={styles.body}>{children}</main>
           </div>
-          <StaffFooter lang={lang} copyright={`${dict.meta.orgName} · © ${dict.footer.rights}`} privacy={dict.footer.privacy} terms={dict.footer.terms} contact={dict.nav.contact} back={d.backToSite} label={s.panel.shell.footerLabel} />
+          <PortalFooter lang={lang} />
         </div>
       </div>
       <StaffBottomNav lang={lang} nav={dict.nav} items={items.map(({ key, href, label }) => ({ key, href, label }))} label={s.panel.bottomNav.label} shortProjects={s.panel.bottomNav.projects} more={d.more} logoutLabel={d.sidebar.logout} />

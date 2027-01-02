@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, FolderOpen, GraduationCap, ShoppingCart, Sprout } from "lucide-react";
+import { ArrowRight, FolderOpen, GraduationCap, Lock, ShoppingCart, Sprout } from "lucide-react";
 import { MEMBER_SECTIONS } from "@/components/member/sections";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import styles from "./Dashboard.module.css";
@@ -12,7 +12,7 @@ const ACTIONS = [
   { key: "documents", slug: "documents", Icon: FolderOpen },
 ] as const;
 
-export function QuickActions({ base, dict }: { base: string; dict: Dictionary["portal"]["dash"] }) {
+export function QuickActions({ base, dict, locked = [], lockedLabel }: { base: string; dict: Dictionary["portal"]["dash"]; /** Section slugs this member has no entitlement for: same padlock as the menu, the page itself explains. */ locked?: readonly string[]; lockedLabel: string }) {
   return (
     <ul className={styles.actions}>
       {ACTIONS.map(({ key, slug, Icon }) => {
@@ -26,7 +26,9 @@ export function QuickActions({ base, dict }: { base: string; dict: Dictionary["p
               <small>{dict.actions[key].text}</small>
               {!ready && <span className={styles.preparing}>{dict.preparing}</span>}
             </span>
-            <ArrowRight size={18} aria-hidden="true" className={styles.arrow} />
+            {locked.includes(slug)
+              ? <Lock size={16} role="img" aria-label={lockedLabel} className={styles.arrow} />
+              : <ArrowRight size={18} aria-hidden="true" className={styles.arrow} />}
           </Link>
         </li>
         );

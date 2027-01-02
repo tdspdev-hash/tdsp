@@ -1,8 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AgentBottomNav } from "@/components/agent/AgentBottomNav";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
+import { PortalFooter } from "@/components/member/PortalFooter";
+import { SupportCard } from "@/components/member/dashboard/SupportCard";
+import sb from "@/components/member/layout/MemberSidebar.module.css";
 import { DrawerToggle } from "@/components/member/layout/DrawerToggle";
 import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
 import { agentPath } from "@/lib/agent/config";
@@ -36,20 +40,18 @@ export function AgentShell({ lang, name, avatarUrl, items, banner, children }: P
         </div>
       </header>
       <div className={styles.frame}>
-        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={a.roleText} profileHref={agentPath(lang, "profile")} unread={0} logoutLabel={d.sidebar.logout} collapseLabel={d.sidebar.menu} items={items} avatarUrl={avatarUrl} />
+        <MemberSidebar lang={lang} dict={d} name={name} category={null} roleText={a.roleText} profileHref={agentPath(lang, "profile")} unread={0} logoutLabel={d.sidebar.logout} collapseLabel={d.sidebar.menu} items={items} avatarUrl={avatarUrl}>
+          <div className={sb.support}><SupportCard dict={d.dash} placement="sidebar" /></div>
+        </MemberSidebar>
         <div className={styles.content}>
           {banner}
           <div className={`containerWide ${styles.shell}`}>
             <main id="main" className={styles.body}>{children}</main>
           </div>
-          <footer className={styles.footer}>
-            <div className={`containerWide ${styles.footerInner}`}>
-              <p>{dict.meta.orgName} &middot; &copy; {dict.footer.rights}</p>
-              <Link href={`/${lang}`}>{d.backToSite}</Link>
-            </div>
-          </footer>
+          <PortalFooter lang={lang} />
         </div>
       </div>
+      <AgentBottomNav lang={lang} nav={dict.nav} items={items} label={d.bottomNavLabel} more={d.more} tabs={d.tabs} />
     </div>
   );
 }
