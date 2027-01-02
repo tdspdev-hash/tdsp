@@ -75,6 +75,18 @@ export function AgentsView({ lang, d, c, rows, audit }: { lang: Locale; d: Dict;
   const [page, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [appoint, setAppoint] = useState(false);
+  const [doomed, setDoomed] = useState<AgentRow | null>(null);
+  const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  const remove = async () => {
+    if (!doomed) return;
+    const id = doomed.id;
+    setDoomed(null);
+    setNotice(null);
+    const { error } = await createClient().rpc("admin_delete_agent" as never, { p_agent: id } as never);
+    if (error) return setNotice({ tone: "bad", text: agentError(d, (error as { message: string }).message, (error as { code?: string }).code) });
+    setNotice({ tone: "ok", text: u.deleted });
+    router.refresh();
+  };
   const go = (id: string) => router.push(`${staffPath(lang, "agents")}/${id}`);
   const day = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam" }).format(new Date(iso));
   const q = norm(applied.q).trim();
@@ -87,6 +99,7 @@ export function AgentsView({ lang, d, c, rows, audit }: { lang: Locale; d: Dict;
   const nm = (r: AgentRow) => r.name || r.id.slice(0, 8);
   const count = (s: string) => (s === "all" ? rows.length : rows.filter((r) => r.status === s).length);
   const pill = (r: AgentRow) => <span className={mv.pill} data-tone={r.status === "active" ? "ok" : r.status === "suspended" ? "wait" : "bad"}>{d.statuses[r.status]}</span>;
+  const menu = (r: AgentRow) => <MoreMenu label={u.more} items={[{ label: u.view, onClick: () => go(r.id) }, { label: u.edit, onClick: () => setOpenId(r.id) }, { label: u.delete, onClick: () => setDoomed(r) }]} />;
   const apply = () => { setApplied(draft); setPage(0); };
   const reset = () => { const z = { q: "", status: "all", from: "", to: "" }; setDraft(z); setApplied(z); setPage(0); };
   const pickStatus = (s: string) => { const n = { ...draft, status: s }; setDraft(n); setApplied({ ...applied, status: s }); setPage(0); };
@@ -100,6 +113,7 @@ export function AgentsView({ lang, d, c, rows, audit }: { lang: Locale; d: Dict;
 
   return (
     <>
+      {notice && <p role="status" className={mv.msg} data-tone={notice.tone}>{notice.text}</p>}
       <header className={ag.top}>
         <div>
           <div className={ag.titleRow}><span className={ag.titleIcon} aria-hidden="true"><UsersRound size={26} /></span><h1>{u.title}</h1></div>
@@ -159,7 +173,7 @@ export function AgentsView({ lang, d, c, rows, audit }: { lang: Locale; d: Dict;
                       <td><div className={ag.pctCell}><span>{pctOf(r.people, r.limit)}%</span><div className={mv.capTrack} role="img" aria-label={`${r.people}/${r.limit}`}><div className={mv.capFill} data-full={r.people >= r.limit} style={{ width: `${pctOf(r.people, r.limit)}%` }} /></div></div></td>
                       <td style={{ whiteSpace: "nowrap" }}>{shortDate(lang, r.since)}</td>
                       <td>{pill(r)}</td>
-                      <td><div className={mv.actions}><button type="button" className={`${mv.act} ${mv.primary}`} onClick={() => go(r.id)}>{u.open}</button><MoreMenu label={u.more} items={[{ label: u.quickManage, onClick: () => setOpenId(r.id) }]} /></div></td>
+                      <td><div className={mv.actions}><button type="button" className={`${mv.act} ${mv.primary}`} onClick={() => go(r.id)}>{u.open}</button>{menu(r)}</div></td>
                     </tr>
                   ))}
                 </tbody>
@@ -182,6 +196,7 @@ export function AgentsView({ lang, d, c, rows, audit }: { lang: Locale; d: Dict;
                     <span className={ag.capLine}><span>{r.people} / {r.limit} {u.peopleWord}</span><span>{u.capUsed.replace("{pct}", String(pctOf(r.people, r.limit)))}</span></span>
                     <span className={mv.capTrack} aria-hidden="true"><span className={mv.capFill} data-full={r.people >= r.limit} style={{ display: "block", width: `${pctOf(r.people, r.limit)}%` }} /></span>
                   </button>
+                  {menu(r)}
                 </li>
               ))}
             </ul>
@@ -198,6 +213,7 @@ export function AgentsView({ lang, d, c, rows, audit }: { lang: Locale; d: Dict;
           </>
         )}
 
+      <AdminConfirmDialog open={!!doomed} title={u.deleteTitle.replace("{name}", doomed ? nm(doomed) : "")} text={u.deleteText.replace("{n}", String(doomed?.people ?? 0))} yes={c.yes} no={c.no} onNo={() => setDoomed(null)} onYes={() => void remove()} />
       <Sheet open={!!open} title={u.manageTitle} closeLabel={u.close} onClose={() => setOpenId(null)}>
         {open && <AgentManage key={open.id} agent={open} others={rows.filter((r) => r.id !== open.id && r.status === "active")} audit={audit[open.id] ?? { state: "ok", rows: [] }} lang={lang} d={d} c={c} />}
       </Sheet>
