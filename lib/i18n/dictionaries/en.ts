@@ -1167,7 +1167,7 @@ export const en: Dictionary = {
         title: "Payment and Receipt",
         instructions: "Pay the amount shown, then upload your receipt here. A TDSP administrator will verify it. Until it is verified, the payment is not counted as received.",
         statusLabel: "Receipt status",
-        payTo: { title: "Where to pay", notConfigured: "Payment details have not been set up yet. Please contact TDSP for the official payment details before you pay.", bankName: "Bank", accountName: "Account name", accountNumber: "Account number", mobileNetwork: "Mobile money network", mobileNumber: "Mobile money number", mobileName: "Registered name", branch: "Branch", swiftCode: "SWIFT code" },
+        payTo: { title: "Where to pay", notConfigured: "Payment details have not been set up yet. Please contact TDSP for the official payment details before you pay.", bankName: "Bank", accountName: "Account name", accountNumber: "Account number", branch: "Branch", swiftCode: "SWIFT code" },
         status: { submitted: "Sent, waiting to be checked", verified: "Payment confirmed", rejected: "Receipt rejected" },
         reference: "Transaction reference",
         amount: "Amount (TSh)",

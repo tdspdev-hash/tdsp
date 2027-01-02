@@ -20,7 +20,7 @@ export const staffSw = {
   },
   panel: {
     shell: { searchLabel: "Tafuta kurasa", searchPlaceholder: "Tafuta kurasa…", noResults: "Hakuna ukurasa uliopatikana", footerLabel: "Viungo vya chini vya wafanyakazi" },
-    projectsReal: { notConnectedTitle: "Bado haijaunganishwa", notConnected: { a: "Hatua za mradi, maendeleo, ufuatiliaji na nyaraka bado havijaunganishwa kwenye ukurasa huu.", b: "Mapendekezo bado hayajaunganishwa.", c: "Hapa chini ni miradi iliyopo tayari kwa ajili ya ufadhili. Fedha zake zinasimamiwa kwenye ukurasa wa Ufadhili." }, listTitle: "Miradi iliyorekodiwa kwa ufadhili", cols: { project: "Mradi", status: "Hali", target: "Lengo la ufadhili", verified: "Kilichothibitishwa", progress: "Maendeleo" }, states: { active: "Uko wazi", paused: "Umesimamishwa", closed: "Umefungwa" }, empty: "Hakuna miradi iliyorekodiwa bado.", openFunding: "Fungua Ufadhili", notSet: "Haijawekwa", detailNote: "Ukurasa wa maelezo ya mradi haupatikani bado. Maelezo ya ufadhili yako kwenye ukurasa wa Ufadhili." },
+    projectsReal: { notConnectedTitle: "Bado haijaunganishwa", notConnected: { a: "Hatua za mradi, maendeleo, ufuatiliaji na nyaraka bado havijaunganishwa kwenye ukurasa huu.", b: "Mapendekezo bado hayajaunganishwa.", c: "Hapa chini ni miradi iliyopo tayari kwa ajili ya ufadhili. Fedha zake zinasimamiwa kwenye ukurasa wa Ufadhili." }, listTitle: "Miradi iliyorekodiwa kwa ufadhili", cols: { project: "Mradi", status: "Hali", target: "Lengo la ufadhili", verified: "Kilichothibitishwa", progress: "Maendeleo" }, states: { active: "Uko wazi", paused: "Umesimamishwa", closed: "Umefungwa" }, empty: "Hakuna miradi iliyorekodiwa bado.", openFunding: "Fungua Ufadhili", notSet: "Haijawekwa", detailNote: "Ukurasa wa maelezo ya mradi haupatikani bado. Maelezo ya ufadhili yako kwenye ukurasa wa Ufadhili.", draft: "Rasimu", add: { button: "Ongeza mradi", title: "Ongeza mradi", close: "Funga", note: "Mradi mpya unahifadhiwa kama rasimu. Hauonekani kwa umma hadi uchapishwe.", titleSw: "Jina la mradi (Kiswahili)", titleEn: "Jina la mradi (Kiingereza)", summarySw: "Muhtasari (Kiswahili)", summaryEn: "Muhtasari (Kiingereza)", descriptionSw: "Maelezo (Kiswahili, hiari)", descriptionEn: "Maelezo (Kiingereza, hiari)", category: "Aina (hiari)", location: "Eneo: mkoa au wilaya (hiari)", start: "Tarehe ya kuanza (hiari)", end: "Tarehe ya kumaliza (hiari)", status: "Hali", planned: "Umepangwa", ongoing: "Unaendelea", save: "Hifadhi rasimu", saving: "Inahifadhi…", saved: "Mradi umehifadhiwa kama rasimu.", required: "Jaza jina na muhtasari kwa Kiswahili na Kiingereza.", badDates: "Tarehe ya kumaliza haiwezi kuwa kabla ya kuanza.", failed: "Haikuweza kuhifadhi. Jaribu tena." } },
     collapse: "Punguza au panua menyu",
     crumbLabel: "Njia ya ukurasa",
     table: {
@@ -170,10 +170,10 @@ export const staffSw = {
         verifyTitle: "Kuthibitisha malipo haya?", verifyText: "{amount} kutoka kwa {name} (kumbukumbu {ref}) yatahesabiwa kama yamepokelewa. Uamuzi unarekodiwa kwenye kumbukumbu za ukaguzi.", verifyYes: "Ndiyo, thibitisha",
         rejectTitle: "Kataa malipo haya", rejectNote: "Mwanachama ataona kuwa risiti imekataliwa. Uamuzi na sababu vinarekodiwa kwenye kumbukumbu za ukaguzi.", reasonLabel: "Sababu (lazima)", reasonPh: "Andika kwa nini risiti hii inakataliwa...", rejectYes: "Kataa malipo",
         back: "Rudi nyuma", done: "Imehifadhiwa.",
-        bankTitle: "Uhamisho wa Benki", mobileTitle: "Pesa za Simu", manualTitle: "Uthibitisho wa mkono",
+        bankTitle: "Uhamisho wa Benki", manualTitle: "Uthibitisho wa mkono",
         fundingTitle: "Ufadhili wa Miradi",
         flowSteps: {
-          s1: { t: "Mwanachama analipa", x: "Mwanachama analipa kupitia benki au pesa za simu zilizowekwa." },
+          s1: { t: "Mwanachama analipa", x: "Mwanachama analipa kwenye akaunti ya benki ya TDSP." },
           s2: { t: "Mwanachama anawasilisha risiti", x: "Mwanachama anapakia uthibitisho wa malipo, kumbukumbu ya muamala na tarehe ya malipo." },
           s3: { t: "Msimamizi anakagua", x: "Msimamizi anakagua risiti na kuithibitisha au kuikataa. Sababu inahitajika kukataa." },
           s4: { t: "Uamuzi wa malipo unarekodiwa", x: "Malipo yaliyothibitishwa pekee ndiyo yanahesabiwa kama yamepokelewa. Kifurushi huanza baada ya malipo yake yenyewe kuthibitishwa. Kila uamuzi unarekodiwa kwenye kumbukumbu za ukaguzi." },
@@ -183,6 +183,8 @@ export const staffSw = {
       flow: { a: "Mwanachama analipa kiasi kinachoonyeshwa, kisha anapakia risiti pamoja na namba ya kumbukumbu na tarehe ya kulipa.", b: "Risiti inaonekana kwenye foleni hapo juu. Ada ya kujiunga na kifurushi ni malipo mawili tofauti na hukaguliwa kando.", c: "Msimamizi anafungua risiti na kuithibitisha au kuikataa (sababu inahitajika ili kukataa).", d: "Ni malipo yaliyothibitishwa tu yanayohesabiwa kuwa yamepokelewa. Kifurushi huanza baada ya malipo yake yenyewe kuthibitishwa.", e: "Kila uamuzi unarekodiwa kwenye kumbukumbu za ukaguzi." },
     },
     farmers: {
+      add: { button: "Ongeza mkulima au kikundi", close: "Funga", kind: "Aina", farmer: "Mkulima", group: "Kikundi", fullName: "Jina kamili", groupName: "Jina la kikundi", contactName: "Jina la mtu wa mawasiliano", gender: "Jinsia", female: "Mwanamke", male: "Mwanaume", choose: "Chagua", phone: "Namba ya simu (+255)", region: "Mkoa", district: "Wilaya", save: "Hifadhi", saving: "Inahifadhi…", saved: "Imehifadhiwa.", required: "Jaza sehemu zote.", badPhone: "Andika tarakimu 9 baada ya +255.", duplicate: "Rekodi hii ipo tayari.", failed: "Haikuweza kuhifadhi. Jaribu tena." },
+      list: { back: "Rudi", farmers: "Wakulima", groups: "Vikundi", none: "Hakuna.", loading: "Inapakia…", failed: "Haikuweza kupakia orodha.", sample: "Rekodi ya mfano", noName: "Jina halijarekodiwa", inactive: "Haifanyi kazi" },
       byRegionTitle: "Wakulima na vikundi kwa mkoa",
       byRegionNote: "Idadi tu. Fungua mkoa uone wilaya zake.",
       sampleNote: "Baadhi ya takwimu hizi ni data za mfano za majaribio (wakulima {farmers}, vikundi {groups}). Zimewekewa alama kwenye hifadhidata na zitaondolewa.",
@@ -223,7 +225,7 @@ export const staffSw = {
         actionsTitle: "Vitendo vya Ufadhili", aRecord: "Rekodi Malipo Mapya", aRecordX: "Ongeza malipo yaliyopokelewa kwa mradi", aVerify: "Thibitisha Malipo", aVerifyX: "Kagua na uthibitishe malipo yanayosubiri", aFund: "Simamia Matumizi ya Fedha", aFundX: "Rekodi jinsi fedha zilizothibitishwa zinavyotumika",
         summaryTitle: "Muhtasari wa Matumizi ya Fedha", sVerified: "Jumla ya Fedha Zilizothibitishwa", sUsed: "Jumla Iliyotumika (Iliyorekodiwa)", sBalance: "Salio (Linapatikana)",
         howTitle: "Ufadhili Unavyofanya Kazi",
-        h1t: "Pokea ufadhili", h1x: "Wafadhili hulipa kwenye akaunti iliyoidhinishwa ya TDSP (benki au pesa za simu).",
+        h1t: "Pokea ufadhili", h1x: "Wafadhili hulipa kwenye akaunti ya benki iliyoidhinishwa ya TDSP.",
         h2t: "Rekodi malipo", h2x: "Ongeza malipo yaliyopokelewa kwenye mradi husika.",
         h3t: "Thibitisha malipo", h3x: "Mfanyakazi mwingine anathibitisha malipo.",
         h4t: "Tumia na fuatilia fedha", h4x: "Rekodi jinsi fedha zilizothibitishwa zinavyotumika kwenye mradi.",
@@ -270,7 +272,7 @@ export const staffSw = {
       ownRecord: "Wewe ndiye uliyerekodi malipo haya, hivyo mtu mwingine lazima ayathibitishe au ayakatae.",
       decided: "Imehifadhiwa.",
       confirmTitle: "Thibitisha kwamba fedha zimefika",
-      confirmText: "Angalia taarifa ya benki au Airtel Money. Malipo yaliyothibitishwa huongezwa mara moja kwenye maendeleo ya umma.",
+      confirmText: "Angalia taarifa ya benki. Malipo yaliyothibitishwa huongezwa mara moja kwenye maendeleo ya umma.",
       badAmount: "Weka kiasi kamili kinachozidi 0.",
       badTarget: "Weka kiasi kamili kinachozidi 0, au acha wazi.",
       missingDonor: "Weka jina la mchangiaji.",
@@ -616,6 +618,8 @@ export const staffSw = {
     open: "Fungua",
   },
   membership: {
+    add: { button: "Ongeza mwanachama", note: "Mtu huyu ataingia kwenye Maombi yanayosubiri. Ataweka nenosiri lake kupitia \"Umesahau nenosiri\" kisha atume risiti ya malipo.", emailRequired: "Andika barua pepe ya mtu huyu." },
+    remove: { action: "Futa", title: "Futa {name}?", text: "Akaunti, ombi, uanachama, malipo yaliyothibitishwa na faili zake vitafutwa kabisa. Hatua hii haiwezi kurudishwa.", yes: "Futa kabisa", no: "Ghairi", results: { ok: "Amefutwa.", files_left: "Rekodi zimefutwa, lakini baadhi ya faili hazikufutwa. Wasiliana na msimamizi wa mfumo.", staff: "Akaunti ya wafanyakazi haiwezi kufutwa hapa.", own: "Huwezi kufuta akaunti yako mwenyewe.", history: "Mtu huyu ana kumbukumbu za huduma ambazo haziwezi kufutwa. Hakuna kilichofutwa.", forbidden: "Huna ruhusa.", failed: "Haikuweza kufuta. Jaribu tena." } },
     reviewPage: {
       title: "Kagua ombi",
       back: "Rudi kwenye maombi",

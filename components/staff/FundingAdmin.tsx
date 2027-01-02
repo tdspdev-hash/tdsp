@@ -23,7 +23,7 @@ type Dict = Dictionary["staff"]["panel"]["funding"];
 type Common = Dictionary["staff"]["panel"]["confirm"];
 type Message = { tone: "ok" | "bad"; text: string } | null;
 const STATES = ["active", "paused", "closed"] as const;
-const CHANNELS = ["bank", "mobile_money", "in_person", "other"] as const;
+const CHANNELS = ["bank", "in_person", "other"] as const;
 const today = () => new Date().toISOString().slice(0, 10);
 const digits = (v: string) => v.replace(/[,\s]/g, "");
 

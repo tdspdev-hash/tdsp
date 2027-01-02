@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Eye, MapPin, Search, X } from "lucide-react";
+import { ArrowLeft, Eye, MapPin, Search, X } from "lucide-react";
 import type { FarmerGroupRow } from "@/lib/data/staff";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import mv from "../membership/Membership.module.css";
-import { Sheet } from "../membership/Sheet";
+import { DistrictRecords } from "./DistrictRecords";
 import styles from "./Farmers.module.css";
 
 type D = Dictionary["staff"]["panel"]["farmers"];
@@ -13,10 +13,11 @@ type Region = { name: string; rows: FarmerGroupRow[]; districts: number; fa: num
 const sum = (rows: FarmerGroupRow[], k: "farmersActive" | "farmersInactive" | "groupsActive") => rows.reduce((t, r) => t + r[k], 0);
 
 /**
- * Counts by region (a row or card each), the farmers-by-region bars and the districts of a region in a dialog.
- * Everything comes from staff_farmer_group_summary (counts only: the tables hold no names or contacts).
+ * Counts by region (a row or card each), the farmers-by-region bars. Opening a region lists its districts in
+ * place and, for an administrator, every farmer and group in each of them by name. Counts come from
+ * staff_farmer_group_summary.
  */
-export function FarmersOverview({ rows, d }: { rows: FarmerGroupRow[]; d: D }) {
+export function FarmersOverview({ rows, d, canList }: { rows: FarmerGroupRow[]; d: D; canList: boolean }) {
   const u = d.ui;
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -38,7 +39,28 @@ export function FarmersOverview({ rows, d }: { rows: FarmerGroupRow[]; d: D }) {
 
   return (
     <>
-      <div className={styles.layout}>
+      {current && (
+        <section className={styles.panel} aria-labelledby="fo-region">
+          <div><button type="button" className={mv.act} onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden="true" />{d.list.back}</button></div>
+          <h2 id="fo-region">{current.name}</h2>
+          {current.rows.length === 0 ? <p className={mv.muted}>{u.noDistricts}</p> : (
+            <div className={styles.modalScroll}>
+              <table className={styles.modalTable} aria-label={current.name}>
+                <thead><tr><th scope="col">{d.district}</th><th scope="col">{d.cols.farmers}</th><th scope="col">{d.cols.inactive}</th><th scope="col">{d.cols.groups}</th></tr></thead>
+                <tbody>{current.rows.map((x, i) => <tr key={i}><td>{name(x.district)}</td><td className={styles.num}>{x.farmersActive}</td><td className={styles.num}>{x.farmersInactive}</td><td className={styles.num}>{x.groupsActive}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
+          {canList && current.rows.map((x) => (
+            <div key={`${x.regionId}-${x.districtId}`}>
+              <h3>{d.district}: {name(x.district)}</h3>
+              <DistrictRecords regionId={x.regionId} districtId={x.districtId} d={d.list} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      <div className={styles.layout} hidden={!!current}>
         <section className={styles.panel} aria-labelledby="fo-dist">
           <h2 id="fo-dist">{u.distTitle}</h2>
           <p className={styles.lead}>{u.distNote}</p>
@@ -95,17 +117,6 @@ export function FarmersOverview({ rows, d }: { rows: FarmerGroupRow[]; d: D }) {
           </ul>
         </section>
       </div>
-
-      <Sheet open={!!current} title={current?.name ?? ""} subtitle={u.modalSub} closeLabel={u.close} onClose={() => setOpen(null)}>
-        {current && (current.rows.length === 0 ? <p className={mv.muted}>{u.noDistricts}</p> : (
-          <div className={styles.modalScroll}>
-            <table className={styles.modalTable} aria-label={current.name}>
-              <thead><tr><th scope="col">{d.district}</th><th scope="col">{d.cols.farmers}</th><th scope="col">{d.cols.inactive}</th><th scope="col">{d.cols.groups}</th></tr></thead>
-              <tbody>{current.rows.map((x, i) => <tr key={i}><td>{name(x.district)}</td><td className={styles.num}>{x.farmersActive}</td><td className={styles.num}>{x.farmersInactive}</td><td className={styles.num}>{x.groupsActive}</td></tr>)}</tbody>
-            </table>
-          </div>
-        ))}
-      </Sheet>
     </>
   );
 }

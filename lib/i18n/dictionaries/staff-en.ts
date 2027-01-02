@@ -22,7 +22,7 @@ export const staffEn: Dictionary["staff"] = {
   },
   panel: {
     shell: { searchLabel: "Search pages", searchPlaceholder: "Search pages…", noResults: "No page found", footerLabel: "Staff footer links" },
-    projectsReal: { notConnectedTitle: "Not connected yet", notConnected: { a: "Project stages, progress, follow-ups and documents are not connected to this page yet.", b: "Proposals are not connected yet.", c: "Below are the projects that already exist for funding. Their money is managed on the Funding page." }, listTitle: "Projects recorded for funding", cols: { project: "Project", status: "Status", target: "Funding target", verified: "Verified received", progress: "Progress" }, states: { active: "Open", paused: "Paused", closed: "Closed" }, empty: "No projects have been recorded yet.", openFunding: "Open Funding", notSet: "Not set", detailNote: "A project detail view is not available yet. Funding details are on the Funding page." },
+    projectsReal: { notConnectedTitle: "Not connected yet", notConnected: { a: "Project stages, progress, follow-ups and documents are not connected to this page yet.", b: "Proposals are not connected yet.", c: "Below are the projects that already exist for funding. Their money is managed on the Funding page." }, listTitle: "Projects recorded for funding", cols: { project: "Project", status: "Status", target: "Funding target", verified: "Verified received", progress: "Progress" }, states: { active: "Open", paused: "Paused", closed: "Closed" }, empty: "No projects have been recorded yet.", openFunding: "Open Funding", notSet: "Not set", detailNote: "A project detail view is not available yet. Funding details are on the Funding page.", draft: "Draft", add: { button: "Add project", title: "Add project", close: "Close", note: "A new project is saved as a draft. The public cannot see it until it is published.", titleSw: "Project name (Kiswahili)", titleEn: "Project name (English)", summarySw: "Summary (Kiswahili)", summaryEn: "Summary (English)", descriptionSw: "Description (Kiswahili, optional)", descriptionEn: "Description (English, optional)", category: "Category (optional)", location: "Location: region or district (optional)", start: "Start date (optional)", end: "End date (optional)", status: "Status", planned: "Planned", ongoing: "Ongoing", save: "Save draft", saving: "Saving…", saved: "The project is saved as a draft.", required: "Fill in the name and summary in Kiswahili and English.", badDates: "The end date cannot be before the start date.", failed: "Could not save. Try again." } },
     collapse: "Collapse or expand the menu",
     crumbLabel: "Page path",
     table: {
@@ -150,8 +150,8 @@ export const staffEn: Dictionary["staff"] = {
       guide: "How a payment is checked",
       methodsTitle: "Where members pay",
       methodsNote: "Shown to members on the payment form. They come from the site settings, not from the database.",
-      notConfigured: "No payment details are set. Members are told to contact TDSP for the official details. Set the bank and mobile-money values in the site settings and redeploy.",
-      outsideNote: "Money moves outside this system (bank or mobile money). There is no control-number or live payment integration.",
+      notConfigured: "No payment details are set. Members are told to contact TDSP for the official details. Set the bank details and redeploy.",
+      outsideNote: "Money moves outside this system (bank). There is no control-number or live payment integration.",
       ui: {
         subtitle: "Receipts waiting to be checked, where members pay, and how a payment is verified.",
         kpiLabel: "Payments at a glance",
@@ -173,10 +173,10 @@ export const staffEn: Dictionary["staff"] = {
         verifyTitle: "Verify this payment?", verifyText: "{amount} from {name} (reference {ref}) will count as received. The decision is recorded in the audit log.", verifyYes: "Yes, verify",
         rejectTitle: "Reject this payment", rejectNote: "The member will see that the receipt was rejected. The decision and the reason are recorded in the audit log.", reasonLabel: "Reason (required)", reasonPh: "Write why this receipt is rejected...", rejectYes: "Reject payment",
         back: "Go back", done: "Saved.",
-        bankTitle: "Bank Transfer", mobileTitle: "Mobile Money", manualTitle: "Manual verification",
+        bankTitle: "Bank Transfer", manualTitle: "Manual verification",
         fundingTitle: "Project Funding",
         flowSteps: {
-          s1: { t: "Member makes payment", x: "The member pays through the configured bank or mobile money method." },
+          s1: { t: "Member makes payment", x: "The member pays into TDSP's bank account." },
           s2: { t: "Member submits receipt", x: "The member uploads proof of payment, transaction reference and payment date." },
           s3: { t: "Administrator reviews", x: "The administrator checks the receipt and verifies or rejects it. A reason is required to reject." },
           s4: { t: "Payment decision recorded", x: "Only verified payments count as received. A package starts only after its own payment is verified. Every decision is recorded in the audit log." },
@@ -186,6 +186,8 @@ export const staffEn: Dictionary["staff"] = {
       flow: { a: "The member pays the amount shown, then uploads the receipt with the reference and the date paid.", b: "The receipt appears in the queue above. The joining fee and a package are separate payments and are checked separately.", c: "An administrator opens the receipt and verifies or rejects it (a reason is required to reject).", d: "Only a verified payment counts as received. A package starts only after its own payment is verified.", e: "Every decision is recorded in the audit log." },
     },
     farmers: {
+      add: { button: "Add farmer or group", close: "Close", kind: "Type", farmer: "Farmer", group: "Group", fullName: "Full name", groupName: "Group name", contactName: "Contact person", gender: "Gender", female: "Female", male: "Male", choose: "Choose", phone: "Phone number (+255)", region: "Region", district: "District", save: "Save", saving: "Saving…", saved: "Saved.", required: "Fill in every field.", badPhone: "Enter the 9 digits after +255.", duplicate: "This record already exists.", failed: "Could not save. Try again." },
+      list: { back: "Back", farmers: "Farmers", groups: "Groups", none: "None.", loading: "Loading…", failed: "Could not load the list.", sample: "Sample record", noName: "Name not recorded", inactive: "Inactive" },
       byRegionTitle: "Farmers and groups by region",
       byRegionNote: "Counts only. Open a region to see its districts.",
       sampleNote: "Some of these figures are sample data used for testing ({farmers} farmers, {groups} groups). They are marked in the database and will be removed.",
@@ -226,7 +228,7 @@ export const staffEn: Dictionary["staff"] = {
         actionsTitle: "Funding Actions", aRecord: "Record New Payment", aRecordX: "Add a payment received for a project", aVerify: "Verify Payments", aVerifyX: "Check and verify pending payments", aFund: "Manage Fund Use", aFundX: "Record how verified funds are used",
         summaryTitle: "Fund Use Summary", sVerified: "Total Verified Funds", sUsed: "Total Used (Recorded)", sBalance: "Balance (Available)",
         howTitle: "How Funding Works",
-        h1t: "Receive funding", h1x: "Supporters pay to TDSP's approved account (bank or mobile money).",
+        h1t: "Receive funding", h1x: "Supporters pay to TDSP's approved bank account.",
         h2t: "Record payment", h2x: "Add the received payment to the related project.",
         h3t: "Verify payment", h3x: "A different staff member verifies the payment.",
         h4t: "Use and track funds", h4x: "Record how the verified funds are used on the project.",
@@ -273,7 +275,7 @@ export const staffEn: Dictionary["staff"] = {
       ownRecord: "You recorded this payment, so a different person must verify or reject it.",
       decided: "Saved.",
       confirmTitle: "Confirm that the money arrived",
-      confirmText: "Check the bank or Airtel Money statement. A verified payment is added to the public progress at once.",
+      confirmText: "Check the bank statement. A verified payment is added to the public progress at once.",
       badAmount: "Enter a whole amount above 0.",
       badTarget: "Enter a whole amount above 0, or leave it empty.",
       missingDonor: "Enter the donor's name.",
@@ -619,6 +621,8 @@ export const staffEn: Dictionary["staff"] = {
     open: "Open",
   },
   membership: {
+    add: { button: "Add member", note: "This person goes to the pending applications. They set their password with \"Forgot password\", then send the payment receipt.", emailRequired: "Enter this person's email." },
+    remove: { action: "Delete", title: "Delete {name}?", text: "Their account, application, membership, verified payments and files are deleted for good. This cannot be undone.", yes: "Delete for good", no: "Cancel", results: { ok: "Deleted.", files_left: "The records are deleted, but some files could not be removed. Contact the system administrator.", staff: "A staff account cannot be deleted here.", own: "You cannot delete your own account.", history: "This person has service history that cannot be deleted. Nothing was deleted.", forbidden: "You do not have permission.", failed: "Could not delete. Try again." } },
     reviewPage: {
       title: "Review application",
       back: "Back to applications",
