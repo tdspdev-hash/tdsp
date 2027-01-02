@@ -22,7 +22,10 @@ import { EMPTY_ORGANISATION, OrganisationFields, type OrganisationInput, type Or
 import { AccountKindStep, accountKind } from "../membership/join/AccountKindStep";
 import { CategoryStep } from "../membership/join/CategoryStep";
 import { FeesStep } from "../membership/join/FeesStep";
-import { joiningFeeFor, tsh } from "@/lib/membership/fees";
+import { PACKAGE_FEES_TZS, joiningFeeFor, tsh, type Plan } from "@/lib/membership/fees";
+import { EMPTY_RECEIPT, RECEIPT_FAILED_KEY, checkReceipt, submitReceipt } from "@/lib/membership/payment";
+import type { MembershipCategoryKey } from "@/lib/membership/categories";
+import { createClient } from "@/lib/supabase/client";
 import { IdentityLocationStep } from "../membership/join/IdentityLocationStep";
 import { JoinStepper } from "../membership/join/JoinStepper";
 import { PersonalStep } from "../membership/join/PersonalStep";
@@ -105,6 +108,19 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
     headingRef.current?.focus();
   }, [step]);
 
+  // The payment is kept outside the form schema: it is optional, and the agent and server checks do not use it.
+  const [plan, setPlan] = useState<Plan>("yearly");
+  const [receipt, setReceipt] = useState(EMPTY_RECEIPT);
+  const [receiptError, setReceiptError] = useState<"fields" | "file" | null>(null);
+  /** Sends the receipt once the application exists. A failure never blocks sign-up: the account page asks for it again. */
+  const sendReceipt = async () => {
+    if (checkReceipt(receipt) !== "ok" || !receipt.file) return;
+    const { data } = await createClient().auth.getUser();
+    const category = getValues("membershipCategory") as MembershipCategoryKey;
+    const failed = !data.user || (await submitReceipt(data.user.id, { reference: receipt.reference.trim(), paidOn: receipt.paidOn, file: receipt.file, package: { category, plan } }));
+    if (failed) window.sessionStorage.setItem(RECEIPT_FAILED_KEY, "1");
+  };
+
   const next = async () => {
     // (Both action buttons carry a key: without it React reuses one DOM button and flips its type to
     // "submit" mid-click, which would submit the form when leaving the last-but-one step.)
@@ -112,6 +128,11 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
     const fields = STEP_FIELDS[step];
     if (fields.length > 0 && !(await trigger(fields))) return;
     if (step === 3 && !(await orgComplete())) return;
+    if (step === 5) {
+      const state = checkReceipt(receipt);
+      if (state === "fields" || state === "file") return setReceiptError(state);
+      setReceiptError(null);
+    }
     if (step === 1 && getValues("password") !== getValues("confirmPassword")) {
       setError("confirmPassword", { message: join.errors.passwordMismatch });
       return;
@@ -148,6 +169,7 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
     // Sign-up already signed the person in, so their photograph and identification document are saved on TDSP's private
     // storage NOW, before the code is entered: a refresh or closed browser cannot lose them, and the code step only verifies.
     if (res.status === "ok" && res.needsCode) { setCodeSent(res.codeSent !== false); setCodeEmail(v.email); void saveFiles(); return; }
+    if (res.status === "ok" && res.reference) await sendReceipt();
     setResult(res);
   };
   // A failed submit must never leave the user on a screen with no visible error: go to the step that has one.
@@ -174,7 +196,11 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
         email={codeEmail}
         purpose="signup"
         codeJustSent={codeSent}
-        onVerify={(code) => verifySignupCode(code, files.photo === "saved" ? null : getValues("photo"), true, files.idDoc === "saved" ? null : getValues("idDocument"))}
+        onVerify={async (code) => {
+          const verified = await verifySignupCode(code, files.photo === "saved" ? null : getValues("photo"), true, files.idDoc === "saved" ? null : getValues("idDocument"));
+          if (verified.status === "ok") await sendReceipt();
+          return verified;
+        }}
         onResend={() => resendSignupCode(lang)}
         onVerified={() => {
           // The code step already signed the person in: go straight to their account (steps, receipt box). No second login.
@@ -235,8 +261,8 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
         {pane(2, <IdentityLocationStep dict={dict} />)}
         {pane(3, <><WorkStep dict={dict} kindChosen />{kind !== "individual" && <div><h3>{od.title}</h3><p>{od.text}</p><OrganisationFields form={orgForm} d={od} fixedType /></div>}</>)}
         {pane(4, <CategoryStep lang={lang} dict={dict} />)}
-        {pane(5, <FeesStep lang={lang} dict={dict} />)}
-        {pane(6, <ReviewStep lang={lang} dict={dict} onEdit={setStep} />)}
+        {pane(5, <FeesStep dict={dict} plan={plan} onPlan={setPlan} receipt={receipt} onReceipt={setReceipt} error={receiptError} />)}
+        {pane(6, <ReviewStep lang={lang} dict={dict} onEdit={setStep} total={tsh(joiningFeeFor(entered.applicantType) + (entered.membershipCategory ? PACKAGE_FEES_TZS[entered.membershipCategory as MembershipCategoryKey][plan] : 0))} attached={checkReceipt(receipt) === "ok"} />)}
 
         {feedback && <Alert kind="error">{feedback}</Alert>}
 

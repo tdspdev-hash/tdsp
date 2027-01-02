@@ -4,10 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { sendApprovalNotice } from "@/app/actions/approval";
+import { sendPaymentReceipt } from "@/app/actions/receipt";
 import { createClient } from "@/lib/supabase/client";
 import { CATEGORIES } from "@/lib/staff/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { failure, type Result } from "./MembershipView";
+import { PaymentReview, type PaymentRow } from "./PaymentReview";
 import styles from "./membership/Membership.module.css";
 
 type Dict = Dictionary["staff"]["membership"];
@@ -24,10 +26,16 @@ export function ApplicationDecision({ id, requestedCategory, d, decided, onCance
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>(null);
+  /** null until the receipts have loaded. "forbidden": this person cannot verify money, so the older approval is used. */
+  const [receipts, setReceipts] = useState<PaymentRow[] | "forbidden" | null>(null);
+  const live = Array.isArray(receipts) ? receipts.filter((p) => p.status !== "rejected") : [];
+  const receipt = live.find((p) => p.status === "submitted") ?? live[0] ?? null;
+  const missing = Array.isArray(receipts) && !receipt;
   const cat = (c: string) => d.categories[c as keyof typeof d.categories] ?? c;
 
   // Validation first (same rules as before), then the confirmation step.
   function ask() {
+    if (decision === "approved" && missing) return setResult({ tone: "bad", text: d.errors.paymentMissing });
     if (decision === "approved" && !paid) return setResult({ tone: "bad", text: d.errors.paymentRequired });
     if (decision !== "approved" && !note.trim()) return setResult({ tone: "bad", text: d.errors.noteRequired });
     setResult(null); setConfirming(true);
@@ -35,7 +43,11 @@ export function ApplicationDecision({ id, requestedCategory, d, decided, onCance
 
   async function apply() {
     setBusy(true); setResult(null);
-    const { data, error } = await createClient().rpc("review_membership_application", { p_id: id, p_decision: decision, p_note: note.trim() || undefined, p_category: decision === "approved" && category ? category : undefined });
+    const supabase = createClient();
+    // With a receipt in view, one call verifies it and approves (0043): both happen or neither does.
+    const { data, error } = decision === "approved" && receipt
+      ? await supabase.rpc("staff_approve_application", { p_id: id, p_note: note.trim() || undefined })
+      : await supabase.rpc("review_membership_application", { p_id: id, p_decision: decision, p_note: note.trim() || undefined, p_category: decision === "approved" && category ? category : undefined });
     setConfirming(false);
     if (error) { setBusy(false); return setResult({ tone: "bad", text: failure(d, error.code, error.message) }); }
     let text = d.doneSaved;
@@ -43,6 +55,7 @@ export function ApplicationDecision({ id, requestedCategory, d, decided, onCance
       // The approval is already saved; the email result is reported separately and never hides it.
       const mail = await sendApprovalNotice(id).catch(() => "failed" as const);
       text = `${d.doneApproved.replace("{n}", String(data ?? ""))} ${mail === "sent" ? d.emailSent : d.emailNotSent}`;
+      if (receipt) text += ` ${(await sendPaymentReceipt(receipt.id).catch(() => "failed")) === "sent" ? d.payment.receiptSent : d.payment.receiptNotSent}`;
     }
     setBusy(false); setResult({ tone: "ok", text });
     router.refresh();
@@ -69,7 +82,9 @@ export function ApplicationDecision({ id, requestedCategory, d, decided, onCance
           </label>
         ))}
       </div>
-      {decision === "approved" && (
+      <PaymentReview applicationId={id} dict={d.payment} withApproval onLoaded={setReceipts} />
+      {/* A paid package fixes the category: the amount was worked out from it. */}
+      {decision === "approved" && !receipt?.plan && (
         <label className={styles.field}>{d.categoryLabel}
           <select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">{d.keepRequested}{requestedCategory ? ` (${cat(requestedCategory)})` : ""}</option>{CATEGORIES.map((c) => <option key={c} value={c}>{cat(c)}</option>)}</select>
         </label>

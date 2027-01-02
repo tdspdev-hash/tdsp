@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { UserCheck, UserPlus, UsersRound } from "lucide-react";
 import { Welcome } from "@/components/member/dashboard/Welcome";
-import { ActionTiles, DashFrame, Panel, SummaryBar } from "@/components/staff/DashboardBlocks";
+import { ActionTiles, DashClosing, DashFrame, Panel, SummaryBar } from "@/components/staff/DashboardBlocks";
 import { Alert } from "@/components/forms/Alert";
 import { shortDate } from "@/components/member/membership/format";
 import { AdminDataTable } from "@/components/staff/DataTable";
@@ -64,6 +64,7 @@ export default async function AgentDashboard({ params }: Props) {
           : rows.length === 0 ? <AdminEmptyState title={d.emptyTitle} text={d.emptyText} />
           : <AdminDataTable columns={columns} rows={rows} labels={dict.staff.panel.table} filters={(Object.keys(a.status) as (keyof typeof a.status)[]).map((k) => ({ value: k, label: a.status[k] }))} />}
       </Panel>
+      <DashClosing lang={lang} dict={dict.portal.dash} />
     </DashFrame>
   );
 }

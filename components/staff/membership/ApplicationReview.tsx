@@ -104,8 +104,10 @@ export function ApplicationReview({ row, lang, d, privateDict, onClose }: { row:
               <p className={styles.muted}>{u.docsLead}</p>
               {det?.userId ? <PrivateDetails userId={det.userId} d={privateDict} /> : load.state === "loading" ? <div className={styles.skeleton} aria-label={u.loading} /> : <p className={styles.muted} role="status">{d.reviewPage.needsUpdate}</p>}
               {det?.userId && isOrganisationType(row.applicantType) && <OrganisationDetails userId={det.userId} />}
-              <h3 style={{ marginTop: 16 }}>{d.reviewPage.receipts}</h3>
-              <PaymentReview applicationId={row.id} dict={d.payment} />
+              {decided && (<>
+                <h3 style={{ marginTop: 16 }}>{d.reviewPage.receipts}</h3>
+                <PaymentReview applicationId={row.id} dict={d.payment} />
+              </>)}
             </section>
           )}
           {tab === "history" && (

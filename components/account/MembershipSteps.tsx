@@ -16,7 +16,8 @@ export function MembershipSteps({ current, dict, fee }: { current: StepKey; dict
     <section className={styles.card} aria-labelledby="mb-steps">
       <h2 id="mb-steps">{dict.title}</h2>
       <ol className={styles.steps}>
-        {ORDER.map((key, i) => {
+        {ORDER.filter((key) => key !== "package" || current === "package").map((key) => {
+          const i = ORDER.indexOf(key);
           const state = i < at ? "done" : i === at ? "now" : "later";
           const waiting = state === "now" && key === "review";
           return (

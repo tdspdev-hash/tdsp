@@ -139,3 +139,16 @@ export function approvalEmail(lang: Locale, m: { memberNumber: string }): { subj
   const body = [emailTitle({ hello: c.hello, title: c.title, lead: c.lead }), emailDetails([{ label: c.number, value: m.memberNumber }]), emailNote(c.auto)].join("\n");
   return { subject: c.subject, text, html: emailLayout({ lang, title: c.title, preheader: c.preheader, body }) };
 }
+
+const PAYMENT_RECEIPT_COPY = {
+  sw: { subject: "Risiti yako ya malipo ya TDSP", preheader: "Risiti imeambatishwa.", hello: "Habari,", title: "Tumepokea Malipo Yako", lead: "TDSP imehakiki malipo yako. Risiti imeambatishwa; ihifadhi kwa kumbukumbu zako.", number: "Namba ya risiti", amount: "Kiasi", auto: "Huu ni ujumbe wa kiotomatiki, tafadhali usijibu moja kwa moja." },
+  en: { subject: "Your TDSP payment receipt", preheader: "Your receipt is attached.", hello: "Hello,", title: "Payment Received", lead: "TDSP has verified your payment. Your receipt is attached; keep it for your records.", number: "Receipt number", amount: "Amount", auto: "This is an automatic message, please do not reply to it." },
+} as const;
+
+export function paymentReceiptEmail(lang: Locale, m: { number: string; amount: number }): { subject: string; text: string; html: string } {
+  const c = PAYMENT_RECEIPT_COPY[lang];
+  const amount = `TSh ${m.amount.toLocaleString("en-US")}`;
+  const text = `${c.hello}\n\n${c.lead}\n\n${c.number}: ${m.number}\n${c.amount}: ${amount}\n\nTDSP`;
+  const body = [emailTitle({ hello: c.hello, title: c.title, lead: c.lead }), emailDetails([{ label: c.number, value: m.number }, { label: c.amount, value: amount }]), emailNote(c.auto)].join("\n");
+  return { subject: c.subject, text, html: emailLayout({ lang, title: c.title, preheader: c.preheader, body }) };
+}

@@ -11,6 +11,17 @@ export const RECEIPT_TYPES: Record<string, string> = { "application/pdf": "pdf",
 export const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;
 
 export type ReceiptError = "fields" | "file" | "reference_used" | "payment_exists" | "invalid_date" | "no_open_application" | "package_required" | "error";
+export type ReceiptDraft = { reference: string; paidOn: string; file: File | null };
+export const EMPTY_RECEIPT: ReceiptDraft = { reference: "", paidOn: "", file: null };
+/** "empty" means the person will send the receipt later; otherwise every part must be valid before anything is sent. */
+export function checkReceipt({ reference, paidOn, file }: ReceiptDraft): "empty" | "ok" | "fields" | "file" {
+  if (!reference.trim() && !paidOn && !file) return "empty";
+  if (reference.trim().length < 4 || !paidOn) return "fields";
+  return !file || !RECEIPT_TYPES[file.type] || file.size === 0 || file.size > RECEIPT_MAX_BYTES ? "file" : "ok";
+}
+/** Set when the receipt chosen at sign-up could not be sent, so the account page can say so. */
+export const RECEIPT_FAILED_KEY = "tdsp-receipt-failed";
+
 export type SelectError = "payment_exists" | "not_a_member" | "error";
 
 /**
