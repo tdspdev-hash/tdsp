@@ -1,11 +1,12 @@
 import { AlertTriangle, Layers, Map, MapPin, Sprout, Users, UsersRound } from "lucide-react";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { DashboardStats, type Stat } from "@/components/staff/dashboard/DashboardStatCard";
+import { AddFarmer } from "@/components/staff/farmers/AddFarmer";
 import { FarmersOverview } from "@/components/staff/farmers/FarmersOverview";
 import f from "@/components/staff/farmers/Farmers.module.css";
 import styles from "@/components/staff/Staff.module.css";
 import { AdminErrorState } from "@/components/staff/ui";
-import { getFarmerGroupSummary, getOverview } from "@/lib/data/staff";
+import { getFarmerGroupSummary, getOverview, listPlaces } from "@/lib/data/staff";
 import { staffPath } from "@/lib/staff/config";
 import { staffMetadata, staffPage } from "@/lib/staff/page";
 
@@ -15,13 +16,13 @@ export const dynamic = "force-dynamic";
 
 /**
  * Farmers & Groups: totals (admin_overview) and the counts by region and district (staff_farmer_group_summary).
- * The tables hold counts and locations only (no names or contacts), so this page is an overview, not a directory.
+ * Administrators can also add a farmer or group and list them by name under a district (migration 0048).
  */
 export default async function StaffFarmers({ params }: Props) {
-  const { lang, s, p } = await staffPage(params, "farmers");
+  const { lang, s, p, isAdmin } = await staffPage(params, "farmers");
   const d = p.farmers;
   const u = d.ui;
-  const [o, summary] = await Promise.all([getOverview(), getFarmerGroupSummary()]);
+  const [o, summary, places] = await Promise.all([getOverview(), getFarmerGroupSummary(), isAdmin ? listPlaces() : null]);
   const n = (k: string) => (o.kind === "allowed" ? Number(o.value[k]) || 0 : 0);
   const rows = summary.kind === "ok" ? summary.rows : [];
   // The notice appears only while the database itself marks sample rows (is_sample); it disappears when they are removed.
@@ -49,7 +50,8 @@ export default async function StaffFarmers({ params }: Props) {
       {o.kind === "error" ? <AdminErrorState text={s.loadError} retry={s.retry} />
         : o.kind === "forbidden" ? <p className={styles.empty} role="alert">{p.forbidden} {p.needs} dashboard.view</p>
         : <div className={f.stats}><DashboardStats stats={stats} label={u.statsLabel} /></div>}
-      {summary.kind === "ok" ? <FarmersOverview rows={summary.rows} d={d} />
+      {places && <AddFarmer d={d.add} places={places} />}
+      {summary.kind === "ok" ? <FarmersOverview rows={summary.rows} d={d} canList={isAdmin} />
         : summary.kind === "missing" ? <p className={styles.msg} data-tone="bad" role="status">{d.needsUpdate}</p>
         : summary.kind === "error" ? <AdminErrorState text={s.loadError} retry={s.retry} />
         : null}

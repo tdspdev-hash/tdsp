@@ -24,13 +24,13 @@ import { uploadPersonPhoto } from "./upload";
 
 const EMPTY: RegisterValues = { fullName: "", dateOfBirth: "", idType: "", idNumber: "", photo: null, idDocument: null, gender: "", phone: "", email: "", region: "", district: "", ward: "", village: "", applicantType: "", applicantTypeOther: "", occupation: "", membershipCategory: "", password: "", confirmPassword: "", adult: false, consent: false, terms: false };
 
-type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form" | "agent"> };
+type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form" | "agent">; /** An administrator adds a member: email required, no agent link. */ staff?: { note: string; emailRequired: string } };
 
 /**
  * The same registration fields and rules as Join, on one page, filled by an agent. No password is set and nothing is
  * kept in the browser. "Registered" and "application sent" are reported separately, each only when it really happened.
  */
-export function RegisterPersonForm({ lang, dict }: Props) {
+export function RegisterPersonForm({ lang, dict, staff }: Props) {
   const a = dict.agent.register;
   const router = useRouter();
   const h = a.help;
@@ -50,11 +50,15 @@ export function RegisterPersonForm({ lang, dict }: Props) {
 
   const onSubmit = async ({ photo, ...values }: RegisterValues) => {
     setError(null);
-    const res = await registerPersonAction(values).catch(() => ({ status: "error" as const }));
+    if (staff && !values.email.trim()) return setError(staff.emailRequired);
+    const res = await registerPersonAction(values, !!staff).catch(() => ({ status: "error" as const }));
     if (res.status !== "ok") return setError(a.errors[res.status]);
     let reference: string | null = null;
-    if (!MEMBERSHIP_FEATURES.photograph || (photo && (await uploadPersonPhoto(res.personId, photo)))) {
-      const sent = await createClient().rpc("agent_submit_application", { p_client: res.personId, p_applicant_type: values.applicantType, p_applicant_type_other: values.applicantTypeOther || null, p_occupation: values.occupation || null, p_is_adult: values.adult });
+    if (!MEMBERSHIP_FEATURES.photograph || (photo && (await uploadPersonPhoto(res.personId, photo, !!staff)))) {
+      const application = { p_applicant_type: values.applicantType, p_applicant_type_other: values.applicantTypeOther || null, p_occupation: values.occupation || null, p_is_adult: values.adult };
+      const sent = staff
+        ? await createClient().rpc("admin_submit_application" as never, { p_user: res.personId, ...application } as never) as { data: unknown; error: unknown }
+        : await createClient().rpc("agent_submit_application", { p_client: res.personId, ...application });
       if (!sent.error && typeof sent.data === "string") reference = sent.data;
     }
     setDone({ personId: res.personId, reference });
@@ -66,7 +70,7 @@ export function RegisterPersonForm({ lang, dict }: Props) {
       <div className={styles.done}>
         <Alert kind={done.reference ? "success" : "error"}>{a.doneTitle}</Alert>
         <p>{done.reference ? <>{a.doneSent} <strong>{done.reference}</strong></> : a.doneNotSent}</p>
-        <Link href={`${personPath(lang, done.personId)}/dashboard`} className={lg.submit}>{a.open}</Link>
+        {!staff && <Link href={`${personPath(lang, done.personId)}/dashboard`} className={lg.submit}>{a.open}</Link>}
         <button type="button" className={styles.back} onClick={() => { reset(EMPTY); setDone(null); }}>{a.another}</button>
       </div>
     );
@@ -75,7 +79,7 @@ export function RegisterPersonForm({ lang, dict }: Props) {
   return (
     <FormProvider {...methods}>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className={styles.form}>
-        <p className={ui.hint}>{a.noEmail}</p>
+        <p className={ui.hint}>{staff ? staff.note : a.noEmail}</p>
         <PersonalStep dict={steps} assisted />
         <IdentityLocationStep dict={steps} idDocumentUpload={false} />
         <WorkStep dict={steps} />

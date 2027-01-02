@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Eye, MapPin, Search, UserRound } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Eye, MapPin, Plus, Search, UserRound } from "lucide-react";
+import { deletePersonAction } from "@/app/actions/members";
+import { RegisterPersonForm } from "@/components/agent/RegisterPersonForm";
+import { AdminConfirmDialog } from "./ConfirmDialog";
+import { AdminModal } from "./Modal";
+import staff from "./Staff.module.css";
 import { shortDate } from "@/components/member/membership/format";
 import { APPLICATION_STATUSES, CATEGORIES, MEMBER_STATUSES, staffPath } from "@/lib/staff/config";
 import type { StaffApplication, StaffMember } from "@/lib/data/staff";
@@ -15,7 +20,7 @@ import { MoreMenu } from "./preview/DataList";
 import styles from "./membership/Membership.module.css";
 
 type Dict = Dictionary["staff"]["membership"];
-type Props = { privateDict: Dictionary["staff"]["panel"]["private"]; lang: Locale; dict: Dict; tab: "applications" | "members"; applications: StaffApplication[] | null; members: StaffMember[] | null };
+type Props = { privateDict: Dictionary["staff"]["panel"]["private"]; lang: Locale; dict: Dict; tab: "applications" | "members"; applications: StaffApplication[] | null; members: StaffMember[] | null; /** Set for administrators only: shows Add member and Delete. */ admin?: Pick<Dictionary, "join" | "form" | "agent"> };
 export type Result = { tone: "ok" | "bad"; text: string } | null;
 
 const tone = (s: string) => (s === "approved" || s === "active" ? "ok" : s === "rejected" ? "bad" : s === "ended" || s === "suspended" ? "grey" : undefined);
@@ -37,7 +42,7 @@ export function failure(d: Dict, code: string | undefined, message: string | und
 const norm = (v: string | null | undefined) => (v ?? "").toLowerCase();
 const place = (district: string | null, region: string | null, fallback: string) => [district, region].filter(Boolean).join(", ") || fallback;
 
-export function MembershipView({ lang, dict: d, tab, applications, members, privateDict }: Props) {
+export function MembershipView({ lang, dict: d, tab, applications, members, privateDict, admin }: Props) {
   const router = useRouter();
   const u = d.ui;
   const [query, setQuery] = useState("");
@@ -50,6 +55,21 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const [open, setOpen] = useState<{ kind: "app" | "member"; id: string } | null>(null);
+
+  const [adding, setAdding] = useState(false);
+  const [doomed, setDoomed] = useState<{ id: string; name: string } | null>(null);
+  const [notice, setNotice] = useState<Result>(null);
+
+  const remove = async () => {
+    if (!doomed) return;
+    const { id } = doomed;
+    setDoomed(null);
+    setNotice(null);
+    const result = await deletePersonAction(id).catch(() => "failed" as const);
+    setNotice({ tone: result === "ok" ? "ok" : "bad", text: d.remove.results[result] });
+    router.refresh();
+  };
+  const removeItems = (id: string, name: string | null) => (admin ? [{ label: d.remove.action, onClick: () => setDoomed({ id, name: name || d.notProvided }) }] : []);
 
   const isApps = tab === "applications";
   const list = isApps ? applications : members;
@@ -90,6 +110,12 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
 
   return (
     <>
+      {notice && <p role="status" className={staff.msg} data-tone={notice.tone}>{notice.text}</p>}
+      {admin && (
+        <div className={staff.toolbar}>
+          <button type="button" className={`${staff.btn} ${staff.btnPrimary}`} onClick={() => setAdding(true)}><Plus size={18} aria-hidden="true" /> {d.add.button}</button>
+        </div>
+      )}
       <form className={`${styles.toolbar} ${isApps ? "" : styles.members}`} role="search" aria-label={d.searchLabel} onSubmit={(e) => e.preventDefault()}>
         <label className={styles.search}><span className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{d.searchLabel}</span>
           <Search size={18} aria-hidden="true" />
@@ -130,7 +156,7 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
                     <td>{place(a.district, a.region, d.notProvided)}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{date(a.createdAt)}</td>
                     <td>{pill(a.status)}</td>
-                    <td><div className={styles.actions}>{appAction(a)}<MoreMenu label={u.more} items={[{ label: u.view, onClick: () => setOpen({ kind: "app", id: a.id }) }, { label: u.fullPage, onClick: () => fullPage(a.id) }]} /></div></td>
+                    <td><div className={styles.actions}>{appAction(a)}<MoreMenu label={u.more} items={[{ label: u.view, onClick: () => setOpen({ kind: "app", id: a.id }) }, { label: u.fullPage, onClick: () => fullPage(a.id) }, ...removeItems(a.id, a.fullName)]} /></div></td>
                   </tr>
                 ))}
                 {!isApps && (slice as StaffMember[]).map((m) => (
@@ -141,7 +167,7 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
                     <td>{place(m.district, m.region, d.notProvided)}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{date(m.validUntil)}</td>
                     <td>{pill(m.status)}</td>
-                    <td><div className={styles.actions}>{memAction(m)}<MoreMenu label={u.more} items={[{ label: d.manage, onClick: () => setOpen({ kind: "member", id: m.membershipId }) }, { label: u.openDetails, onClick: () => router.push(`${staffPath(lang, "membership")}/member/${m.membershipId}`) }]} /></div></td>
+                    <td><div className={styles.actions}>{memAction(m)}<MoreMenu label={u.more} items={[{ label: d.manage, onClick: () => setOpen({ kind: "member", id: m.membershipId }) }, { label: u.openDetails, onClick: () => router.push(`${staffPath(lang, "membership")}/member/${m.membershipId}`) }, ...removeItems(m.membershipId, m.fullName)]} /></div></td>
                   </tr>
                 ))}
               </tbody>
@@ -158,6 +184,7 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
                   <li><CalendarDays size={16} aria-hidden="true" />{date(a.createdAt)}</li>
                   <li><MapPin size={16} aria-hidden="true" />{place(a.district, a.region, d.notProvided)}</li>
                 </ul>
+                {admin && <MoreMenu label={u.more} items={removeItems(a.id, a.fullName)} />}
                 <div className={styles.recordActions}>
                   {a.status === "submitted"
                     ? <><button type="button" className={`${styles.act} ${styles.primary}`} onClick={() => setOpen({ kind: "app", id: a.id })}><Check size={16} aria-hidden="true" />{d.review}</button><button type="button" className={styles.act} onClick={() => setOpen({ kind: "app", id: a.id })}><Eye size={16} aria-hidden="true" />{u.view}</button></>
@@ -174,6 +201,7 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
                   <li><CalendarDays size={16} aria-hidden="true" />{d.cols.until}: {date(m.validUntil)}</li>
                   <li><MapPin size={16} aria-hidden="true" />{place(m.district, m.region, d.notProvided)}</li>
                 </ul>
+                {admin && <MoreMenu label={u.more} items={removeItems(m.membershipId, m.fullName)} />}
                 <div className={styles.recordActions}><button type="button" className={`${styles.act} ${styles.primary}`} onClick={() => setOpen({ kind: "member", id: m.membershipId })}>{d.manage}</button><button type="button" className={styles.act} onClick={() => router.push(`${staffPath(lang, "membership")}/member/${m.membershipId}`)}>{u.openDetails}</button></div>
               </li>
             ))}
@@ -192,6 +220,12 @@ export function MembershipView({ lang, dict: d, tab, applications, members, priv
         </>
       )}
 
+      <AdminConfirmDialog open={!!doomed} title={d.remove.title.replace("{name}", doomed?.name ?? "")} text={d.remove.text} yes={d.remove.yes} no={d.remove.no} onYes={() => void remove()} onNo={() => setDoomed(null)} />
+      {admin && (
+        <AdminModal open={adding} title={d.add.button} closeLabel={d.close} onClose={() => { setAdding(false); router.refresh(); }}>
+          <RegisterPersonForm lang={lang} dict={admin} staff={d.add} />
+        </AdminModal>
+      )}
       <Sheet open={!!openApp} wide title={u.drawerTitle} subtitle={openApp ? `${openApp.fullName || d.notProvided} · ${openApp.reference}` : undefined} closeLabel={d.close} onClose={() => setOpen(null)}>
         {openApp && <ApplicationReview key={openApp.id} row={openApp} lang={lang} d={d} privateDict={privateDict} onClose={() => setOpen(null)} />}
       </Sheet>

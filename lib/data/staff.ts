@@ -248,13 +248,23 @@ export const listMembershipPayments = cache(async (): Promise<{ kind: "allowed";
 });
 
 /** Counts of farmers and groups for one region and district (migration 0031, DRAFT). Counts only: the tables hold no names or contacts. */
-export type FarmerGroupRow = { region: string | null; district: string | null; farmersActive: number; farmersInactive: number; farmersSample: number; groupsActive: number; groupsInactive: number; groupsSample: number };
+export type FarmerGroupRow = { regionId: number | null; districtId: number | null; region: string | null; district: string | null; farmersActive: number; farmersInactive: number; farmersSample: number; groupsActive: number; groupsInactive: number; groupsSample: number };
 export const getFarmerGroupSummary = cache(async (): Promise<{ kind: "ok"; rows: FarmerGroupRow[] } | { kind: "forbidden" } | { kind: "missing" } | { kind: "error" }> => {
   const { data, error } = await (await createClient()).rpc("staff_farmer_group_summary" as never);
   if (error) return error.code === "42501" ? { kind: "forbidden" } : ["PGRST202", "42883"].includes(error.code ?? "") ? { kind: "missing" } : { kind: "error" };
   const n = (v: unknown) => (typeof v === "number" ? v : Number(v) || 0);
-  return { kind: "ok", rows: ((data as Row[] | null) ?? []).map((x) => ({ region: s(x.region), district: s(x.district), farmersActive: n(x.farmers_active), farmersInactive: n(x.farmers_inactive), farmersSample: n(x.farmers_sample), groupsActive: n(x.groups_active), groupsInactive: n(x.groups_inactive), groupsSample: n(x.groups_sample) })) };
+  return { kind: "ok", rows: ((data as Row[] | null) ?? []).map((x) => ({ regionId: x.region_id === null ? null : n(x.region_id), districtId: x.district_id === null ? null : n(x.district_id), region: s(x.region), district: s(x.district), farmersActive: n(x.farmers_active), farmersInactive: n(x.farmers_inactive), farmersSample: n(x.farmers_sample), groupsActive: n(x.groups_active), groupsInactive: n(x.groups_inactive), groupsSample: n(x.groups_sample) })) };
 });
+
+/** Regions and districts from the reference tables, for the farmer form. */
+export async function listPlaces() {
+  const supabase = await createClient();
+  const [r, x] = await Promise.all([supabase.from("ref_regions").select("id, name").order("name"), supabase.from("ref_districts").select("id, region_id, name").order("name")]);
+  return {
+    regions: ((r.data as Row[] | null) ?? []).map((v) => ({ id: Number(v.id), name: String(v.name) })),
+    districts: ((x.data as Row[] | null) ?? []).map((v) => ({ id: Number(v.id), regionId: Number(v.region_id), name: String(v.name) })),
+  };
+}
 
 /** A document of any status for the staff list (migration 0032, DRAFT). */
 export type StaffDocumentRow = StaffDocument & { status: "draft" | "published" | "archived"; descSw: string; descEn: string; createdBy: string | null; updatedAt: string };
@@ -289,6 +299,21 @@ export const canViewReports = cache(async (): Promise<boolean> => {
   const { error } = await (await createClient()).rpc("report_period_summary", { p_from: today, p_to: today });
   return !error;
 });
+/** The same probe for projects: an impossible status is refused before anything is written (42501 without projects.manage). */
+export const canManageProjects = cache(async (): Promise<boolean> => {
+  const { error } = await (await createClient()).rpc("staff_save_project" as never, { p_id: null, p_data: { status: "probe" } } as never);
+  return !!error && error.code === "22023";
+});
+/** Projects for someone who holds a projects permission but no funding permission (migration 0034). */
+export async function listManagedProjects(): Promise<StaffList<Pick<FundingProject, "id" | "titleSw" | "titleEn" | "publication" | "state" | "target" | "verified" | "percent">>> {
+  const { data, error } = await (await createClient()).rpc("staff_project_management_overview" as never);
+  if (error) return failed(error.code);
+  return { kind: "allowed", rows: ((data ?? []) as Row[]).map((r) => {
+    const target = r.funding_target_tzs === null ? null : Number(r.funding_target_tzs);
+    const verified = Number(r.funding_verified_tzs);
+    return { id: String(r.id), titleSw: String(r.title_sw), titleEn: String(r.title_en), publication: String(r.publication_status), state: r.funding_state as FundingProject["state"], target, verified, percent: target ? Math.min(100, Math.floor((verified * 100) / target)) : null };
+  }) };
+}
 export const canManageDocuments = cache(async (): Promise<boolean> => {
   const { error } = await (await createClient()).rpc("staff_set_document_status", { p_id: "00000000-0000-0000-0000-000000000000", p_status: "probe" });
   return !!error && error.code !== "42501";

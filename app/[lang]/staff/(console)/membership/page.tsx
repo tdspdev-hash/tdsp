@@ -30,10 +30,11 @@ const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a +
 export default async function StaffMembership({ params, searchParams }: Props) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  await requireStaff(lang);
+  const { isAdmin } = await requireStaff(lang);
   const { tab: raw } = await searchParams;
   const tab = raw === "members" ? "members" : "applications";
-  const s = getDictionary(lang).staff;
+  const dict = getDictionary(lang);
+  const s = dict.staff;
   const d = s.membership;
   const u = d.ui;
   const [apps, mems, overview] = await Promise.all([listApplications(null), listMembers(), getOverview()]);
@@ -68,7 +69,7 @@ export default async function StaffMembership({ params, searchParams }: Props) {
       {(tab === "applications" ? apps : mems).kind === "error" ? (
         <p className={styles.empty} role="alert">{s.loadError}</p>
       ) : (
-        <MembershipView key={tab} lang={lang} dict={d} privateDict={s.panel.private} tab={tab} applications={apps.kind === "allowed" ? apps.rows : null} members={mems.kind === "allowed" ? mems.rows : null} />
+        <MembershipView key={tab} lang={lang} dict={d} privateDict={s.panel.private} tab={tab} applications={apps.kind === "allowed" ? apps.rows : null} members={mems.kind === "allowed" ? mems.rows : null} admin={isAdmin ? { join: dict.join, form: dict.form, agent: dict.agent } : undefined} />
       )}
     </>
   );
