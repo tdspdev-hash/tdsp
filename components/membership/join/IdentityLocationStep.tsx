@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { IdCard } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { MEMBERSHIP_FEATURES } from "@/lib/membership/features";
-import { ID_TYPE_KEYS } from "@/lib/membership/identification";
+import { ID_SCOPES, NATIONAL_ID_KEYS, type IdScope } from "@/lib/membership/identification";
 import type { RegisterValues } from "@/lib/validation/auth";
 import ui from "../../ui.module.css";
 import lg from "../../account/LoginContent.module.css";
@@ -20,6 +21,10 @@ export function IdentityLocationStep({ dict: { join, form }, idDocumentUpload = 
   const { register, control, setValue, formState: { errors } } = useFormContext<RegisterValues>();
   const idDocument = useWatch({ control, name: "idDocument" });
   const idType = useWatch({ control, name: "idType" });
+  // The scope follows a chosen type (so it survives a restored draft); before that it is what the person clicked.
+  const [picked, setPicked] = useState<IdScope | "">("");
+  const scope: IdScope | "" = idType === "passport" ? "international" : idType ? "national" : picked;
+  const chooseScope = (next: IdScope) => { setPicked(next); setValue("idType", next === "international" ? "passport" : "", { shouldValidate: next === "international" }); };
   return (
     <div className={styles.stack}>
       <section className={styles.group} aria-labelledby="grp-id">
@@ -29,14 +34,25 @@ export function IdentityLocationStep({ dict: { join, form }, idDocumentUpload = 
             <div className={ui.field} role="radiogroup" aria-label={join.details.idLabel} aria-required="true">
               <span className={ui.label}>{join.details.idLabel} <span className={lg.star} aria-hidden="true">*</span></span>
               <div className={styles.chips}>
-                {ID_TYPE_KEYS.map((key) => (
-                  <label key={key} className={`${styles.chip} ${idType === key ? styles.chipOn : ""}`}>
-                    <input type="radio" value={key} {...register("idType")} />
+                {ID_SCOPES.map((key) => (
+                  <label key={key} className={`${styles.chip} ${scope === key ? styles.chipOn : ""}`}>
+                    <input type="radio" name="idScope" checked={scope === key} onChange={() => chooseScope(key)} />
                     <span className={styles.chipDot} aria-hidden="true" />
-                    <span>{join.details.idTypes[key]}</span>
+                    <span>{join.details.idScopes[key]}</span>
                   </label>
                 ))}
               </div>
+              {scope && (
+                <div className={styles.chips}>
+                  {(scope === "national" ? NATIONAL_ID_KEYS : (["passport"] as const)).map((key) => (
+                    <label key={key} className={`${styles.chip} ${idType === key ? styles.chipOn : ""}`}>
+                      <input type="radio" value={key} {...register("idType")} />
+                      <span className={styles.chipDot} aria-hidden="true" />
+                      <span>{join.details.idTypes[key]}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
               {errors.idType && <p role="alert" className={lg.error}>{errors.idType.message}</p>}
             </div>
             <JoinField id="idNumber" label={idType && idType in join.details.idNumbers ? join.details.idNumbers[idType as keyof typeof join.details.idNumbers] : join.details.idLabel} icon={<IdCard size={22} aria-hidden="true" />} help={join.details.idHelp}>
