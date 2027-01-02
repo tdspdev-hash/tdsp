@@ -29,7 +29,12 @@ export function AccountKindStep({ d }: { d: OrganisationDictionary }) {
           </label>
         ))}
       </div>
-      {kind !== "individual" && <p className={ui.hint}>{d.kind.note}</p>}
+      {kind !== "individual" && (
+        <>
+          <p className={ui.label}>{d.kind.authorised}</p>
+          <p className={ui.hint}>{kind === "group" ? d.kind.noteGroup : d.kind.note}</p>
+        </>
+      )}
     </div>
   );
 }
