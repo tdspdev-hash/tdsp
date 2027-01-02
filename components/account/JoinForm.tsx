@@ -93,6 +93,9 @@ function JoinFormInner({ lang, dict, draft }: Props & { draft: JoinDraft | null 
   const orgSchema = useMemo(() => createOrganisationSchema(od.errors), [od.errors]);
   const orgForm = useForm<OrganisationInput, unknown, OrganisationValues>({ resolver: zodResolver(orgSchema), defaultValues: EMPTY_ORGANISATION });
   const kind = accountKind(entered.applicantType ?? "");
+  // The organisation form follows the kind chosen in step 1, so step 3 shows the right positions.
+  const { setValue: setOrgValue } = orgForm;
+  useEffect(() => { if (kind !== "individual") setOrgValue("orgType", kind); }, [kind, setOrgValue]);
   /** True for an individual, or when the group/NGO details are complete. */
   const orgComplete = async () => {
     const k = accountKind(getValues("applicantType"));
