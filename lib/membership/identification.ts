@@ -1,5 +1,8 @@
-/** Identification types from the paper form ("NIDA/Kura/Leseni"). The applicant chooses ONE and gives its number. */
-export const ID_TYPE_KEYS = ["nida", "voter_id", "driving_licence"] as const;
+/** Identification types: the paper form's "NIDA/Kura/Leseni", plus passport. The applicant chooses ONE and gives its number. */
+export const NATIONAL_ID_KEYS = ["nida", "voter_id", "driving_licence"] as const;
+export const ID_TYPE_KEYS = [...NATIONAL_ID_KEYS, "passport"] as const;
+export const ID_SCOPES = ["national", "international"] as const;
+export type IdScope = (typeof ID_SCOPES)[number];
 export type IdTypeKey = (typeof ID_TYPE_KEYS)[number];
 
 /**

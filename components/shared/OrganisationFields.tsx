@@ -5,7 +5,7 @@ import { useFieldArray, useWatch, type FieldError, type UseFormReturn } from "re
 import type { z } from "zod";
 import type { OrganisationDictionary } from "@/lib/i18n/dictionaries/organisation-sw";
 import { ID_DOC_TYPES } from "@/lib/membership/idDocument";
-import { ID_TYPE_KEYS } from "@/lib/membership/identification";
+import { NATIONAL_ID_KEYS } from "@/lib/membership/identification";
 import { PHOTO_TYPES } from "@/lib/membership/photo";
 import { createOrganisationSchema, GROUP_ROLES, MAX_REPRESENTATIVES, MIN_REPRESENTATIVES } from "@/lib/validation/organisation";
 import lg from "../account/LoginContent.module.css";
@@ -67,7 +67,7 @@ export function OrganisationFields({ form, d, fixedType = false }: { form: Organ
               {field(id("name"), d.fullName, err?.fullName, <input id={id("name")} maxLength={200} {...register(`representatives.${i}.fullName`)} />)}
               {!group && field(id("role"), d.role, err?.role, <input id={id("role")} maxLength={60} {...register(`representatives.${i}.role`)} />)}
               {field(id("phone"), d.phone, err?.phone, <input id={id("phone")} inputMode="tel" maxLength={12} {...register(`representatives.${i}.phone`)} />)}
-              {field(id("idtype"), d.idType, err?.idType, <select id={id("idtype")} {...register(`representatives.${i}.idType`)}><option value="" />{ID_TYPE_KEYS.map((k) => <option key={k} value={k}>{d.idTypes[k]}</option>)}</select>)}
+              {field(id("idtype"), d.idType, err?.idType, <select id={id("idtype")} {...register(`representatives.${i}.idType`)}><option value="" /><optgroup label={d.idScopes.national}>{NATIONAL_ID_KEYS.map((k) => <option key={k} value={k}>{d.idTypes[k]}</option>)}</optgroup><optgroup label={d.idScopes.international}><option value="passport">{d.idTypes.passport}</option></optgroup></select>)}
               {field(id("idno"), d.idNumber, err?.idNumber, <input id={id("idno")} autoComplete="off" maxLength={30} {...register(`representatives.${i}.idNumber`)} />)}
               {field(id("iddoc"), d.idDocument, err?.idDocument as FieldError | undefined, <input {...fileProps(`representatives.${i}.idDocument`, id("iddoc"), ID_DOC_TYPES)} />)}
               {field(id("photo"), d.photo, err?.photo as FieldError | undefined, <input {...fileProps(`representatives.${i}.photo`, id("photo"), PHOTO_TYPES)} />)}
