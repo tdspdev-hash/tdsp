@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getMyIdDocumentStatus, getMyPrivateStatus, saveDateOfBirth, saveIdentification, uploadApplicantPhoto, uploadIdDocument, type PrivateStatus } from "@/lib/auth/applicantDetails";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import { DOB_MIN, isValidDob, todayIso } from "@/lib/membership/dob";
-import { ID_TYPE_KEYS, isValidIdNumber } from "@/lib/membership/identification";
+import { ID_SCOPES, NATIONAL_ID_KEYS, isValidIdNumber, type IdScope } from "@/lib/membership/identification";
 import { IdDocumentUpload } from "../membership/join/IdDocumentUpload";
 import { PhotoUpload, type PhotoStatus } from "../membership/join/PhotoUpload";
 import { Alert } from "../forms/Alert";
@@ -24,6 +24,7 @@ export function ApplicantDetails({ dict }: Props) {
   const [status, setStatus] = useState<PrivateStatus | null>(null);
   const [dob, setDob] = useState("");
   const [idType, setIdType] = useState("");
+  const [scope, setScope] = useState<IdScope | "">("");
   const [idNumber, setIdNumber] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoState, setPhotoState] = useState<PhotoStatus>("idle");
@@ -92,10 +93,17 @@ export function ApplicantDetails({ dict }: Props) {
         <div className={lg.field}>
           <span className={ui.label}>{d.idLabel}</span>
           <div role="radiogroup" aria-label={d.idLabel} className={ui.choices}>
-            {ID_TYPE_KEYS.map((k) => (
-              <label key={k} className={ui.choice}><input type="radio" name="acct-id-type" value={k} checked={idType === k} onChange={() => setIdType(k)} /><span>{d.idTypes[k]}</span></label>
+            {ID_SCOPES.map((k) => (
+              <label key={k} className={ui.choice}><input type="radio" name="acct-id-scope" value={k} checked={scope === k} onChange={() => { setScope(k); setIdType(k === "international" ? "passport" : ""); }} /><span>{d.idScopes[k]}</span></label>
             ))}
           </div>
+          {scope && (
+            <div role="radiogroup" aria-label={d.idLabel} className={ui.choices}>
+              {(scope === "national" ? NATIONAL_ID_KEYS : (["passport"] as const)).map((k) => (
+                <label key={k} className={ui.choice}><input type="radio" name="acct-id-type" value={k} checked={idType === k} onChange={() => setIdType(k)} /><span>{d.idTypes[k]}</span></label>
+              ))}
+            </div>
+          )}
           <label htmlFor="acct-id-number">{idType && idType in d.idNumbers ? d.idNumbers[idType as keyof typeof d.idNumbers] : d.idNumberGeneric}</label>
           <span className={lg.control}><input id="acct-id-number" autoComplete="off" maxLength={30} value={idNumber} onChange={(e) => setIdNumber(e.target.value)} /></span>
           <p className={ui.hint}>{d.idHelp}</p>
