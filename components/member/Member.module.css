@@ -175,13 +175,8 @@
   .brandText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-/* Staff area, every width: deep-green header (the member portal keeps its white one). Brand left, search centred (>= 900px), bell, language and account on the right. */
-.topbar[data-area="staff"] { background: #064b2a; border-bottom-color: #064b2a; }
-.topbar[data-area="staff"] .topbarInner > button, .topbar[data-area="staff"] .brandText strong, .topbar[data-area="staff"] .brandText small, .topbar[data-area="staff"] .who, .topbar[data-area="staff"] .who small { color: #fff; }
-.topbar[data-area="staff"] .brandText small { display: block; opacity: 0.85; }
-.topbar[data-area="staff"] .iconButton { background: transparent; border-color: rgba(255, 255, 255, 0.45); color: #fff; }
+/* Staff area: the same white header as the member portal, plus its search (centred from 900px). The bell stays on small phones: it is staff's only link to notifications there. */
 .topbar[data-area="staff"] .iconButton.bell { display: grid; position: relative; }
-.topbar[data-area="staff"] .who small { opacity: 0.85; }
 @media (min-width: 900px) {
   .topbar[data-area="staff"] .brand { flex: 0 0 auto; }
   .topbar[data-area="staff"] .topbarInner { gap: var(--space-4); max-width: none; margin-inline: 0; }

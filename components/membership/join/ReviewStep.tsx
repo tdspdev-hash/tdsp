@@ -17,7 +17,7 @@ import styles from "./Join.module.css";
 import { InfoNotice } from "./InfoNotice";
 import { PendingChip } from "./StatusChip";
 
-type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form">; onEdit: (step: number) => void };
+type Props = { lang: Locale; dict: Pick<Dictionary, "join" | "form">; onEdit: (step: number) => void; /** Joining fee plus package, formatted. */ total: string; /** A complete receipt was chosen at step 5. */ attached: boolean };
 
 function Section({ title, editLabel, onEdit, children }: { title: string; editLabel: string; onEdit?: () => void; children: ReactNode }) {
   return (
@@ -32,7 +32,7 @@ function Section({ title, editLabel, onEdit, children }: { title: string; editLa
 }
 
 /** Step 6: summary with edit links, the existing truthfulness declaration, and the "not a member yet" notice. */
-export function ReviewStep({ lang, dict: { join }, onEdit }: Props) {
+export function ReviewStep({ lang, dict: { join }, onEdit, total, attached }: Props) {
   const { register, control, formState: { errors } } = useFormContext<RegisterValues>();
   const v = useWatch({ control });
   const r = join.review;
@@ -80,8 +80,8 @@ export function ReviewStep({ lang, dict: { join }, onEdit }: Props) {
           <dt>{join.category.duration}</dt><dd>{catTerms.duration?.[lang] ?? <PendingChip>{join.category.durationTbc}</PendingChip>}</dd>
         </dl>
       </Section>
-      <Section title={r.sectionFees} editLabel={r.edit}>
-        <dl className={styles.list}><dt>{r.sectionFees}</dt><dd>{r.noPayment}. {r.paymentLater}</dd></dl>
+      <Section title={r.sectionFees} editLabel={r.edit} onEdit={() => onEdit(5)}>
+        <dl className={styles.list}><dt>{r.sectionFees}</dt><dd><strong>{total}</strong>. {attached ? r.paymentAttached : r.paymentLater}</dd></dl>
       </Section>
       <InfoNotice tone="caution" title={r.declarationsTitle}>{r.declarationsNote}</InfoNotice>
       <div className={ui.field}>

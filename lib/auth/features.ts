@@ -1,4 +1,5 @@
 import type { MemberSectionKey } from "@/components/member/sections";
+import { demoDataOn } from "@/lib/demo-data/gate";
 
 /**
  * THE one place that says what each member page needs. Display and page guards read this; the database enforces
@@ -36,3 +37,9 @@ export function canUseFeature(access: FeatureAccess, key: MemberSectionKey): boo
 /** Section keys the member does NOT currently hold (for locked states in navigation). */
 export const lockedFeatures = (access: FeatureAccess): MemberSectionKey[] =>
   (Object.keys(MEMBER_FEATURES) as MemberSectionKey[]).filter((k) => !canUseFeature(access, k));
+
+/** Sections whose pages show isolated demo data in design mode (never in production): no padlock while that data is on. */
+const DEMO_OPEN = [["markets", "MARKETS"], ["training", "TRAINING"], ["documents", "DOCUMENTS"]] as const;
+/** The padlocks shown to a member with these entitlements, in the menu and on the dashboard's quick actions. */
+export const memberLocks = (entitlements: FeatureAccess["entitlements"]) =>
+  lockedFeatures({ status: "active", entitlements }).filter((k) => !DEMO_OPEN.some(([key, f]) => key === k && demoDataOn(f)));

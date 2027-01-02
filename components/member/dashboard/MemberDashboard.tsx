@@ -1,5 +1,6 @@
 import { publicPageFor } from "@/components/member/sections";
 import type { MembershipState } from "@/lib/data/membership";
+import { memberLocks } from "@/lib/auth/features";
 import type { MemberNotification, NotificationsState } from "@/lib/data/notifications";
 import type { DemoUsage } from "@/lib/demo-data/dashboard";
 import type { Locale } from "@/lib/i18n/config";
@@ -38,7 +39,7 @@ export function MemberDashboard({ lang, membership, matrix, notifications, dict,
       <h1 className={styles.srOnly}>{dict.nav.dashboard}</h1>
       <Welcome lang={lang} name={name} dict={h} />
       <MembershipSummary lang={lang} membership={membership} dict={dict} />
-      <QuickActions base={root} dict={h} />
+      <QuickActions base={root} dict={h} locked={memberLocks(membership.entitlements)} lockedLabel={dict.sidebar.locked} />
       <div className={styles.pair}>
         <UsagePanel base={root} membership={membership} matrix={matrix} dict={dict} demoUsage={demoUsage} />
         <NotificationsPanel base={root} lang={lang} dict={h} notifs={dict.notifs} state={notifications} />

@@ -100,14 +100,17 @@ a.stat:hover { border-color: var(--color-brand); }
 }
 @media (min-width: 1100px) { .statsTight { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* Page banner (the dashboard's greeting banner reused as every staff page's title block) */
-.banner { margin-bottom: var(--space-4); }
-.bannerActions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Page title block (plain, like the member pages) */
+div.pageHead { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+div.pageHead h1 { margin: 0; color: var(--color-forest); font-size: 1.6rem; line-height: 1.15; }
+div.pageHead p { margin: var(--space-1) 0 0; color: var(--color-muted); }
+.bannerActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .bannerActions :where(a, button) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--color-brand); background: #fff; color: var(--color-brand); font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; }
 .bannerActions :where(.btnPrimary) { background: var(--color-brand); color: #fff; }
 @media (min-width: 900px) {
-  section.banner { grid-template-columns: minmax(0, 1fr) auto; }
-  section.banner .bannerActions { justify-self: end; }
+  div.pageHead { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  div.pageHead h1 { font-size: 2rem; }
+  div.pageHead .bannerActions { justify-self: end; }
 }
 /* Search and filter bars, tables and tabs sit in the same rounded cards as the dashboard panels */
 .filters { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: 16px; background: #fff; }

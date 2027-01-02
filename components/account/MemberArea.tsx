@@ -16,6 +16,7 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { contactPath } from "@/lib/navigation";
 import { Alert } from "../forms/Alert";
 import { ApplicantDetails } from "./ApplicantDetails";
+import { MEMBERSHIP_CATEGORY_KEYS, type MembershipCategoryKey } from "@/lib/membership/categories";
 import { joiningFeeFor, tsh } from "@/lib/membership/fees";
 import { isOrganisationType } from "@/lib/validation/auth";
 import { MembershipSteps, type StepKey } from "./MembershipSteps";
@@ -160,7 +161,7 @@ export async function MemberArea({ lang, user }: { lang: Locale; user: User }) {
           ) : (
             <>
               <p>{m.payment.joiningIntro.replace("{amount}", `TSh ${billing.billing.joiningAmount.toLocaleString("en-US")}`)}</p>
-              <PaymentCard userId={user.id} payment={billing.billing.payment} open={(application.status === "submitted" || application.status === "needs_correction") && (!billing.billing.payment || billing.billing.payment.status === "rejected")} amountDue={billing.billing.joiningAmount} forLabel={joiningFor} dict={m.payment} />
+              <PaymentCard userId={user.id} payment={billing.billing.payment} open={(application.status === "submitted" || application.status === "needs_correction") && (!billing.billing.payment || billing.billing.payment.status === "rejected")} amountDue={billing.billing.joiningAmount} forLabel={joiningFor} dict={m.payment} packageChoice={{ fees: billing.billing.fees, category: (MEMBERSHIP_CATEGORY_KEYS as readonly string[]).includes(application.requestedCategory ?? "") ? (application.requestedCategory as MembershipCategoryKey) : null, names: m.free.cats, yearly: m.free.yearly, monthly: m.free.monthly }} />
             </>
           )}
         </section>

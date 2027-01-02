@@ -8,6 +8,7 @@ import { SignOutButton } from "@/components/account/SignOutButton";
 import { AccountMenu } from "@/components/member/AccountMenu";
 import styles from "@/components/member/Member.module.css";
 import { SupportCard } from "@/components/member/dashboard/SupportCard";
+import { PortalFooter } from "@/components/member/PortalFooter";
 import { MemberBottomNav } from "@/components/member/MemberBottomNav";
 import { DrawerToggle } from "@/components/member/layout/DrawerToggle";
 import { MemberSidebar } from "@/components/member/layout/MemberSidebar";
@@ -15,8 +16,7 @@ import sb from "@/components/member/layout/MemberSidebar.module.css";
 import { memberPath } from "@/components/member/sections";
 import { agentPath } from "@/lib/agent/config";
 import { getAgentState } from "@/lib/data/agent";
-import { lockedFeatures } from "@/lib/auth/features";
-import { demoDataOn } from "@/lib/demo-data";
+import { memberLocks } from "@/lib/auth/features";
 import { requireMember } from "@/lib/auth/member";
 import { getMyNotificationCounts } from "@/lib/data/notifications";
 import { getOwnAvatar } from "@/lib/data/avatar";
@@ -25,8 +25,6 @@ import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 
 // Depends on the visitor's session: never prerender or cache.
-/** Sections whose pages show isolated demo data in design mode (never in production): no padlock while that data is on. */
-const DEMO_OPEN = [["markets", "MARKETS"], ["training", "TRAINING"], ["documents", "DOCUMENTS"]] as const;
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -61,16 +59,7 @@ export default async function MemberLayout({ children, params }: Props) {
     </header>
   );
 
-  const footer = (
-    <footer className={styles.footer}>
-      <div className={`containerWide ${styles.footerInner}`}>
-        <p>
-          {dict.meta.orgName} &middot; &copy; {dict.footer.rights}
-        </p>
-        <Link href={websiteHref}>{d.backToSite}</Link>
-      </div>
-    </footer>
-  );
+  const footer = <PortalFooter lang={lang} />;
 
   // Membership unknown: show only the error, no navigation and no member data.
   if (membership.kind === "error") {
@@ -126,7 +115,7 @@ export default async function MemberLayout({ children, params }: Props) {
         true,
       )}
       <div className={styles.frame}>
-        <MemberSidebar lang={lang} dict={d} name={name} profileHref={memberPath(lang, "profile")} category={membership.kind === "active" && membership.category ? d.dash.categoryNames[membership.category] : null} unread={unread} locked={membership.kind === "active" || membership.kind === "free" ? lockedFeatures({ status: "active", entitlements: membership.kind === "active" ? membership.entitlements : [] }).filter((k) => !DEMO_OPEN.some(([key, f]) => key === k && demoDataOn(f))) : []} logoutLabel={d.sidebar.logout} collapseLabel={d.sidebar.menu} avatarUrl={avatarUrl}>
+        <MemberSidebar lang={lang} dict={d} name={name} profileHref={memberPath(lang, "profile")} category={membership.kind === "active" && membership.category ? d.dash.categoryNames[membership.category] : null} unread={unread} locked={membership.kind === "active" || membership.kind === "free" ? memberLocks(membership.kind === "active" ? membership.entitlements : []) : []} logoutLabel={d.sidebar.logout} collapseLabel={d.sidebar.menu} avatarUrl={avatarUrl}>
           {agent.status !== "none" && <Link href={agentPath(lang)} className={sb.agentLink}>{dict.agent.accountLink}</Link>}
           <div className={sb.support}><SupportCard dict={d.dash} placement="sidebar" /></div>
         </MemberSidebar>

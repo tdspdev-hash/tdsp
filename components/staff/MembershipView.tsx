@@ -25,6 +25,7 @@ export function failure(d: Dict, code: string | undefined, message: string | und
   const m = message ?? "";
   if (code === "42501") return m.includes("own_") ? d.errors.ownRecord : d.errors.forbidden;
   if (m.includes("payment_not_verified")) return d.errors.paymentNotVerified;
+  if (m.includes("payment_missing")) return d.errors.paymentMissing;
   if (m.includes("note_required")) return d.errors.noteRequired;
   if (m.includes("reason_required")) return d.errors.reasonRequired;
   if (m.includes("not_reviewable") || m.includes("not_found")) return d.errors.notReviewable;

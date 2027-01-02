@@ -1,6 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Leaf, Star, type LucideIcon } from "lucide-react";
+import { ArrowRight, Star, type LucideIcon } from "lucide-react";
+import { Banner } from "@/components/member/dashboard/Banner";
+import { SupportCard } from "@/components/member/dashboard/SupportCard";
 import styles from "@/components/member/dashboard/Dashboard.module.css";
+import type { Locale } from "@/lib/i18n/config";
+import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import own from "./Staff.module.css";
 
 /**
@@ -40,7 +44,7 @@ export function ActionTiles({ tiles, five = false }: { tiles: Tile[]; five?: boo
   return (
     <ul className={`${styles.actions} ${five ? own.fiveTiles : ""}`}>
       {tiles.map(({ href, Icon, title, text }) => (
-        <li key={href}>
+        <li key={`${href}-${title}`}>
           <Link href={href}>
             <span className={styles.icon} aria-hidden="true"><Icon size={20} /></span>
             <span className={styles.actionText}><strong>{title}</strong>{text && <small>{text}</small>}</span>
@@ -75,25 +79,33 @@ export function DashFrame({ title, children }: { title: string; children: React.
   );
 }
 
+/** The member dashboard's closing banner and, on phones, its support card. */
+export function DashClosing({ lang, dict }: { lang: Locale; dict: Dictionary["portal"]["dash"] }) {
+  return (
+    <>
+      <Banner id="db-promo" variant="promo" title={dict.promo.title} text={dict.promo.text} image="/mw-hero.jpg" action={{ label: dict.promo.button, href: `/${lang}` }} />
+      <SupportCard dict={dict} placement="page" />
+    </>
+  );
+}
+
 /** Two panels side by side on wide screens. */
 export function PanelPair({ children }: { children: React.ReactNode }) {
   return <div className={styles.pair}>{children}</div>;
 }
 
 /**
- * The title block of every other staff page: the dashboard's greeting banner (soft green, leaves) holding the page
- * title (the page's h1), its description and, on the right, the page's own buttons.
+ * The title block of every other staff and agent page, plain like the member pages: the page title (the page's h1), its
+ * description and, on the right, the page's own buttons.
  */
 export function PageBanner({ title, text, actions }: { title: string; text: string; actions?: React.ReactNode }) {
   return (
-    <section className={`${styles.welcome} ${own.banner}`}>
-      <div className={styles.welcomeText}>
-        <h1 className={styles.greeting}>{title}</h1>
-        <p className={styles.welcomeSub}>{text}</p>
+    <div className={own.pageHead}>
+      <div>
+        <h1>{title}</h1>
+        <p>{text}</p>
       </div>
       {actions && <div className={own.bannerActions}>{actions}</div>}
-      <Leaf className={styles.leafA} size={120} strokeWidth={1} aria-hidden="true" />
-      <Leaf className={styles.leafB} size={96} strokeWidth={1} aria-hidden="true" />
-    </section>
+    </div>
   );
 }

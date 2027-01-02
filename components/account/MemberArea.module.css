@@ -15,7 +15,7 @@
 
 .receiptForm { display: grid; gap: var(--space-3); }
 .receiptForm label { display: grid; gap: 0.35rem; font-weight: 600; }
-.receiptForm input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.5rem; border: 1px solid #c9d3cc; border-radius: 8px; font: inherit; font-weight: 400; background: #fff; }
+.receiptForm input, .receiptForm select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.5rem; border: 1px solid #c9d3cc; border-radius: 8px; font: inherit; font-weight: 400; background: #fff; }
 
 /* Package choice (registered member): three cards, stacked on a phone. */
 .packages { display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
