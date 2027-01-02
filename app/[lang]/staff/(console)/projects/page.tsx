@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { AddProject } from "@/components/staff/AddProject";
 import styles from "@/components/staff/Staff.module.css";
 import { AdminErrorState, AdminNotice, AdminPageHeader } from "@/components/staff/ui";
-import { listFundingProjects } from "@/lib/data/staff";
+import { canManageProjects, listFundingProjects, listManagedProjects } from "@/lib/data/staff";
 import { staffMetadata, staffPage } from "@/lib/staff/page";
 import { staffPath } from "@/lib/staff/config";
 
@@ -15,13 +16,15 @@ export const generateMetadata = ({ params }: Props) => staffMetadata(params, "pr
 export default async function StaffProjects({ params }: Props) {
   const { lang, s, p, header } = await staffPage(params, "projects");
   const d = p.projectsReal;
-  const projects = await listFundingProjects();
+  const [funding, canAdd] = await Promise.all([listFundingProjects(), canManageProjects()]);
+  const projects = funding.kind === "forbidden" ? await listManagedProjects() : funding;
   const money = new Intl.NumberFormat(lang === "sw" ? "sw-TZ" : "en-GB");
   return (
     <>
       <AdminPageHeader {...header} />
       <AdminNotice title={d.notConnectedTitle} items={Object.values(d.notConnected)} />
-      <section className={undefined} aria-labelledby="proj-list">
+      <section aria-labelledby="proj-list">
+        {canAdd && <AddProject d={d.add} />}
         <h2 id="proj-list">{d.listTitle}</h2>
         {projects.kind === "forbidden" ? <p className={styles.empty} role="alert">{p.forbidden}</p>
           : projects.kind === "error" ? <AdminErrorState text={s.loadError} retry={s.retry} />
@@ -33,7 +36,7 @@ export default async function StaffProjects({ params }: Props) {
                 <tbody>
                   {projects.rows.map((r) => (
                     <tr key={r.id}>
-                      <th scope="row">{lang === "sw" ? r.titleSw : r.titleEn}</th>
+                      <th scope="row">{lang === "sw" ? r.titleSw : r.titleEn}{r.publication === "draft" && ` (${d.draft})`}</th>
                       <td>{d.states[r.state]}</td>
                       <td>{r.target === null ? d.notSet : `TSh ${money.format(r.target)}`}</td>
                       <td>{`TSh ${money.format(r.verified)}`}</td>

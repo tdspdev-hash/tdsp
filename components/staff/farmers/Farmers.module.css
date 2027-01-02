@@ -53,3 +53,4 @@
 /* Region table: slightly tighter cells so all six columns fit beside the bars card at 1100-1500px. */
 .panel :global(table) th, .panel :global(table) td { padding-inline: 10px; }
 .panel :global(div[class*="tableCard"]) { overflow-x: auto; }
+.layout[hidden] { display: none; }
