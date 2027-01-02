@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Banknote, CircleDollarSign, ClipboardCheck, Info, Landmark, Send, ShieldCheck, Smartphone, HeartHandshake } from "lucide-react";
+import { ArrowRight, Banknote, CircleDollarSign, ClipboardCheck, Info, Landmark, Send, ShieldCheck, HeartHandshake } from "lucide-react";
 import type { PaymentMethod } from "@/lib/membership/payment-details";
 import type { Dictionary } from "@/lib/i18n/dictionaries/sw";
 import px from "./Payments.module.css";
@@ -24,7 +24,7 @@ export function PaymentsInfo({ methods, labels, p, fundingHref }: { methods: Pay
             <div className={px.methods}>
               {methods.map((m) => (
                 <article key={m.kind} className={px.method}>
-                  <h3>{m.kind === "bank" ? <Landmark size={20} aria-hidden="true" /> : <Smartphone size={20} aria-hidden="true" />}{m.kind === "bank" ? u.bankTitle : u.mobileTitle}</h3>
+                  <h3><Landmark size={20} aria-hidden="true" />{u.bankTitle}</h3>
                   <dl>{m.rows.map((r) => <div key={r.key}><dt>{labels[r.key]}</dt><dd>{r.value}</dd></div>)}</dl>
                 </article>
               ))}
