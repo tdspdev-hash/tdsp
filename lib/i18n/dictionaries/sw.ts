@@ -1177,7 +1177,7 @@ export const sw = {
         title: "Malipo na Risiti",
         instructions: "Lipa kiasi kilichoonyeshwa, kisha pakia risiti yako hapa. Msimamizi wa TDSP ataithibitisha. Hadi atakapothibitisha, malipo hayahesabiwi kuwa yamepokelewa.",
         statusLabel: "Hali ya risiti",
-        payTo: { title: "Mahali pa kulipa", notConfigured: "Taarifa za malipo bado hazijawekwa. Tafadhali wasiliana na TDSP kupata taarifa rasmi za malipo kabla ya kulipa.", bankName: "Benki", accountName: "Jina la akaunti", accountNumber: "Namba ya akaunti", mobileNetwork: "Mtandao wa pesa mtandaoni", mobileNumber: "Namba ya pesa mtandaoni", mobileName: "Jina lililosajiliwa", branch: "Tawi", swiftCode: "SWIFT code" },
+        payTo: { title: "Mahali pa kulipa", notConfigured: "Taarifa za malipo bado hazijawekwa. Tafadhali wasiliana na TDSP kupata taarifa rasmi za malipo kabla ya kulipa.", bankName: "Benki", accountName: "Jina la akaunti", accountNumber: "Namba ya akaunti", branch: "Tawi", swiftCode: "SWIFT code" },
         status: { submitted: "Imetumwa, inasubiri uhakiki", verified: "Malipo yamethibitishwa", rejected: "Risiti imekataliwa" },
         reference: "Namba ya muamala",
         amount: "Kiasi (TSh)",

@@ -29,7 +29,7 @@ export function DistrictRecords({ regionId, districtId, d }: { regionId: number 
         const list = rows.filter((r) => r.kind === kind);
         return (
           <div key={kind}>
-            <h3>{kind === "farmer" ? d.farmers : d.groups} ({list.length})</h3>
+            <h4>{kind === "farmer" ? d.farmers : d.groups} ({list.length})</h4>
             {list.length === 0 ? <p className={mv.muted}>{d.none}</p> : (
               <ul className={styles.bars}>
                 {list.map((r) => (
